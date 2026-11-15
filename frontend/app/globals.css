@@ -1527,6 +1527,7 @@ button {
 }
 
 body {
+  margin: 0;
   background: var(--background);
   font-family: var(--font-poppins), sans-serif;
 }
