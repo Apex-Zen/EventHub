@@ -23,7 +23,11 @@ export const metadata: Metadata = {
   description: "One place for the people who plan, create, and bring every event to life.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="en"
