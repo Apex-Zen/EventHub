@@ -163,20 +163,20 @@ export default function VendorChat() {
               openChat(chat.id);
             }
           }}
-          className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''}`}
+          className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-4 min-w-0">
             <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
               <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className={chat.unread > 0 ? 'text-sm font-bold text-ink-900' : 'text-sm font-medium text-ink-900'}>{chat.name}</h2>
               <p className={chat.unread > 0 ? 'text-xs text-ink-600' : 'text-xs text-ink-500'}>
                 {chat.subtitle ? `${chat.subtitle} · ${chat.preview}` : chat.preview}
               </p>
             </div>
           </div>
-          <div>
+          <div className="shrink-0">
             {chat.unread > 0 ? (
               <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
                 {chat.unread} new
@@ -200,13 +200,13 @@ export default function VendorChat() {
       </div>
 
       {/* Filter Tabs */}
-      <div role="tablist" className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
+      <div role="tablist" className="flex items-center space-x-4 sm:space-x-6 border-b border-line pb-3 mb-6 text-sm">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
-          className={activeTab === 'all' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+          className={`${activeTab === 'all' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
           All
         </button>
@@ -215,7 +215,7 @@ export default function VendorChat() {
           role="tab"
           aria-selected={activeTab === 'clients'}
           onClick={() => setActiveTab('clients')}
-          className={activeTab === 'clients' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+          className={`${activeTab === 'clients' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
           Clients
         </button>
@@ -224,7 +224,7 @@ export default function VendorChat() {
           role="tab"
           aria-selected={activeTab === 'team'}
           onClick={() => setActiveTab('team')}
-          className={activeTab === 'team' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+          className={`${activeTab === 'team' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
           EventHub team
         </button>
@@ -233,7 +233,7 @@ export default function VendorChat() {
           role="tab"
           aria-selected={activeTab === 'unread'}
           onClick={() => setActiveTab('unread')}
-          className={activeTab === 'unread' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+          className={`${activeTab === 'unread' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
           Unread ({unreadCount})
         </button>
@@ -253,11 +253,11 @@ export default function VendorChat() {
           <div className="hidden lg:block lg:col-span-5">{chatList}</div>
           <div className="lg:col-span-7">
             <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[32rem]">
-              <div className="p-4 border-b border-line flex items-center gap-3">
+              <div className="p-4 border-b border-line flex items-center gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setActiveChatId(null)}
-                  className="lg:hidden text-sm text-green-600"
+                  className="lg:hidden text-sm text-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
                 >
                   ← Chats
                 </button>
@@ -274,7 +274,7 @@ export default function VendorChat() {
                   type="button"
                   aria-label="Close conversation"
                   onClick={() => setActiveChatId(null)}
-                  className="hidden lg:block text-ink-600 hover:text-ink-900"
+                  className="hidden lg:block text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
                 >
                   ✕
                 </button>
@@ -307,12 +307,12 @@ export default function VendorChat() {
                   }}
                   placeholder="Type a message"
                   aria-label="Message"
-                  className="flex-1 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
+                  className="flex-1 min-w-0 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
                 />
                 <button
                   type="button"
                   onClick={handleSend}
-                  className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+                  className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
                 >
                   Send
                 </button>
