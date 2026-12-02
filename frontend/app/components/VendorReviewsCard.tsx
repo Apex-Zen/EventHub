@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 const reviews = [
   {
@@ -20,9 +21,9 @@ export default function VendorReviewsCard() {
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-full">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-xl font-bold text-gray-900 font-serif">Reviews</h3>
-        <button className="text-xs text-teal-700 font-semibold hover:underline">
+        <Link href="/vendor/reviews" className="text-xs text-teal-700 font-semibold hover:underline">
           All 62
-        </button>
+        </Link>
       </div>
 
       {/* Overall Score Header */}
