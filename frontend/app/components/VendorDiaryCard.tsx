@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 export default function VendorDiaryCard() {
   const daysOfWeek = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -10,9 +11,9 @@ export default function VendorDiaryCard() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-bold text-gray-900 font-serif">Diary, December 2026</h3>
-          <button className="text-xs text-teal-700 font-semibold hover:underline">
+          <Link href="/vendor/diary" className="text-xs text-teal-700 font-semibold hover:underline">
             Open diary
-          </button>
+          </Link>
         </div>
 
         {/* Days Header */}
