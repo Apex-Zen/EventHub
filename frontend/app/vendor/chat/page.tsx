@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type ChatMessage = { id: string; from: 'them' | 'me'; text: string; time: string };
 type Chat = {
@@ -82,8 +82,13 @@ export default function VendorChat() {
   const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const messageListRef = useRef<HTMLDivElement>(null);
 
   function openChat(chatId: string) {
+    if (chatId !== activeChatId) {
+      setDraft('');
+    }
     setActiveChatId(chatId);
     setChats((current) =>
       current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
@@ -114,22 +119,31 @@ export default function VendorChat() {
   }
 
   const unreadCount = chats.filter((chat) => chat.unread > 0).length;
+  const searchTerm = searchText.trim().toLowerCase();
   const filteredChats = chats.filter((chat) => {
-    if (activeTab === 'clients') {
-      return chat.kind === 'client';
-    }
+    const matchesTab =
+      activeTab === 'all' ||
+      (activeTab === 'clients' && chat.kind === 'client') ||
+      (activeTab === 'team' && chat.kind === 'team') ||
+      (activeTab === 'unread' && chat.unread > 0);
+    const matchesSearch =
+      !searchTerm ||
+      [chat.name, chat.subtitle ?? '', chat.preview].some((value) =>
+        value.toLowerCase().includes(searchTerm),
+      );
 
-    if (activeTab === 'team') {
-      return chat.kind === 'team';
-    }
-
-    if (activeTab === 'unread') {
-      return chat.unread > 0;
-    }
-
-    return true;
+    return matchesTab && matchesSearch;
   });
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null;
+  const activeMessageCount = activeChat?.messages.length ?? 0;
+
+  useEffect(() => {
+    const messageList = messageListRef.current;
+    if (messageList) {
+      messageList.scrollTop = messageList.scrollHeight;
+    }
+  }, [activeChatId, activeMessageCount]);
+
   const chatList = (
     <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
       {filteredChats.length === 0 && (
@@ -223,6 +237,15 @@ export default function VendorChat() {
         </button>
       </div>
 
+      <input
+        type="search"
+        value={searchText}
+        onChange={(event) => setSearchText(event.currentTarget.value)}
+        placeholder="Search conversations"
+        aria-label="Search conversations"
+        className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500 mb-4"
+      />
+
       {activeChat ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="hidden lg:block lg:col-span-5">{chatList}</div>
@@ -254,7 +277,7 @@ export default function VendorChat() {
                   ✕
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+              <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
                 {activeChat.messages.map((message) => (
                   <div
                     key={message.id}
