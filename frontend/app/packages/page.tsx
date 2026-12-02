@@ -1,9 +1,9 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sidebar } from '../../components/navigation/sidebar';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { INITIAL_PACKAGES, PackageRecord } from '../../services/packagesApi';
 import { PackageListTable } from '../../components/packages/PackageListTable';
 import { PackageDetailPanel } from '../../components/packages/PackageDetailPanel';
@@ -19,22 +19,41 @@ export default function PackageApprovalsPage() {
   const [rejectDetails, setRejectDetails] = useState(
     'The BRN certificate is for "Lens and Light (Pvt) Ltd". Please upload the'
   );
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ message: string; isError: boolean } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reviewedId = useRef<string | null>(null);
+
+  const showToast = useCallback((message: string, isError = false) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToastMessage({ message, isError });
+    toastTimer.current = setTimeout(() => setToastMessage(null), 3200);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    []
+  );
 
   useEffect(() => {
-    const highlightPackagesNav = () => {
-      const navButtons = document.querySelectorAll('aside nav button, aside nav a');
-      navButtons.forEach((el) => {
-        if (el.textContent?.trim().includes('Packages')) {
-          el.classList.add('bg-[#e6f0f0]', 'text-[#266665]', 'font-medium', 'border-l-4', 'border-[#266665]');
-          el.classList.remove('border-transparent');
-          const svg = el.querySelector('svg');
-          if (svg) svg.classList.add('text-[#266665]');
-        }
-      });
-    };
-    highlightPackagesNav();
-  }, []);
+    const frame = window.requestAnimationFrame(() => {
+      const reviewId = new URLSearchParams(window.location.search).get('review');
+      if (!reviewId || reviewedId.current === reviewId) return;
+      reviewedId.current = reviewId;
+
+      const target = packages.find((pkg) => pkg.id === reviewId);
+      if (!target) {
+        showToast('That package could not be found. The current queue is unchanged.', true);
+        return;
+      }
+
+      setActiveTab(target.status);
+      setSelectedId(target.id);
+      showToast(`Reviewing ${target.name}`);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [packages, showToast]);
 
   const waitingPackages = packages.filter((p) => p.status === 'waiting');
   const approvedPackages = packages.filter((p) => p.status === 'approved');
@@ -52,13 +71,12 @@ export default function PackageApprovalsPage() {
     currentTabPackages[0] ||
     null;
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
-
   const handleApprove = (pkgId: string) => {
     const target = packages.find((p) => p.id === pkgId);
+    if (!target || target.status !== 'waiting') {
+      showToast('This package is no longer waiting for approval.', true);
+      return;
+    }
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const updated = packages.map((p) =>
       p.id === pkgId ? { ...p, status: 'approved' as const, approvedAt: `Today at ${now}` } : p
@@ -72,7 +90,10 @@ export default function PackageApprovalsPage() {
   };
 
   const handleConfirmReject = () => {
-    if (!selectedPackage) return;
+    if (!selectedPackage || selectedPackage.status !== 'waiting') {
+      showToast('This package is no longer waiting for review.', true);
+      return;
+    }
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const updated = packages.map((p) =>
       p.id === selectedPackage.id
@@ -95,6 +116,10 @@ export default function PackageApprovalsPage() {
   };
 
   const handleReopen = (pkgId: string, pkgName: string) => {
+    if (!packages.some((pkg) => pkg.id === pkgId)) {
+      showToast('This package is no longer available.', true);
+      return;
+    }
     const updated = packages.map((p) =>
       p.id === pkgId ? { ...p, status: 'waiting' as const } : p
     );
@@ -107,23 +132,23 @@ export default function PackageApprovalsPage() {
     <div className="min-h-screen bg-[#f8faf9] flex font-sans antialiased text-slate-800">
       <Sidebar />
 
-      <style>{`
-        aside nav > div:nth-child(7) button {
-          background-color: #e6f0f0 !important;
-          color: #266665 !important;
-          font-weight: 500 !important;
-          border-left-color: #266665 !important;
-        }
-        aside nav > div:nth-child(7) button svg {
-          color: #266665 !important;
-        }
-      `}</style>
-
       <main className="flex-1 p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
         {toastMessage && (
-          <div className="fixed top-5 right-6 z-50 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-4 py-3 rounded-lg shadow-md flex items-center gap-2 animate-fade-in">
-            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-            <span className="font-medium">{toastMessage}</span>
+          <div
+            role={toastMessage.isError ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`fixed top-5 right-6 z-50 border text-xs px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in ${
+              toastMessage.isError
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            {toastMessage.isError ? (
+              <AlertCircle size={16} className="text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            )}
+            <span className="font-medium">{toastMessage.message}</span>
           </div>
         )}
 
@@ -145,7 +170,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'waiting'
-                ? 'text-[#266665] border-b-2 border-[#266665] font-semibold'
+                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -159,7 +184,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'approved'
-                ? 'text-[#266665] border-b-2 border-[#266665] font-semibold'
+                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -173,7 +198,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'rejected'
-                ? 'text-[#266665] border-b-2 border-[#266665] font-semibold'
+                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -187,6 +212,7 @@ export default function PackageApprovalsPage() {
             activeTab={activeTab}
             selectedId={selectedPackage?.id}
             onSelectPackage={setSelectedId}
+            onReviewPackage={(pkg) => showToast(`Reviewing ${pkg.name}`)}
           />
 
           <PackageDetailPanel

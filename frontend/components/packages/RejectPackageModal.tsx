@@ -44,7 +44,7 @@ export function RejectPackageModal({
               <select
                 value={rejectReason}
                 onChange={(e) => onReasonChange(e.target.value)}
-                className="w-full appearance-none bg-white border border-gray-300 hover:border-gray-400 rounded-md px-3.5 py-2.5 text-xs text-slate-800 pr-9 focus:outline-none focus:ring-1 focus:ring-[#266665] cursor-pointer"
+                className="w-full appearance-none bg-white border border-gray-300 hover:border-gray-400 rounded-md px-3.5 py-2.5 text-xs text-slate-800 pr-9 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
               >
                 <option value="Documents do not match the business name">
                   Documents do not match the business name
@@ -81,7 +81,7 @@ export function RejectPackageModal({
               value={rejectDetails}
               onChange={(e) => onDetailsChange(e.target.value)}
               placeholder="Enter details..."
-              className="w-full border border-gray-300 rounded-md p-3 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#266665] resize-none"
+              className="w-full border border-gray-300 rounded-md p-3 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
             />
           </div>
         </div>
@@ -97,7 +97,7 @@ export function RejectPackageModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="px-6 py-2 rounded-md bg-[#266665] hover:bg-[#1e5251] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            className="px-6 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
             Reject
           </button>

@@ -10,14 +10,25 @@ interface AlertsCardProps {
 }
 
 export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
+  const safeAlerts = Array.isArray(alerts)
+    ? alerts.filter(
+        (alert) =>
+          alert &&
+          typeof alert.id === 'string' &&
+          typeof alert.title === 'string' &&
+          typeof alert.subtitle === 'string' &&
+          typeof alert.badgeText === 'string'
+      )
+    : [];
+
   const getHref = (badgeType: AlertItem['badgeType']) => {
-    if (badgeType === 'incident') return '/war-room';
+    if (badgeType === 'incident') return '/warroom';
     if (badgeType === 'check') return '/vendors';
     return '/disputes';
   };
 
   return (
-    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
+    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs transition-shadow duration-200 hover:shadow-md">
       {/* Card Header */}
       <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-2">
         <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
@@ -30,7 +41,7 @@ export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
 
       {/* Alerts List */}
       <div className="divide-y divide-gray-100">
-        {alerts.map((alt) => {
+        {safeAlerts.map((alt) => {
           if (alt.resolved) return null;
 
           return (
@@ -58,7 +69,7 @@ export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
                 ) : (
                   <Link
                     href={getHref(alt.badgeType)}
-                    className="text-xs font-medium text-slate-700 hover:text-[#266665] transition-colors px-2 py-1"
+                    className="text-xs font-medium text-slate-700 hover:text-emerald-700 transition-colors px-2 py-1"
                   >
                     {alt.badgeText}
                   </Link>
