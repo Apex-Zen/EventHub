@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import React from 'react';
 
 export default function VendorProfileCard() {
@@ -32,9 +33,9 @@ export default function VendorProfileCard() {
             <span className="text-teal-700 font-bold text-sm">4.8</span>
             <span className="text-gray-500">public score</span>
           </div>
-          <button className="text-teal-700 font-medium hover:underline">
+          <Link href="/vendor/profile" className="text-teal-700 font-medium hover:underline">
             View profile
-          </button>
+          </Link>
         </div>
       </div>
     </div>
