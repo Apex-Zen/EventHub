@@ -34,9 +34,6 @@ export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
         <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
           Alerts
         </h2>
-        <span className="text-xs text-slate-400">
-          Real-time stream
-        </span>
       </div>
 
       {/* Alerts List */}

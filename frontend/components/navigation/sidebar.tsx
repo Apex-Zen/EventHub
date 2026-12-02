@@ -62,8 +62,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'Analytics', href: '#analytics', icon: BarChart3 },
-    { label: 'Vendors', href: '#vendors', icon: Store, onClick: onOpenGeofenceModal },
+    { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { label: 'Vendors', href: '/vendors', icon: Store },
     { label: 'Blacklist', href: '#blacklist', icon: ShieldBan },
     { label: 'Staff', href: '#staff', icon: Users2 },
     { label: 'Users', href: '#users', icon: UserCheck, onClick: onOpenGuestRsvpModal },
