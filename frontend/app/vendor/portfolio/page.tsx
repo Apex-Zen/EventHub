@@ -15,6 +15,7 @@ function formatFileSize(size: number): string {
 export default function VendorPortfolio() {
   const [pending, setPending] = useState<PendingPhoto[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
 
@@ -117,7 +118,19 @@ export default function VendorPortfolio() {
       </div>
 
       {/* Upload Dropzone Section */}
-      <div className="border-2 border-dashed border-green-600/40 bg-green-50 rounded-sm p-8 text-center mb-10 transition-colors hover:border-green-600">
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+          addFiles(event.dataTransfer.files);
+        }}
+        className={`border-2 border-dashed ${isDragging ? 'border-green-600' : 'border-green-600/40'} bg-green-50 rounded-sm p-8 text-center mb-10 transition-colors hover:border-green-600`}
+      >
         <div className="flex flex-col items-center justify-center space-y-2">
           <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 mb-1">
             ↑
