@@ -1,14 +1,72 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Poppins", "Avenir Next", "Segoe UI", sans-serif;
+  --font-serif: "Playfair Display", "Iowan Old Style", Georgia, serif;
+
+  --color-emerald-50: #f3f8f8;
+  --color-emerald-100: #dbecec;
+  --color-emerald-200: #bdd5d5;
+  --color-emerald-300: #93b7b6;
+  --color-emerald-400: #629594;
+  --color-emerald-500: #2e9d5b;
+  --color-emerald-600: #266665;
+  --color-emerald-700: #123b3a;
+  --color-emerald-800: #102f2f;
+  --color-emerald-900: #0c2626;
+
+  --color-slate-50: #f6f9fa;
+  --color-slate-100: #eef4f4;
+  --color-slate-200: #dbecec;
+  --color-slate-300: #c3d6d6;
+  --color-slate-400: #98a4af;
+  --color-slate-500: #77838e;
+  --color-slate-600: #5d6975;
+  --color-slate-700: #3a4652;
+  --color-slate-800: #293541;
+  --color-slate-900: #1b2430;
+
+  --color-gray-100: #eef4f4;
+  --color-gray-200: #dbecec;
+  --color-gray-300: #c3d6d6;
+
+  --color-amber-50: #fff8e6;
+  --color-amber-100: #fff0c2;
+  --color-amber-200: #f5d979;
+  --color-amber-500: #e0a100;
+  --color-amber-600: #bd8700;
+  --color-amber-700: #936900;
+
+  --color-rose-50: #fceeee;
+  --color-rose-100: #f7dada;
+  --color-rose-200: #edbcbc;
+  --color-rose-500: #d64545;
+  --color-rose-600: #bf3838;
+  --color-rose-700: #a52e2e;
+}
+
 @layer base {
   :root {
-    --brand-emerald: #059669;
-    --brand-emerald-hover: #047857;
-    --brand-emerald-light: #ecfdf5;
+    --brand-primary: #266665;
+    --brand-pressed: #123b3a;
+    --brand-tint: #dbecec;
+    --ink: #1b2430;
+    --status-paid: #2e9d5b;
+    --status-pending: #e0a100;
+    --status-failed: #d64545;
   }
 
   body {
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
   }
 }
 
