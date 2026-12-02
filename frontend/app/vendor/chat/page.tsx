@@ -1,6 +1,85 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
+
+type ChatMessage = { id: string; from: 'them' | 'me'; text: string; time: string };
+type Chat = {
+  id: string;
+  name: string;
+  subtitle?: string;
+  kind: 'client' | 'team';
+  avatar: string;
+  preview: string;
+  unread: number;
+  timeLabel: string;
+  messages: ChatMessage[];
+};
+
+const initialChats: Chat[] = [
+  {
+    id: 'nadeesha-perera',
+    name: 'Nadeesha Perera',
+    subtitle: 'Perera–Silva wedding',
+    kind: 'client',
+    avatar: '/vendor-images/portfolioimg1.jpg',
+    preview: 'Can we visit the venue on the 5th?',
+    unread: 2,
+    timeLabel: 'Today',
+    messages: [
+      { id: 'nadeesha-1', from: 'them', text: 'We are planning the Perera–Silva wedding and would like to visit the venue.', time: '9:40 am' },
+      { id: 'nadeesha-2', from: 'me', text: 'Of course. I can arrange a visit before the event details are finalized.', time: '10:03 am' },
+      { id: 'nadeesha-3', from: 'them', text: 'Can we visit the venue on the 5th?', time: '10:12 am' },
+    ],
+  },
+  {
+    id: 'shehan-event-manager',
+    name: 'Shehan G. · Event Manager',
+    kind: 'team',
+    avatar: '/vendor-images/portfolioimg2.jpg',
+    preview: 'Please confirm your call time for 12 Dec.',
+    unread: 1,
+    timeLabel: 'Mon',
+    messages: [
+      { id: 'shehan-1', from: 'them', text: 'We are putting together the photography schedule for the 12 Dec wedding.', time: '2:15 pm' },
+      { id: 'shehan-2', from: 'me', text: 'Thanks. I will coordinate the team around the confirmed coverage window.', time: '2:28 pm' },
+      { id: 'shehan-3', from: 'them', text: 'Please confirm your call time for 12 Dec.', time: '2:41 pm' },
+    ],
+  },
+  {
+    id: 'dinuka-wickrama',
+    name: 'Dinuka Wickrama',
+    subtitle: 'Wickrama birthday',
+    kind: 'client',
+    avatar: '/vendor-images/portfolioimg3.jpg',
+    preview: 'Thanks, photos look great!',
+    unread: 0,
+    timeLabel: 'Sat',
+    messages: [
+      { id: 'dinuka-1', from: 'them', text: 'Could you send the edited birthday photos when they are ready?', time: '11:06 am' },
+      { id: 'dinuka-2', from: 'me', text: 'The edited album is ready and has been shared with you.', time: '11:32 am' },
+      { id: 'dinuka-3', from: 'them', text: 'Thanks, photos look great!', time: '11:45 am' },
+    ],
+  },
+  {
+    id: 'roshan-fonseka',
+    name: 'Roshan Fonseka',
+    subtitle: 'Fonseka anniversary',
+    kind: 'client',
+    avatar: '/vendor-images/portfolioimg4.jpg',
+    preview: 'Is the drone add-on available?',
+    unread: 0,
+    timeLabel: '12 Oct',
+    messages: [
+      { id: 'roshan-1', from: 'them', text: 'We are planning photography for our anniversary celebration.', time: '4:16 pm' },
+      { id: 'roshan-2', from: 'me', text: 'I can check availability for the drone add-on with the venue.', time: '4:32 pm' },
+      { id: 'roshan-3', from: 'them', text: 'Is the drone add-on available?', time: '4:48 pm' },
+    ],
+  },
+];
 
 export default function VendorChat() {
+  const [chats, setChats] = useState<Chat[]>(initialChats);
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -20,74 +99,30 @@ export default function VendorChat() {
 
       {/* Chat Threads Container */}
       <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
-        
-        {/* Chat Item 1 (Unread) */}
-        <div className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src="/vendor-images/portfolioimg1.jpg" alt="Nadeesha Perera" className="w-full h-full object-cover" />
+        {chats.map((chat) => (
+          <div key={chat.id} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
+            <div className="flex items-center space-x-4">
+              <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+                <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+              </div>
+              <div>
+                <h2 className={chat.unread > 0 ? 'text-sm font-bold text-ink-900' : 'text-sm font-medium text-ink-900'}>{chat.name}</h2>
+                <p className={chat.unread > 0 ? 'text-xs text-ink-600' : 'text-xs text-ink-500'}>
+                  {chat.subtitle ? `${chat.subtitle} · ${chat.preview}` : chat.preview}
+                </p>
+              </div>
             </div>
             <div>
-              <h2 className="text-sm font-bold text-ink-900">Nadeesha Perera</h2>
-              <p className="text-xs text-ink-600">Perera–Silva wedding · Can we visit the venue on the 5th?</p>
+              {chat.unread > 0 ? (
+                <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
+                  {chat.unread} new
+                </span>
+              ) : (
+                <span className="text-xs text-ink-400 font-medium">{chat.timeLabel}</span>
+              )}
             </div>
           </div>
-          <div>
-            <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
-              2 new
-            </span>
-          </div>
-        </div>
-
-        {/* Chat Item 2 (Unread) */}
-        <div className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src="/vendor-images/portfolioimg2.jpg" alt="Shehan G." className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-ink-900">Shehan G. · Event Manager</h2>
-              <p className="text-xs text-ink-600">Please confirm your call time for 12 Dec.</p>
-            </div>
-          </div>
-          <div>
-            <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
-              1 new
-            </span>
-          </div>
-        </div>
-
-        {/* Chat Item 3 (Read) */}
-        <div className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src="/vendor-images/portfolioimg3.jpg" alt="Dinuka Wickrama" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <h2 className="text-sm font-medium text-ink-900">Dinuka Wickrama</h2>
-              <p className="text-xs text-ink-500">Wickrama birthday · Thanks, photos look great!</p>
-            </div>
-          </div>
-          <div>
-            <span className="text-xs text-ink-400 font-medium">Sat</span>
-          </div>
-        </div>
-
-        {/* Chat Item 4 (Read) */}
-        <div className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src="/vendor-images/portfolioimg4.jpg" alt="Roshan Fonseka" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <h2 className="text-sm font-medium text-ink-900">Roshan Fonseka</h2>
-              <p className="text-xs text-ink-500">Fonseka anniversary · Is the drone add-on available?</p>
-            </div>
-          </div>
-          <div>
-            <span className="text-xs text-ink-400 font-medium">12 Oct</span>
-          </div>
-        </div>
+        ))}
 
       </div>
 
