@@ -79,6 +79,24 @@ const initialChats: Chat[] = [
 
 export default function VendorChat() {
   const [chats, setChats] = useState<Chat[]>(initialChats);
+  const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
+
+  const unreadCount = chats.filter((chat) => chat.unread > 0).length;
+  const filteredChats = chats.filter((chat) => {
+    if (activeTab === 'clients') {
+      return chat.kind === 'client';
+    }
+
+    if (activeTab === 'team') {
+      return chat.kind === 'team';
+    }
+
+    if (activeTab === 'unread') {
+      return chat.unread > 0;
+    }
+
+    return true;
+  });
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -90,16 +108,48 @@ export default function VendorChat() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
-        <button className="font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600">All</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">Clients</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">EventHub team</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">Unread (2)</button>
+      <div role="tablist" className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          onClick={() => setActiveTab('all')}
+          className={activeTab === 'all' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'clients'}
+          onClick={() => setActiveTab('clients')}
+          className={activeTab === 'clients' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          Clients
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'team'}
+          onClick={() => setActiveTab('team')}
+          className={activeTab === 'team' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          EventHub team
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'unread'}
+          onClick={() => setActiveTab('unread')}
+          className={activeTab === 'unread' ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600' : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          Unread ({unreadCount})
+        </button>
       </div>
 
       {/* Chat Threads Container */}
       <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
-        {chats.map((chat) => (
+        {filteredChats.map((chat) => (
           <div key={chat.id} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
             <div className="flex items-center space-x-4">
               <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
