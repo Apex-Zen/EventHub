@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 type PendingPhoto = { id: string; file: File; url: string; caption: string };
+type UploadedPhoto = { id: string; url: string; caption: string };
 
 function formatFileSize(size: number): string {
   if (size >= 1024 * 1024) {
@@ -14,8 +15,10 @@ function formatFileSize(size: number): string {
 
 export default function VendorPortfolio() {
   const [pending, setPending] = useState<PendingPhoto[]>([]);
+  const [uploaded, setUploaded] = useState<UploadedPhoto[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
 
@@ -26,6 +29,15 @@ export default function VendorPortfolio() {
       objectUrls.clear();
     };
   }, []);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
 
   function addFiles(files: FileList | File[]) {
     const availableSlots = Math.max(0, 12 - pending.length);
@@ -84,6 +96,28 @@ export default function VendorPortfolio() {
     setUploadErrors([]);
   }
 
+  function handleUpload() {
+    if (pending.length === 0) {
+      return;
+    }
+
+    const photoCount = pending.length;
+    // TODO: replace with multipart POST /api/vendor/portfolio when backend is ready (image compression is handled by the backend per the project report)
+    const uploadedPhotos = pending.map((photo) => ({
+      id: photo.id,
+      url: photo.url,
+      caption: photo.caption.trim() || photo.file.name.replace(/\.[^.]+$/, ''),
+    }));
+
+    setUploaded((current) => [...uploadedPhotos, ...current]);
+    setPending([]);
+    setUploadErrors([]);
+    setToast({
+      title: 'Photos uploaded',
+      message: `${photoCount} photo${photoCount === 1 ? '' : 's'} added to your portfolio.`,
+    });
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -110,7 +144,13 @@ export default function VendorPortfolio() {
         </div>
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => {
+            if (pending.length > 0) {
+              handleUpload();
+            } else {
+              inputRef.current?.click();
+            }
+          }}
           className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
         >
           Upload photo
@@ -204,7 +244,14 @@ export default function VendorPortfolio() {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={handleUpload}
+              className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+            >
+              Upload {pending.length} photo{pending.length === 1 ? '' : 's'}
+            </button>
             <button
               type="button"
               onClick={handleCancel}
@@ -219,6 +266,22 @@ export default function VendorPortfolio() {
       {/* Portfolio Photo Grid Section (8 items) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         
+        {/* Uploaded in this session (not saved yet) */}
+        {uploaded.map((photo) => (
+          <div key={photo.id} className="bg-white rounded-sm overflow-hidden border border-line shadow-sm flex flex-col">
+            <div className="h-44 bg-gray-200 overflow-hidden">
+              <img src={photo.url} alt={photo.caption} className="w-full h-full object-cover hover:scale-105 transition-transform" />
+            </div>
+            <div className="p-4 flex flex-col justify-between flex-grow">
+              <p className="text-xs font-medium text-ink-900 mb-4 leading-relaxed">{photo.caption}</p>
+              <div className="flex items-center justify-between text-xs pt-3 border-t border-line">
+                <button type="button" className="text-green-600 hover:underline font-medium">Edit caption</button>
+                <button type="button" className="text-red-500 hover:underline">Delete</button>
+              </div>
+            </div>
+          </div>
+        ))}
+
         {/* Photo Card 1 */}
         <div className="bg-white rounded-sm overflow-hidden border border-line shadow-sm flex flex-col">
           <div className="h-44 bg-gray-200 overflow-hidden">
@@ -332,6 +395,26 @@ export default function VendorPortfolio() {
         </div>
 
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+        >
+          <div>
+            <p className="font-bold">{toast.title}</p>
+            <p>{toast.message}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close message"
+            onClick={() => setToast(null)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
     </div>
   );
