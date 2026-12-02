@@ -1,16 +1,117 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+
+type PendingPhoto = { id: string; file: File; url: string; caption: string };
+
+function formatFileSize(size: number): string {
+  if (size >= 1024 * 1024) {
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+}
 
 export default function VendorPortfolio() {
+  const [pending, setPending] = useState<PendingPhoto[]>([]);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const objectUrls = objectUrlsRef.current;
+    return () => {
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.clear();
+    };
+  }, []);
+
+  function addFiles(files: FileList | File[]) {
+    const availableSlots = Math.max(0, 12 - pending.length);
+    const addedPhotos: PendingPhoto[] = [];
+    const errors: string[] = [];
+    let limitErrorAdded = false;
+
+    Array.from(files).forEach((file) => {
+      if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+        errors.push(`${file.name}: only JPG or PNG files are allowed`);
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        errors.push(`${file.name}: larger than 10 MB`);
+        return;
+      }
+
+      if (addedPhotos.length >= availableSlots) {
+        if (!limitErrorAdded) {
+          errors.push('You can add up to 12 photos at a time');
+          limitErrorAdded = true;
+        }
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      objectUrlsRef.current.add(url);
+      addedPhotos.push({
+        id: crypto.randomUUID(),
+        file,
+        url,
+        caption: '',
+      });
+    });
+
+    setPending((current) => [...current, ...addedPhotos]);
+    setUploadErrors(errors);
+  }
+
+  function removePendingPhoto(id: string) {
+    const photo = pending.find((item) => item.id === id);
+    if (photo) {
+      URL.revokeObjectURL(photo.url);
+      objectUrlsRef.current.delete(photo.url);
+      setPending((current) => current.filter((item) => item.id !== id));
+    }
+  }
+
+  function handleCancel() {
+    pending.forEach((photo) => {
+      URL.revokeObjectURL(photo.url);
+      objectUrlsRef.current.delete(photo.url);
+    });
+    setPending([]);
+    setUploadErrors([]);
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        className="hidden"
+        aria-label="Choose photos to upload"
+        onChange={(event) => {
+          if (event.currentTarget.files) {
+            addFiles(event.currentTarget.files);
+          }
+          event.currentTarget.value = '';
+        }}
+      />
+
       {/* Top Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Portfolio</h1>
           <p className="text-sm text-ink-600">Clients see these photos while choosing a vendor.</p>
         </div>
-        <button className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+        >
           Upload photo
         </button>
       </div>
@@ -22,13 +123,85 @@ export default function VendorPortfolio() {
             ↑
           </div>
           <p className="text-sm font-medium text-ink-900">
-            Drop photos here or <span className="text-green-600 cursor-pointer hover:underline">choose files</span>
+            Drop photos here or{' '}
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="text-green-600 cursor-pointer hover:underline bg-transparent p-0 border-0"
+            >
+              choose files
+            </button>
           </p>
           <p className="text-xs text-ink-400">
             JPG or PNG, up to 10 MB each. Add a caption so clients know the event.
           </p>
         </div>
       </div>
+
+      {uploadErrors.length > 0 && (
+        <ul role="alert" className="mb-4 space-y-1 text-xs text-red-600">
+          {uploadErrors.map((error, index) => (
+            <li key={`${error}-${index}`}>{error}</li>
+          ))}
+        </ul>
+      )}
+
+      {pending.length > 0 && (
+        <div className="bg-white border border-line rounded-sm shadow-sm p-6 mb-10">
+          <h2 className="font-serif font-bold text-xl text-ink-900 mb-4">
+            Selected photos ({pending.length})
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {pending.map((photo) => (
+              <div key={photo.id} className="space-y-2 min-w-0">
+                <img
+                  src={photo.url}
+                  alt={photo.file.name}
+                  className="h-28 w-full object-cover rounded-sm bg-gray-200"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs text-ink-900">{photo.file.name}</p>
+                  <p className="text-xs text-ink-400">{formatFileSize(photo.file.size)}</p>
+                </div>
+                <label htmlFor={`caption-${photo.id}`} className="sr-only">
+                  Caption for {photo.file.name}
+                </label>
+                <input
+                  id={`caption-${photo.id}`}
+                  type="text"
+                  value={photo.caption}
+                  onChange={(event) => {
+                    const caption = event.currentTarget.value;
+                    setPending((current) =>
+                      current.map((item) =>
+                        item.id === photo.id ? { ...item, caption } : item,
+                      ),
+                    );
+                  }}
+                  placeholder="Caption, e.g. Kandy homecoming, Jan 2026"
+                  className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => removePendingPhoto(photo.id)}
+                  className="text-red-500 hover:underline text-xs"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="px-5 py-2.5 border border-green-500 text-green-500 hover:bg-green-50 text-sm rounded-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Portfolio Photo Grid Section (8 items) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
