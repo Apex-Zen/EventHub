@@ -147,7 +147,9 @@ export default function VendorChat() {
   const chatList = (
     <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
       {filteredChats.length === 0 && (
-        <p className="p-8 text-sm text-ink-600 text-center">No conversations here.</p>
+        <p className="p-8 text-sm text-ink-600 text-center">
+          {searchTerm ? 'No conversations match your search.' : 'No conversations here.'}
+        </p>
       )}
       {filteredChats.map((chat) => (
         <div
