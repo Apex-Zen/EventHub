@@ -9,8 +9,18 @@ interface TodayEventsCardProps {
 }
 
 export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
+  const safeEvents = Array.isArray(events)
+    ? events.filter(
+        (evt) =>
+          evt &&
+          typeof evt.id === 'string' &&
+          typeof evt.name === 'string' &&
+          typeof evt.statusNote === 'string'
+      )
+    : [];
+
   return (
-    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
+    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs transition-shadow duration-200 hover:shadow-md">
       <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-2">
         <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
           Today
@@ -22,18 +32,18 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
       </div>
 
       <div className="divide-y divide-gray-100">
-        {events.map((evt) => {
+        {safeEvents.map((evt) => {
           const isLive = evt.badge === 'Live';
           const isStage3 = evt.badge === 'Stage 3';
 
           return (
             <Link
               key={evt.id}
-              href={isLive ? '/war-room' : '/packages'}
+              href={isLive ? '/warroom' : '/packages'}
               className="py-4 flex items-center justify-between gap-3 group hover:bg-slate-50/60 -mx-2 px-2 rounded-md transition-colors"
             >
               <div>
-                <h3 className="font-medium text-[15px] text-slate-900 group-hover:text-[#266665] transition-colors">
+                <h3 className="font-medium text-[15px] text-slate-900 group-hover:text-emerald-700 transition-colors">
                   {evt.name}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">

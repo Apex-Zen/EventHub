@@ -1,19 +1,20 @@
 'use client';
 
 import React from 'react';
-import { CommissionStats } from '../../services/managerApi';
-import { TrendingUp, ShieldCheck } from 'lucide-react';
+import { CommissionStats, INITIAL_COMMISSION } from '../../services/managerApi';
+import { TrendingUp } from 'lucide-react';
 
 interface CommissionCardProps {
   stats: CommissionStats;
 }
 
 export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
+  const safeStats = stats ?? INITIAL_COMMISSION;
   const rows = [
-    { label: 'Gross bookings', value: stats.grossBookings, highlight: false },
-    { label: stats.commissionRateText, value: stats.commission, highlight: true },
-    { label: 'Paid out to vendors', value: stats.paidOutVendors, highlight: false },
-    { label: 'Held in escrow', value: stats.heldInEscrow, highlight: false },
+    { label: 'Gross bookings', value: safeStats.grossBookings, highlight: false },
+    { label: safeStats.commissionRateText, value: safeStats.commission, highlight: true },
+    { label: 'Paid out to vendors', value: safeStats.paidOutVendors, highlight: false },
+    { label: 'Held in escrow', value: safeStats.heldInEscrow, highlight: false },
   ];
 
   return (
@@ -22,7 +23,7 @@ export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
         <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
           Commission this month
         </h2>
-        <span className="text-xs font-medium text-[#266665] flex items-center gap-1">
+        <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
           <TrendingUp size={14} />
           +14.2% MoM
         </span>
@@ -39,7 +40,7 @@ export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
             </span>
             <span
               className={`font-semibold tracking-tight ${
-                row.highlight ? 'text-[#266665]' : 'text-slate-900'
+                row.highlight ? 'text-emerald-700' : 'text-slate-900'
               }`}
             >
               {row.value}
@@ -55,13 +56,13 @@ export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
           <span className="font-medium text-slate-600">100% Protected</span>
         </div>
         <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden flex">
-          <div className="bg-[#266665] h-full" style={{ width: '60.7%' }} title="Paid out (60.7%)" />
+          <div className="bg-emerald-600 h-full" style={{ width: '60.7%' }} title="Paid out (60.7%)" />
           <div className="bg-amber-400 h-full" style={{ width: '28.6%' }} title="Held in Escrow (28.6%)" />
           <div className="bg-emerald-500 h-full" style={{ width: '10.7%' }} title="Commission (10.7%)" />
         </div>
         <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[#266665]" /> Paid Out
+          <span className="w-2 h-2 rounded-full bg-emerald-600" /> Paid Out
           </span>
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-amber-400" /> In Escrow

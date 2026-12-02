@@ -56,13 +56,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { label: 'Blacklist', href: '#blacklist', icon: ShieldBan },
     { label: 'Staff', href: '#staff', icon: Users2 },
     { label: 'Users', href: '#users', icon: UserCheck, onClick: onOpenGuestRsvpModal },
-    { label: 'Packages', href: '#packages', icon: PackageCheck },
-    { label: 'War Room', href: '/war-room', icon: Radio, highlight: true },
+    { label: 'Packages', href: '/packages', icon: PackageCheck },
+    { label: 'War Room', href: '/warroom', icon: Radio, highlight: true },
     { label: 'Check-in', href: '#checkin', icon: QrCode, onClick: onOpenQrScannerModal },
     { label: 'Incidents', href: '#incidents', icon: AlertTriangle },
     { label: 'Disputes', href: '#disputes', icon: Scale },
     { label: 'Audit logs', href: '#audit-logs', icon: FileText },
-    { label: 'Finance', href: '#finance', icon: Wallet },
+    { label: 'Finance', href: '/finance', icon: Wallet },
   ];
 
   return (
@@ -70,12 +70,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Top Header Toggle Bar */}
       <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
-          <EventHubLogoIcon size={24} color="#266665" />
+          <EventHubLogoIcon size={24} color="#059669" />
           <span className="font-serif font-bold text-xl text-slate-900 tracking-tight">EventHub</span>
         </div>
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-2 text-slate-600 hover:text-[#266665] rounded-lg"
+          className="p-2 text-slate-600 hover:text-emerald-700 rounded-lg transition-colors"
           aria-label="Toggle Navigation"
         >
           {isMobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="px-6 pt-7 pb-4">
           <div className="flex items-center gap-2.5">
-            <EventHubLogoIcon size={26} color="#266665" />
+            <EventHubLogoIcon size={26} color="#059669" />
             <h1 className="font-serif font-bold text-2xl text-slate-900 tracking-tight">
               EventHub
             </h1>
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-full bg-white border border-gray-200 hover:border-gray-300 rounded-md px-3 py-2 text-left text-[13px] text-slate-800 flex items-center justify-between shadow-2xs focus:outline-none focus:ring-1 focus:ring-[#266665]"
+              className="w-full bg-white border border-gray-200 hover:border-emerald-300 rounded-md px-3 py-2 text-left text-[13px] text-slate-800 flex items-center justify-between shadow-2xs focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
             >
               <span className="truncate font-normal">{selectedEvent}</span>
               <ChevronDown
@@ -139,9 +139,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       setSelectedEvent(evt);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs transition-colors hover:bg-[#e6f0f0] ${
+                    className={`w-full text-left px-3 py-2 text-xs transition-colors hover:bg-emerald-50 ${
                       selectedEvent === evt
-                        ? 'font-medium text-[#266665] bg-[#e6f0f0]/60'
+                        ? 'font-medium text-emerald-700 bg-emerald-50'
                         : 'text-slate-600'
                     }`}
                   >
@@ -159,9 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             const isActive =
               item.href === '/dashboard'
                 ? pathname === '/dashboard' || pathname === '/'
-                : item.href === '/war-room'
-                ? pathname === '/war-room'
-                : false;
+                : pathname === item.href;
 
             const Icon = item.icon;
 
@@ -171,16 +169,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Link
                     href={item.href}
                     onClick={() => setIsMobileOpen(false)}
-                    className={`flex items-center gap-3 px-6 py-2.5 transition-all text-slate-600 hover:text-[#266665] hover:bg-[#f8faf9] ${
+                    className={`flex items-center gap-3 px-6 py-2.5 transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 ${
                       isActive
-                        ? 'bg-[#e6f0f0] text-[#266665] font-medium border-l-4 border-[#266665]'
+                        ? 'bg-emerald-50 text-emerald-700 font-medium border-l-4 border-emerald-600'
                         : 'border-l-4 border-transparent'
                     }`}
                   >
-                    <Icon size={17} className={isActive ? 'text-[#266665]' : 'text-slate-400'} />
+                    <Icon size={17} className={isActive ? 'text-emerald-700' : 'text-slate-400'} />
                     <span>{item.label}</span>
                     {item.highlight && (
-                      <span className="ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-600 animate-pulse">
+                      <span className="ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700 animate-pulse">
                         LIVE
                       </span>
                     )}
@@ -192,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       if (item.onClick) item.onClick();
                       setIsMobileOpen(false);
                     }}
-                    className="w-full flex items-center gap-3 px-6 py-2.5 transition-all text-slate-600 hover:text-[#266665] hover:bg-[#f8faf9] border-l-4 border-transparent text-left"
+                    className="w-full flex items-center gap-3 px-6 py-2.5 transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border-l-4 border-transparent text-left"
                   >
                     <Icon size={17} className="text-slate-400" />
                     <span>{item.label}</span>
@@ -211,14 +209,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={onOpenGeofenceModal}
-              className="text-xs bg-white border border-gray-200 hover:border-[#266665] hover:text-[#266665] text-slate-700 py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              className="text-xs bg-white border border-gray-200 hover:border-emerald-600 hover:text-emerald-700 text-slate-700 py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
             >
-              <Compass size={13} className="text-[#266665]" />
+              <Compass size={13} className="text-emerald-600" />
               GPS Gate
             </button>
             <button
               onClick={onOpenGuestRsvpModal}
-              className="text-xs bg-white border border-gray-200 hover:border-[#266665] hover:text-[#266665] text-slate-700 py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              className="text-xs bg-white border border-gray-200 hover:border-emerald-600 hover:text-emerald-700 text-slate-700 py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
             >
               <MessageCircle size={13} className="text-emerald-600" />
               WhatsApp
