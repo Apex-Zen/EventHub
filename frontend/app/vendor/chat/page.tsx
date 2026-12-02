@@ -149,6 +149,9 @@ export default function VendorChat() {
 
       {/* Chat Threads Container */}
       <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
+        {filteredChats.length === 0 && (
+          <p className="p-8 text-sm text-ink-600 text-center">No conversations here.</p>
+        )}
         {filteredChats.map((chat) => (
           <div key={chat.id} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
             <div className="flex items-center space-x-4">
