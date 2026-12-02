@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 const services = [
   { name: 'Full-day wedding coverage', hours: '10 hours', price: '180,000' },
@@ -11,9 +12,9 @@ export default function VendorServicesCard() {
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-full">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-xl font-bold text-gray-900 font-serif">Services</h3>
-        <button className="text-xs text-teal-700 font-semibold hover:underline">
+        <Link href="/vendor/services" className="text-xs text-teal-700 font-semibold hover:underline">
           All services
-        </button>
+        </Link>
       </div>
 
       <div className="divide-y divide-gray-100">
