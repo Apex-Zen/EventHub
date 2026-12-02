@@ -98,6 +98,50 @@ export default function VendorChat() {
 
     return true;
   });
+  const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null;
+  const chatList = (
+    <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
+      {filteredChats.length === 0 && (
+        <p className="p-8 text-sm text-ink-600 text-center">No conversations here.</p>
+      )}
+      {filteredChats.map((chat) => (
+        <div
+          key={chat.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveChatId(chat.id)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              setActiveChatId(chat.id);
+            }
+          }}
+          className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''}`}
+        >
+          <div className="flex items-center space-x-4">
+            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+              <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+            </div>
+            <div>
+              <h2 className={chat.unread > 0 ? 'text-sm font-bold text-ink-900' : 'text-sm font-medium text-ink-900'}>{chat.name}</h2>
+              <p className={chat.unread > 0 ? 'text-xs text-ink-600' : 'text-xs text-ink-500'}>
+                {chat.subtitle ? `${chat.subtitle} · ${chat.preview}` : chat.preview}
+              </p>
+            </div>
+          </div>
+          <div>
+            {chat.unread > 0 ? (
+              <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
+                {chat.unread} new
+              </span>
+            ) : (
+              <span className="text-xs text-ink-400 font-medium">{chat.timeLabel}</span>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -148,49 +192,44 @@ export default function VendorChat() {
         </button>
       </div>
 
-      {/* Chat Threads Container */}
-      <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
-        {filteredChats.length === 0 && (
-          <p className="p-8 text-sm text-ink-600 text-center">No conversations here.</p>
-        )}
-        {filteredChats.map((chat) => (
-          <div
-            key={chat.id}
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveChatId(chat.id)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setActiveChatId(chat.id);
-              }
-            }}
-            className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''}`}
-          >
-            <div className="flex items-center space-x-4">
-              <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-                <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+      {activeChat ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="hidden lg:block lg:col-span-5">{chatList}</div>
+          <div className="lg:col-span-7">
+            <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[32rem]">
+              <div className="p-4 border-b border-line flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveChatId(null)}
+                  className="lg:hidden text-sm text-green-600"
+                >
+                  ← Chats
+                </button>
+                <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+                  <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-sm font-bold text-ink-900">{activeChat.name}</h2>
+                  {activeChat.subtitle && (
+                    <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close conversation"
+                  onClick={() => setActiveChatId(null)}
+                  className="hidden lg:block text-ink-600 hover:text-ink-900"
+                >
+                  ✕
+                </button>
               </div>
-              <div>
-                <h2 className={chat.unread > 0 ? 'text-sm font-bold text-ink-900' : 'text-sm font-medium text-ink-900'}>{chat.name}</h2>
-                <p className={chat.unread > 0 ? 'text-xs text-ink-600' : 'text-xs text-ink-500'}>
-                  {chat.subtitle ? `${chat.subtitle} · ${chat.preview}` : chat.preview}
-                </p>
-              </div>
-            </div>
-            <div>
-              {chat.unread > 0 ? (
-                <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-bold">
-                  {chat.unread} new
-                </span>
-              ) : (
-                <span className="text-xs text-ink-400 font-medium">{chat.timeLabel}</span>
-              )}
+              <div className="flex-1"></div>
             </div>
           </div>
-        ))}
-
-      </div>
+        </div>
+      ) : (
+        chatList
+      )}
 
     </div>
   );
