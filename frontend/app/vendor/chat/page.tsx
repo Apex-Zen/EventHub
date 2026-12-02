@@ -81,12 +81,36 @@ export default function VendorChat() {
   const [chats, setChats] = useState<Chat[]>(initialChats);
   const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
 
   function openChat(chatId: string) {
     setActiveChatId(chatId);
     setChats((current) =>
       current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
     );
+  }
+
+  function handleSend() {
+    const text = draft.trim();
+    if (!text || !activeChatId) {
+      return;
+    }
+
+    const message: ChatMessage = {
+      id: crypto.randomUUID(),
+      from: 'me',
+      text,
+      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    };
+    // TODO: replace with POST /api/chats/:id/messages (and realtime updates) when backend is ready
+    setChats((current) =>
+      current.map((chat) =>
+        chat.id === activeChatId
+          ? { ...chat, preview: text, messages: [...chat.messages, message] }
+          : chat,
+      ),
+    );
+    setDraft('');
   }
 
   const unreadCount = chats.filter((chat) => chat.unread > 0).length;
@@ -244,6 +268,29 @@ export default function VendorChat() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <div className="border-t border-line p-3 flex gap-3">
+                <input
+                  type="text"
+                  value={draft}
+                  onChange={(event) => setDraft(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  placeholder="Type a message"
+                  aria-label="Message"
+                  className="flex-1 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+                >
+                  Send
+                </button>
               </div>
             </div>
           </div>
