@@ -153,14 +153,14 @@ export function calculateHaversineDistance(
 }
 
 // Initial Mock Data Sets
-const INITIAL_KPIS: KpiMetrics = {
+export const INITIAL_KPIS: KpiMetrics = {
   liveEvents: { count: 2, subtext: 'today' },
   packagesToApprove: { count: 5, subtext: 'oldest waiting 6 h' },
   vendorsToVerify: { count: 3, subtext: 'documents submitted' },
   openDisputes: { count: 2, subtext: '1 past 48 h' },
 };
 
-const INITIAL_PACKAGES: PackageItem[] = [
+export const INITIAL_PACKAGES: PackageItem[] = [
   {
     id: 'pkg-01',
     name: 'Perera–Silva wedding',
@@ -208,7 +208,7 @@ const INITIAL_PACKAGES: PackageItem[] = [
   },
 ];
 
-const INITIAL_TODAY_EVENTS: TodayEventItem[] = [
+export const INITIAL_TODAY_EVENTS: TodayEventItem[] = [
   {
     id: 'ev-today-01',
     name: 'Perera–Silva wedding',
@@ -239,7 +239,7 @@ const INITIAL_TODAY_EVENTS: TodayEventItem[] = [
   },
 ];
 
-const INITIAL_ALERTS: AlertItem[] = [
+export const INITIAL_ALERTS: AlertItem[] = [
   {
     id: 'alt-01',
     title: 'Petal & Frame Decor is 2.5 h late',
@@ -266,7 +266,7 @@ const INITIAL_ALERTS: AlertItem[] = [
   },
 ];
 
-const INITIAL_COMMISSION: CommissionStats = {
+export const INITIAL_COMMISSION: CommissionStats = {
   grossBookings: 'LKR 8.4 M',
   commission: 'LKR 882,000',
   paidOutVendors: 'LKR 5.1 M',
@@ -459,16 +459,91 @@ function setStorage<T>(key: string, value: T): void {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function getStoredArray<T>(
+  key: string,
+  fallback: T[],
+  isItem: (value: unknown) => value is T
+): T[] {
+  const stored = getStorage<unknown>(key, fallback);
+  return Array.isArray(stored) ? stored.filter(isItem) : [...fallback];
+}
+
+function isPackageItem(value: unknown): value is PackageItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.dateStr === 'string' &&
+    (value.status === 'pending' ||
+      value.status === 'approved' ||
+      value.status === 'changes_requested')
+  );
+}
+
+function isTodayEventItem(value: unknown): value is TodayEventItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.statusNote === 'string' &&
+    (value.badge === 'Live' ||
+      value.badge === 'Stage 3' ||
+      value.badge === 'Completed')
+  );
+}
+
+function isAlertItem(value: unknown): value is AlertItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.subtitle === 'string' &&
+    typeof value.badgeText === 'string' &&
+    typeof value.time === 'string' &&
+    (value.badgeType === 'incident' ||
+      value.badgeType === 'check' ||
+      value.badgeType === 'open')
+  );
+}
+
 /**
  * Main Service API for Event Manager Dashboard
  */
 export const managerApi = {
   getKpiMetrics(): KpiMetrics {
-    return getStorage('kpis', INITIAL_KPIS);
+    const stored = getStorage<unknown>('kpis', INITIAL_KPIS);
+    if (!isRecord(stored)) return { ...INITIAL_KPIS };
+
+    const readMetric = (
+      key: keyof KpiMetrics
+    ): KpiMetrics[keyof KpiMetrics] => {
+      const metric = stored[key];
+      const fallback = INITIAL_KPIS[key];
+      if (
+        !isRecord(metric) ||
+        typeof metric.count !== 'number' ||
+        !Number.isFinite(metric.count) ||
+        typeof metric.subtext !== 'string'
+      ) {
+        return { ...fallback };
+      }
+      return { count: metric.count, subtext: metric.subtext };
+    };
+
+    return {
+      liveEvents: readMetric('liveEvents'),
+      packagesToApprove: readMetric('packagesToApprove'),
+      vendorsToVerify: readMetric('vendorsToVerify'),
+      openDisputes: readMetric('openDisputes'),
+    };
   },
 
   getPackageQueue(): PackageItem[] {
-    return getStorage('packages', INITIAL_PACKAGES);
+    return getStoredArray('packages', INITIAL_PACKAGES, isPackageItem);
   },
 
   approvePackage(pkgId: string): PackageItem[] {
@@ -488,11 +563,11 @@ export const managerApi = {
   },
 
   getTodayEvents(): TodayEventItem[] {
-    return getStorage('today_events', INITIAL_TODAY_EVENTS);
+    return getStoredArray('today_events', INITIAL_TODAY_EVENTS, isTodayEventItem);
   },
 
   getAlerts(): AlertItem[] {
-    return getStorage('alerts', INITIAL_ALERTS);
+    return getStoredArray('alerts', INITIAL_ALERTS, isAlertItem);
   },
 
   resolveAlert(alertId: string): AlertItem[] {

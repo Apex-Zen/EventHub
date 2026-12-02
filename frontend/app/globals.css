@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --brand-teal: #266665;
-    --brand-teal-hover: #1e5251;
-    --brand-teal-light: #e6f0f0;
+    --brand-emerald: #059669;
+    --brand-emerald-hover: #047857;
+    --brand-emerald-light: #ecfdf5;
   }
 
   body {

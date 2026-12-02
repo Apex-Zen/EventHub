@@ -28,8 +28,8 @@ export function DashboardHeader({
 
       <div className="flex items-center gap-2.5">
         <Link
-          href="/war-room"
-          className="inline-flex items-center gap-2 rounded-lg bg-[#266665] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1e5251]"
+          href="/warroom"
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-emerald-700"
         >
           <Radio className="h-4 w-4" />
           Open War Room

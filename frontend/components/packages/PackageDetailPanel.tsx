@@ -97,7 +97,7 @@ export function PackageDetailPanel({
               <button
                 type="button"
                 onClick={() => onApprove(selectedPackage.id)}
-                className="px-6 py-2.5 bg-[#266665] hover:bg-[#1e5251] text-white rounded-md text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
               >
                 Approve package
               </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { KpiMetrics } from '../../services/managerApi';
+import { INITIAL_KPIS, KpiMetrics } from '../../services/managerApi';
 
 interface KpiSummaryGridProps {
   metrics: KpiMetrics;
@@ -12,33 +12,34 @@ export const KpiSummaryGrid: React.FC<KpiSummaryGridProps> = ({
   metrics,
   onFilterClick,
 }) => {
+  const safeMetrics = metrics ?? INITIAL_KPIS;
   const cards = [
     {
       id: 'live_events',
       title: 'Live events',
-      count: metrics.liveEvents.count,
-      subtext: metrics.liveEvents.subtext,
+      count: safeMetrics.liveEvents?.count ?? 0,
+      subtext: safeMetrics.liveEvents?.subtext ?? '',
       badgeColor: 'bg-emerald-500',
     },
     {
       id: 'packages_to_approve',
       title: 'Packages to approve',
-      count: metrics.packagesToApprove.count,
-      subtext: metrics.packagesToApprove.subtext,
-      badgeColor: 'bg-[#266665]',
+      count: safeMetrics.packagesToApprove?.count ?? 0,
+      subtext: safeMetrics.packagesToApprove?.subtext ?? '',
+      badgeColor: 'bg-emerald-600',
     },
     {
       id: 'vendors_to_verify',
       title: 'Vendors to verify',
-      count: metrics.vendorsToVerify.count,
-      subtext: metrics.vendorsToVerify.subtext,
+      count: safeMetrics.vendorsToVerify?.count ?? 0,
+      subtext: safeMetrics.vendorsToVerify?.subtext ?? '',
       badgeColor: 'bg-amber-500',
     },
     {
       id: 'open_disputes',
       title: 'Open disputes',
-      count: metrics.openDisputes.count,
-      subtext: metrics.openDisputes.subtext,
+      count: safeMetrics.openDisputes?.count ?? 0,
+      subtext: safeMetrics.openDisputes?.subtext ?? '',
       badgeColor: 'bg-rose-500',
     },
   ];

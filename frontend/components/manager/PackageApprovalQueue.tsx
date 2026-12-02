@@ -13,8 +13,18 @@ interface PackageApprovalQueueProps {
 export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
   packages,
 }) => {
+  const safePackages = Array.isArray(packages)
+    ? packages.filter(
+        (pkg) =>
+          pkg &&
+          typeof pkg.id === 'string' &&
+          typeof pkg.name === 'string' &&
+          typeof pkg.dateStr === 'string'
+      )
+    : [];
+
   return (
-    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
+    <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs transition-shadow duration-200 hover:shadow-md">
       {/* Card Header */}
       <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-2">
         <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
@@ -22,7 +32,7 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
         </h2>
         <Link
           href="/packages"
-          className="text-xs font-medium text-slate-700 hover:text-[#266665] transition-colors"
+          className="text-xs font-medium text-slate-700 hover:text-emerald-700 transition-colors"
         >
           Open queue
         </Link>
@@ -30,7 +40,7 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
 
       {/* Queue List */}
       <div className="divide-y divide-gray-100">
-        {packages.map((pkg, index) => {
+        {safePackages.map((pkg, index) => {
           const isPrimary = index === 0;
           const isApproved = pkg.status === 'approved';
 
@@ -62,11 +72,11 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
                   </span>
                 ) : (
                   <Link
-                    href="/packages"
+                    href={`/packages?review=${encodeURIComponent(pkg.id)}`}
                     className={`inline-block text-center w-full sm:w-auto px-5 py-2 rounded text-xs font-medium transition-all ${
                       isPrimary
-                        ? 'bg-[#266665] text-white hover:bg-[#1e5251] shadow-2xs'
-                        : 'border border-gray-300 text-slate-700 hover:border-[#266665] hover:text-[#266665] bg-white'
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs'
+                        : 'border border-gray-300 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 bg-white'
                     }`}
                   >
                     Review

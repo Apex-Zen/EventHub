@@ -10,6 +10,11 @@ import { AlertsCard } from '../../components/manager/AlertsCard';
 import { CommissionCard } from '../../components/manager/CommissionCard';
 import {
   managerApi,
+  INITIAL_ALERTS,
+  INITIAL_COMMISSION,
+  INITIAL_KPIS,
+  INITIAL_PACKAGES,
+  INITIAL_TODAY_EVENTS,
   KpiMetrics,
   PackageItem,
   TodayEventItem,
@@ -18,11 +23,11 @@ import {
 } from '../../services/managerApi';
 
 export default function EventManagerDashboardPage() {
-  const [metrics, setMetrics] = useState<KpiMetrics>(managerApi.getKpiMetrics());
-  const [packages, setPackages] = useState<PackageItem[]>(managerApi.getPackageQueue());
-  const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(managerApi.getTodayEvents());
-  const [alerts, setAlerts] = useState<AlertItem[]>(managerApi.getAlerts());
-  const [commissionStats] = useState<CommissionStats>(managerApi.getCommissionStats());
+  const [metrics, setMetrics] = useState<KpiMetrics>(INITIAL_KPIS);
+  const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
+  const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(INITIAL_TODAY_EVENTS);
+  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const [commissionStats] = useState<CommissionStats>(INITIAL_COMMISSION);
 
   const refreshDashboardState = () => {
     setMetrics(managerApi.getKpiMetrics());
@@ -32,11 +37,12 @@ export default function EventManagerDashboardPage() {
   };
 
   useEffect(() => {
-    refreshDashboardState();
+    const frame = window.requestAnimationFrame(refreshDashboardState);
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f9fafb] flex font-sans antialiased">
+    <div className="min-h-screen bg-slate-50 flex font-sans antialiased">
       {/* 1. Left Navigation Sidebar */}
       <Sidebar />
 

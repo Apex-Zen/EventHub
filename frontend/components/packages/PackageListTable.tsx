@@ -9,6 +9,7 @@ interface PackageListTableProps {
   activeTab: 'waiting' | 'approved' | 'rejected';
   selectedId?: string;
   onSelectPackage: (id: string) => void;
+  onReviewPackage?: (pkg: PackageRecord) => void;
 }
 
 export function PackageListTable({
@@ -16,10 +17,21 @@ export function PackageListTable({
   activeTab,
   selectedId,
   onSelectPackage,
+  onReviewPackage,
 }: PackageListTableProps) {
+  const safePackages = Array.isArray(packages)
+    ? packages.filter(
+        (pkg) =>
+          pkg &&
+          typeof pkg.id === 'string' &&
+          typeof pkg.name === 'string' &&
+          typeof pkg.date === 'string'
+      )
+    : [];
+
   return (
     <div className="lg:col-span-7 bg-white rounded-lg border border-gray-100 shadow-2xs overflow-hidden">
-      {packages.length === 0 ? (
+      {safePackages.length === 0 ? (
         <div className="p-12 text-center text-slate-400 text-xs">
           No packages in the {activeTab} queue.
         </div>
@@ -27,7 +39,7 @@ export function PackageListTable({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-[#e2edec] text-slate-500 font-semibold tracking-wider uppercase text-[11px] border-b border-gray-100">
+              <tr className="bg-emerald-50 text-slate-500 font-semibold tracking-wider uppercase text-[11px] border-b border-gray-100">
                 <th className="py-3 px-4 sm:px-5 font-semibold">EVENT</th>
                 <th className="py-3 px-3 font-semibold">DATE</th>
                 <th className="py-3 px-3 font-semibold">TOTAL</th>
@@ -42,7 +54,7 @@ export function PackageListTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {packages.map((pkg) => {
+              {safePackages.map((pkg) => {
                 const isSelected = selectedId === pkg.id;
                 return (
                   <tr
@@ -85,12 +97,14 @@ export function PackageListTable({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (!pkg || typeof pkg.id !== 'string') return;
                           onSelectPackage(pkg.id);
+                          onReviewPackage?.(pkg);
                         }}
                         className={`px-5 py-1.5 rounded text-xs font-medium transition-all cursor-pointer shadow-2xs ${
                           isSelected
-                            ? 'bg-[#266665] text-white hover:bg-[#1e5251]'
-                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-[#266665] hover:text-white hover:border-[#266665]'
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
                         }`}
                       >
                         Review
