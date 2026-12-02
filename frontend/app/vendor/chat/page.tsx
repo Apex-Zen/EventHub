@@ -82,6 +82,13 @@ export default function VendorChat() {
   const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
+  function openChat(chatId: string) {
+    setActiveChatId(chatId);
+    setChats((current) =>
+      current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
+    );
+  }
+
   const unreadCount = chats.filter((chat) => chat.unread > 0).length;
   const filteredChats = chats.filter((chat) => {
     if (activeTab === 'clients') {
@@ -109,11 +116,11 @@ export default function VendorChat() {
           key={chat.id}
           role="button"
           tabIndex={0}
-          onClick={() => setActiveChatId(chat.id)}
+          onClick={() => openChat(chat.id)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
-              setActiveChatId(chat.id);
+              openChat(chat.id);
             }
           }}
           className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''}`}
