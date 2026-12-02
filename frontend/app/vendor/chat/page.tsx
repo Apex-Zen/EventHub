@@ -80,6 +80,7 @@ const initialChats: Chat[] = [
 export default function VendorChat() {
   const [chats, setChats] = useState<Chat[]>(initialChats);
   const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
   const unreadCount = chats.filter((chat) => chat.unread > 0).length;
   const filteredChats = chats.filter((chat) => {
@@ -153,7 +154,19 @@ export default function VendorChat() {
           <p className="p-8 text-sm text-ink-600 text-center">No conversations here.</p>
         )}
         {filteredChats.map((chat) => (
-          <div key={chat.id} className="p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer">
+          <div
+            key={chat.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => setActiveChatId(chat.id)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setActiveChatId(chat.id);
+              }
+            }}
+            className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''}`}
+          >
             <div className="flex items-center space-x-4">
               <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
                 <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
