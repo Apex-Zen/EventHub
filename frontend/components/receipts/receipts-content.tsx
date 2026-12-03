@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { receipts, receiptYears } from "@/lib/receipt-data";
 import { PrintButton } from "@/components/ui/print-button";
+import { downloadReceiptsZip } from "./receipt-download";
 import { ReceiptFilters } from "./receipt-filters";
 import { ReceiptTable } from "./receipt-table";
 
@@ -26,7 +27,10 @@ export function ReceiptsContent() {
           <h1>Payment receipts</h1>
           <p>Every card payment you made on EventHub. Each receipt is a PDF.</p>
         </div>
-        <PrintButton className="download-all-button">
+        <PrintButton
+          className="download-all-button"
+          onClick={() => downloadReceiptsZip(receipts)}
+        >
           Download all (ZIP)
         </PrintButton>
       </div>
