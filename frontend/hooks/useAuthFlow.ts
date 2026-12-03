@@ -3,6 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { requestEmailVerification, submitEmailVerification } from "../lib/email-verification";
 import { Role, Mode, Step, ResetMethod, Account, RESET_CODE_LIFETIME_MS, getAccountKey, readAccounts, updateAccounts, hexToBytes, hashPassword, passwordsMatch, makeResetCode, findAccount, validateIdentityDocument } from "../lib/auth";
+
+async function encodeIdentityDocument(file: File) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    }
+    return window.btoa(binary);
+}
+
 export function useAuthFlow() {
     const operation = useRef(0);
     const pending = useRef(false);
@@ -148,8 +158,8 @@ export function useAuthFlow() {
             return;
         try {
             const accounts = readAccounts();
-            const accountKey = getAccountKey(email, role);
             if (mode === "signup") {
+                const normalizedEmail = email.trim().toLowerCase();
                 const clientFullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ") || fullName.trim();
                 if (role === "Client" && !clientFullName)
                     throw new Error("Enter your full name.");
@@ -182,10 +192,20 @@ export function useAuthFlow() {
                 if (!passwordsMatch(password, confirmPassword)) {
                     throw new Error("Use at least 8 characters with an uppercase letter, a lowercase letter, and a number. Both password fields must match.");
                 }
-                if (accounts.some((account) => getAccountKey(account.email, account.role) === accountKey)) {
-                    throw new Error("An account with this email already exists for this role. Sign in instead.");
+                if (accounts.some((account) => account.email.trim().toLowerCase() === normalizedEmail)) {
+                    throw new Error("An account with this email already exists. Sign in instead.");
                 }
                 const { salt, hash } = await hashPassword(password);
+                if (operation.current !== operationId)
+                    return;
+                const identityDocumentData = role === "Vendor" && identityDocument
+                    ? {
+                        name: identityDocument.name,
+                        type: identityDocument.type || "application/octet-stream",
+                        size: identityDocument.size,
+                        dataBase64: await encodeIdentityDocument(identityDocument),
+                    }
+                    : undefined;
                 if (operation.current !== operationId)
                     return;
                 const account: Account = {
@@ -201,14 +221,16 @@ export function useAuthFlow() {
                             phoneNumber: phoneNumber.trim(),
                             serviceCategory,
                             businessRegistrationNumber: businessRegistrationNumber.trim(),
+                            ...(nicNumber.trim() && { nicNumber: nicNumber.trim() }),
+                            ...(identityDocumentData && { identityDocument: identityDocumentData }),
                         },
                     }),
                 };
                 await updateAccounts(current => {
                     if (operation.current !== operationId)
                         return current;
-                    if (findAccount(current, email, role))
-                        throw new Error("An account with this email already exists for this role. Sign in instead.");
+                    if (current.some(account => account.email.trim().toLowerCase() === normalizedEmail))
+                        throw new Error("An account with this email already exists. Sign in instead.");
                     return [...current, account];
                 });
                 if (operation.current !== operationId)
