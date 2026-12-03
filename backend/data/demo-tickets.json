@@ -1,0 +1,80 @@
+{
+  "format": "eventhub-demo-tickets",
+  "version": 1,
+  "events": [
+    {
+      "id": "GFJN",
+      "name": "Galle Face Jazz Night",
+      "date": "Fri 20 Nov",
+      "gate": "Gate A",
+      "stats": {
+        "letIn": 0,
+        "rejected": 0,
+        "ticketsSold": 0
+      }
+    },
+    {
+      "id": "KESC",
+      "name": "Kandy Esala Concert",
+      "date": "Sat 31 Oct",
+      "gate": "Gate A",
+      "stats": {
+        "letIn": 0,
+        "rejected": 0,
+        "ticketsSold": 0
+      }
+    }
+  ],
+  "tickets": [
+    {
+      "code": "EH-T-7F3K-21",
+      "eventId": "GFJN",
+      "type": "VIP",
+      "quantity": 1,
+      "buyer": "Dilan R.",
+      "status": "paid",
+      "checkedInAt": null,
+      "checkedInBy": null
+    },
+    {
+      "code": "EH-T-7F3J-88",
+      "eventId": "GFJN",
+      "type": "General",
+      "quantity": 1,
+      "buyer": "Nimali P.",
+      "status": "used",
+      "checkedInAt": "2026-11-20T05:57:29.600Z",
+      "checkedInBy": "Gate A"
+    },
+    {
+      "code": "EH-T-9A2C-04",
+      "eventId": "KESC",
+      "type": "General",
+      "quantity": 1,
+      "buyer": "Kasun M.",
+      "status": "paid",
+      "checkedInAt": null,
+      "checkedInBy": null
+    },
+    {
+      "code": "EH-T-UNPD-01",
+      "eventId": "GFJN",
+      "type": "General",
+      "quantity": 1,
+      "buyer": "Amaya S.",
+      "status": "pending",
+      "checkedInAt": null,
+      "checkedInBy": null
+    },
+    {
+      "code": "EH-T-REFD-01",
+      "eventId": "GFJN",
+      "type": "General",
+      "quantity": 1,
+      "buyer": "Ravi K.",
+      "status": "refunded",
+      "checkedInAt": null,
+      "checkedInBy": null
+    }
+  ]
+}

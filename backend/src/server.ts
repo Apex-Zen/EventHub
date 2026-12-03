@@ -1,5 +1,8 @@
 import express from "express";
+import type { Response } from "express";
 import cors from "cors";
+import { DemoScannerStore } from "./scanner-store.js";
+import type { EventRecord } from "./scanner-store.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 5000);
@@ -53,6 +56,16 @@ const events = [
 
 app.use(cors());
 app.use(express.json());
+
+function broadcastEventStats(event: EventRecord): void {
+  const clients = streamClients.get(event.id.toUpperCase());
+  if (!clients || clients.size === 0) return;
+
+  const payload = JSON.stringify({ event, demoMode: true });
+  for (const client of clients) {
+    client.write(`event: stats\ndata: ${payload}\n\n`);
+  }
+}
 
 app.get("/api/health", (_req, res) => {
   res.json({

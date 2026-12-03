@@ -1,0 +1,10 @@
+{
+  "name": "EventHub Gate Scanner",
+  "short_name": "Gate Scanner",
+  "description": "Scan and validate EventHub tickets.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dbecec",
+  "theme_color": "#123b3a"
+}
