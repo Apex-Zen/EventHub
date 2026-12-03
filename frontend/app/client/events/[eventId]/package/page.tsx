@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState, useMemo, useEffect } from 'react';
+import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   PackageVendorsTable,
@@ -103,15 +103,19 @@ function BuildPackagePageContent() {
   }, [searchParams, guestCount]);
 
   const [vendors, setVendors] = useState<PackageVendor[]>(initialPackageVendors);
+  const removedVendorIds = useRef(new Set<string>());
 
   // Sync state if searchParams change
   useEffect(() => {
-    setVendors(initialPackageVendors);
+    setVendors(
+      initialPackageVendors.filter((vendor) => !removedVendorIds.current.has(vendor.id))
+    );
   }, [initialPackageVendors]);
 
   const [message, setMessage] = useState('Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm.');
 
   const handleRemove = (id: string) => {
+    removedVendorIds.current.add(id);
     setVendors((prev) => prev.filter((v) => v.id !== id));
   };
 
