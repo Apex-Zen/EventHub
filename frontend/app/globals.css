@@ -516,7 +516,7 @@ button {
 }
 
 .vendor-upload:focus-within {
-  outline: 3px solid rgb(38 102 101 / 30%);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -591,13 +591,57 @@ button {
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input {
+  padding-right: 44px;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.password-visibility-toggle:hover {
+  color: var(--color-primary-pressed);
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.password-visibility-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
 .text-input::placeholder {
   color: #aab3af;
 }
 
 .text-input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(38 102 101 / 13%);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
 }
 
 .field-hint {
@@ -767,7 +811,7 @@ button {
 
 .verification-digits input:focus {
   border-color: var(--teal);
-  outline: 2px solid rgb(38 102 101 / 16%);
+  outline: 2px solid var(--color-primary-tint);
 }
 
 .form-content form .primary-button:disabled {
@@ -1302,7 +1346,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid rgb(75 132 119 / 48%);
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -2359,7 +2403,8 @@ body {
 }
 
 .landing-hero-copy h1,
-.landing-section h2,
+.landing-welcome h2,
+.landing-events h2,
 .landing-centered-heading h2 {
   margin: 0;
   font-family: var(--font-heading);
@@ -2409,23 +2454,28 @@ body {
   font-size: 18px;
 }
 
-.landing-section {
+.landing-content {
   width: min(1160px, 100%);
+  padding: 0 24px;
   margin: 0 auto;
-  padding: 90px 24px;
 }
 
 .landing-welcome {
+  padding: 90px 0;
+}
+
+.landing-welcome-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
   align-items: center;
   gap: clamp(45px, 8vw, 90px);
 }
 
-.landing-section h2,
+.landing-welcome h2,
+.landing-events h2,
 .landing-centered-heading h2 {
   color: var(--teal);
-  font-size: clamp(30px, 3.2vw, 38px);
+  font-size: 30px;
   line-height: 1.15;
 }
 
@@ -2513,7 +2563,7 @@ body {
 }
 
 .landing-text-link:focus-visible {
-  outline: 3px solid rgb(38 102 101 / 30%);
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -2540,7 +2590,7 @@ body {
 }
 
 .landing-vendors {
-  padding: 52px 12px 48px;
+  padding: 52px 0 48px;
   background: #203d3a;
 }
 
@@ -2614,8 +2664,8 @@ body {
 }
 
 .landing-events {
-  padding-top: 78px;
-  padding-bottom: 86px;
+  width: 100%;
+  padding: 78px 0 86px;
   background: var(--color-public-events);
 }
 
@@ -2744,7 +2794,7 @@ body {
 }
 
 .landing-payments {
-  padding: 10px max(8%, calc((100% - 1210px) / 2)) 60px;
+  padding: 10px 0 60px;
   background: #1a3532;
 }
 
@@ -2908,12 +2958,12 @@ body {
     padding: 0 14px;
   }
 
-  .landing-section {
+  .landing-content {
     padding-right: 5%;
     padding-left: 5%;
   }
 
-  .landing-welcome {
+  .landing-welcome-inner {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
     gap: 36px;
   }
@@ -2983,11 +3033,20 @@ body {
     bottom: 18px;
   }
 
-  .landing-section {
-    padding: 62px 22px;
+  .landing-welcome {
+    padding: 62px 0;
   }
 
-  .landing-welcome {
+  .landing-content {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .landing-events {
+    padding: 62px 0;
+  }
+
+  .landing-welcome-inner {
     grid-template-columns: 1fr;
     gap: 22px;
   }
@@ -2999,7 +3058,7 @@ body {
 
   .landing-vendors,
   .landing-payments {
-    padding: 62px 22px;
+    padding: 62px 0;
   }
 
   @media (max-width: 520px) {
@@ -3106,11 +3165,21 @@ body {
     font-size: 11px;
   }
 
-  .landing-section {
-    padding: 48px 17px;
+  .landing-welcome {
+    padding: 48px 0;
   }
 
-  .landing-section h2,
+  .landing-content {
+    padding-right: 17px;
+    padding-left: 17px;
+  }
+
+  .landing-events {
+    padding: 48px 0;
+  }
+
+  .landing-welcome h2,
+  .landing-events h2,
   .landing-centered-heading h2 {
     font-size: 30px;
   }
@@ -3143,7 +3212,7 @@ body {
 
   .landing-vendors,
   .landing-payments {
-    padding: 50px 17px;
+    padding: 50px 0;
   }
 
   .landing-centered-heading {

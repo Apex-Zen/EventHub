@@ -1,6 +1,7 @@
 import PasswordFields from "../PasswordFields";
 import { roles } from "../../lib/auth";
 import TextField from "../TextField";
+import PasswordField from "../PasswordField";
 import FormAlert from "../FormAlert";
 
 
@@ -147,7 +148,7 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                         </div>
                       )}
                       {mode === "signup" && role === "Vendor" && <p className="vendor-form-section">PASSWORD</p>}
-    <div className="field-row">{mode === "signup" ? <PasswordFields id="password" value={password} onValueChange={setPassword} confirmation={confirmPassword} onConfirmationChange={setConfirmPassword} /> : <div className="field"><TextField id="password" label="Password" type="password" autoComplete="current-password" value={password} onValueChange={setPassword} required /></div>}</div>
+    <div className="field-row">{mode === "signup" ? <PasswordFields id="password" value={password} onValueChange={setPassword} confirmation={confirmPassword} onConfirmationChange={setConfirmPassword} /> : <PasswordField id="password" label="Password" autoComplete="current-password" value={password} onValueChange={setPassword} required />}</div>
                       {mode === "login" && (
                         <div className="login-options">
                           <label className="remember-email">
