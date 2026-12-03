@@ -32,6 +32,7 @@ function slotsLabel(slots: SlotName[]) {
 
 export default function VendorDiary() {
   const [blocked] = useState<BlockedEntry[]>(initialBlocked);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -157,9 +158,17 @@ export default function VendorDiary() {
             <h3 className="font-serif font-bold text-xl text-ink-900">Block a date</h3>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Date</label>
-              <select className="w-full p-3 border border-line rounded-sm text-sm bg-white text-ink-600 focus:outline-none focus:border-green-600">
-                <option>Choose a date</option>
+              <label htmlFor="block-date" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Date</label>
+              <select
+                id="block-date"
+                value={selectedDay ?? ''}
+                onChange={(event) => setSelectedDay(event.target.value ? Number(event.target.value) : null)}
+                className="w-full p-3 border border-line rounded-sm text-sm bg-white text-ink-600 focus:outline-none focus:border-green-600"
+              >
+                <option value="">Choose a date</option>
+                {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+                  <option key={day} value={day}>{formatDay(day)}</option>
+                ))}
               </select>
             </div>
 
