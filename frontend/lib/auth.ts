@@ -29,6 +29,13 @@ export type Account = {
         phoneNumber: string;
         serviceCategory: string;
         businessRegistrationNumber: string;
+        nicNumber?: string;
+        identityDocument?: {
+            name: string;
+            type: string;
+            size: number;
+            dataBase64: string;
+        };
     };
 };
 export const ACCOUNTS_KEY = "eventhub.demo.accounts";
@@ -68,6 +75,13 @@ function isAccount(value: unknown): value is Account {
         const profile = value.vendorProfile;
         if (!isRecord(profile) || !["phoneNumber", "serviceCategory", "businessRegistrationNumber"].every(key => typeof profile[key] === "string" && profile[key].trim().length > 0))
             return false;
+        if (profile.nicNumber !== undefined && (typeof profile.nicNumber !== "string" || !profile.nicNumber.trim()))
+            return false;
+        if (profile.identityDocument !== undefined) {
+            const document = profile.identityDocument;
+            if (!isRecord(document) || typeof document.name !== "string" || !document.name.trim() || typeof document.type !== "string" || !document.type.trim() || typeof document.size !== "number" || !Number.isFinite(document.size) || document.size < 0 || typeof document.dataBase64 !== "string" || !/^[a-zA-Z0-9+/]*={0,2}$/.test(document.dataBase64))
+                return false;
+        }
     }
     return true;
 }

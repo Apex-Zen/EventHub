@@ -64,7 +64,10 @@ function harness(initial = [], verificationOptions = {}) {
       hashPassword: () => new Promise(resolve => hashes.push(resolve)),
       makeResetCode: () => ({ value: "123456", expiresAt: Date.now() + 300000, attempts: 0 }),
     },
-    window: { localStorage }, Date, Error,
+    window: {
+      localStorage,
+      btoa: value => Buffer.from(value, "binary").toString("base64"),
+    }, Date, Error,
   });
   const render = () => { cursor = 0; return hook.useAuthFlow(); };
   return {
@@ -84,6 +87,21 @@ function signup(h, email = "new@example.com") {
   actions.setPassword("Strong123");
   actions.setConfirmPassword("Strong123");
   return h.render().accountForm.actions.handleSubmit(event);
+}
+function prepareVendorSignup(h, email = "vendor@example.com") {
+  h.render().openAuth("signup", "Vendor");
+  const flow = h.render();
+  flow.vendorFields.actions.setFirstName("Test");
+  flow.vendorFields.actions.setLastName("Vendor");
+  flow.vendorFields.actions.setEmail(email);
+  flow.vendorFields.actions.setPhoneNumber("+94712345678");
+  flow.vendorFields.actions.setServiceCategory("Photography");
+  flow.vendorFields.actions.setBusinessRegistrationNumber("PV 00123456");
+  flow.vendorFields.actions.setNicNumber("199012345678");
+  flow.accountForm.actions.setPassword("Strong123");
+  flow.accountForm.actions.setConfirmPassword("Strong123");
+  flow.accountForm.actions.setAcceptedVendorTerms(true);
+  return flow;
 }
 test("rejects malformed JSON, malformed entries, vendor profiles, duplicate accounts, and empty saved data", () => {
   const h = harness();
@@ -293,9 +311,63 @@ test("vendor signup requires an NIC number or a valid ID document", async () => 
   assert.equal(createdAccount.email, "vendor@example.com");
   assert.equal(createdAccount.username, undefined);
   assert.equal(createdAccount.vendorProfile.businessRegistrationNumber, "PV 00123456");
-  assert.equal("nicNumber" in createdAccount.vendorProfile, false);
+  assert.equal(createdAccount.vendorProfile.nicNumber, "199012345678");
 });
 
+test("vendor signup persists uploaded ID document data", async () => {
+  const h = harness();
+  const flow = prepareVendorSignup(h);
+  flow.vendorFields.actions.setNicNumber("");
+  const bytes = Uint8Array.from([0x25, 0x50, 0x44, 0x46]);
+  flow.vendorFields.actions.setIdentityDocument({
+    name: "passport.pdf",
+    type: "application/pdf",
+    size: bytes.length,
+    arrayBuffer: async () => bytes.buffer,
+  });
+  const pending = h.render().accountForm.actions.handleSubmit(event);
+  h.resolveHash();
+  await pending;
+
+  const [createdAccount] = h.service.readAccounts();
+  assert.equal(createdAccount.vendorProfile.identityDocument.name, "passport.pdf");
+  assert.equal(createdAccount.vendorProfile.identityDocument.type, "application/pdf");
+  assert.equal(createdAccount.vendorProfile.identityDocument.size, bytes.length);
+  assert.equal(
+    createdAccount.vendorProfile.identityDocument.dataBase64,
+    Buffer.from(bytes).toString("base64"),
+  );
+  assert.equal(createdAccount.vendorProfile.nicNumber, undefined);
+});
+
+test("signup rejects an email already registered for another role", async () => {
+  const h = harness([account("shared@example.com")]);
+  prepareVendorSignup(h, "SHARED@example.com");
+
+  await h.render().accountForm.actions.handleSubmit(event);
+
+  assert.match(h.render().accountForm.values.error, /already exists\. Sign in instead/i);
+  assert.equal(h.service.readAccounts().length, 1);
+});
+
+test("signup rechecks cross-role email uniqueness after hashing", async () => {
+  const h = harness();
+  const pending = signup(h, "shared@example.com");
+  await h.service.updateAccounts(records => [...records, account("shared@example.com", {
+    role: "Vendor",
+    vendorProfile: {
+      phoneNumber: "+94712345678",
+      serviceCategory: "Photography",
+      businessRegistrationNumber: "PV 00123456",
+    },
+  })]);
+  h.resolveHash();
+  await pending;
+
+  assert.equal(h.service.readAccounts().length, 1);
+  assert.equal(h.service.readAccounts()[0].role, "Vendor");
+  assert.match(h.render().accountForm.values.error, /already exists\. Sign in instead/i);
+});
 
 test("recovery tabs support keyboard navigation, roving focus, and linked panels", async () => {
   const runtime = await import("react/jsx-runtime");
