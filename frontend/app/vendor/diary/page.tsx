@@ -1,6 +1,38 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
+
+type SlotName = 'Day' | 'Night';
+type SlotStatus = 'booked' | 'held';
+
+const baseSlots: Record<number, Partial<Record<SlotName, SlotStatus>>> = {
+  5: { Day: 'booked' },
+  12: { Night: 'held' },
+  19: { Day: 'booked', Night: 'booked' },
+  26: { Night: 'booked' },
+};
+
+type BlockedEntry = { id: string; day: number; slots: SlotName[]; reason: string };
+
+const initialBlocked: BlockedEntry[] = [
+  { id: 'b-24', day: 24, slots: ['Day', 'Night'], reason: 'Family function' },
+  { id: 'b-25', day: 25, slots: ['Day', 'Night'], reason: 'Christmas' },
+];
+
+function formatDay(day: number) {
+  const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return `${weekdayNames[day % 7]} ${day} Dec`;
+}
+
+function slotsLabel(slots: SlotName[]) {
+  if (slots.includes('Day') && slots.includes('Night')) return 'day and night';
+  if (slots.includes('Day')) return 'day';
+  return 'night';
+}
 
 export default function VendorDiary() {
+  const [blocked] = useState<BlockedEntry[]>(initialBlocked);
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -70,79 +102,45 @@ export default function VendorDiary() {
 
           {/* Calendar Grid (Days) */}
           <div className="grid grid-cols-7 auto-rows-fr gap-px bg-line border border-line">
-            
-            {/* Week 1 */}
             <div className="bg-white min-h-[90px] p-2 text-xs text-ink-400"></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">1</span>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">2</span>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">3</span>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">4</span>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">5</span>
-              <div className="bg-green-600 text-white rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Day</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">6</span>
-            </div>
+            {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => {
+              const blockedEntry = blocked.find((entry) => entry.day === day);
+              const badges: Array<{ slot: SlotName; type: 'booked' | 'held' | 'blocked' }> = [];
 
-            {/* Week 2 */}
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">7</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">8</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">9</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">10</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">11</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">12</span>
-              <div className="bg-amber-100 text-amber-800 border border-amber-300 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Night</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">13</span></div>
+              (['Day', 'Night'] as SlotName[]).forEach((slot) => {
+                const baseStatus = baseSlots[day]?.[slot];
+                if (baseStatus) badges.push({ slot, type: baseStatus });
+              });
 
-            {/* Week 3 */}
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">14</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">15</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">16</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">17</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">18</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium space-y-1">
-              <span className="block mb-1">19</span>
-              <div className="bg-green-600 text-white rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Day</div>
-              <div className="bg-green-600 text-white rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Night</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">20</span></div>
+              if (blockedEntry) {
+                (['Day', 'Night'] as SlotName[]).forEach((slot) => {
+                  if (blockedEntry.slots.includes(slot)) badges.push({ slot, type: 'blocked' });
+                });
+              }
 
-            {/* Week 4 */}
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">21</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">22</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">23</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium space-y-1">
-              <span className="block mb-1">24</span>
-              <div className="bg-gray-200 text-ink-700 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Day</div>
-              <div className="bg-gray-200 text-ink-700 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Night</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium space-y-1">
-              <span className="block mb-1">25</span>
-              <div className="bg-gray-200 text-ink-700 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Day</div>
-              <div className="bg-gray-200 text-ink-700 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Night</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium">
-              <span className="block mb-1">26</span>
-              <div className="bg-green-600 text-white rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium">Night</div>
-            </div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">27</span></div>
-
-            {/* Week 5 */}
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">28</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">29</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">30</span></div>
-            <div className="bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium"><span className="block mb-1">31</span></div>
+              return (
+                <div
+                  key={day}
+                  className={`bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium${badges.length > 1 ? ' space-y-1' : ''}`}
+                >
+                  <span className="block mb-1">{day}</span>
+                  {badges.map((badge) => (
+                    <div
+                      key={`${badge.slot}-${badge.type}`}
+                      className={
+                        badge.type === 'booked'
+                          ? 'bg-green-600 text-white rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium'
+                          : badge.type === 'held'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-300 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium'
+                            : 'bg-gray-200 text-ink-700 rounded-sm px-1.5 py-0.5 text-[10px] text-center font-medium'
+                      }
+                    >
+                      {badge.slot}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
             <div className="bg-white min-h-[90px] p-2 text-xs text-ink-400"></div>
             <div className="bg-white min-h-[90px] p-2 text-xs text-ink-400"></div>
             <div className="bg-white min-h-[90px] p-2 text-xs text-ink-400"></div>
@@ -196,25 +194,17 @@ export default function VendorDiary() {
             <h3 className="font-serif font-bold text-lg text-ink-900">Blocked dates</h3>
 
             <div className="divide-y divide-line">
-              
-              {/* Item 1 */}
-              <div className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-bold text-ink-900">Thu 24 Dec, day and night</p>
-                  <p className="text-xs text-ink-400">Family function</p>
+              {blocked.map((entry) => (
+                <div key={entry.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-ink-900">
+                      {formatDay(entry.day)}, {slotsLabel(entry.slots)}
+                    </p>
+                    <p className="text-xs text-ink-400">{entry.reason}</p>
+                  </div>
+                  <button type="button" className="text-xs font-medium text-green-600 hover:underline">Unblock</button>
                 </div>
-                <button className="text-xs font-medium text-green-600 hover:underline">Unblock</button>
-              </div>
-
-              {/* Item 2 */}
-              <div className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-bold text-ink-900">Fri 25 Dec, day and night</p>
-                  <p className="text-xs text-ink-400">Christmas</p>
-                </div>
-                <button className="text-xs font-medium text-green-600 hover:underline">Unblock</button>
-              </div>
-
+              ))}
             </div>
           </div>
 
