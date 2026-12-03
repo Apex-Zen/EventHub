@@ -430,6 +430,7 @@ function VendorProfilePageContent() {
 
   const backHref = useMemo(() => {
     const p = new URLSearchParams(searchParams.toString());
+    p.set('eventId', eventId);
     const ids = Array.from(addedVendorIds);
     if (ids.length > 0) p.set('vendors', ids.join(','));
     else p.delete('vendors');

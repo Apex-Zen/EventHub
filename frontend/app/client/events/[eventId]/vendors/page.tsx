@@ -191,6 +191,13 @@ function ChooseVendorsPageContent() {
     router.push(`/client/events/${encodeURIComponent(eventId)}/package${query ? `?${query}` : ''}`);
   };
 
+  const profileSearchParams = new URLSearchParams(searchParams.toString());
+  profileSearchParams.set('eventId', eventId);
+  profileSearchParams.set(
+    'vendors',
+    vendors.filter((vendor) => vendor.isAdded).map((vendor) => vendor.id).join(',')
+  );
+
   return (
     <div className="w-full max-w-7xl mx-auto px-6 py-8 sm:px-8 lg:px-12">
       <VendorsHeader
@@ -261,7 +268,7 @@ function ChooseVendorsPageContent() {
           ) : (
             <VendorList
               vendors={filteredSortedVendors}
-              selectedVendorIds={vendors.filter((vendor) => vendor.isAdded).map((vendor) => vendor.id)}
+              profileSearchParams={profileSearchParams.toString()}
               onToggleAdd={handleToggleAdd}
             />
           )}
