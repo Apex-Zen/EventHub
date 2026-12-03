@@ -3,6 +3,8 @@
 :root {
   --background: #f4f8fa;
   --foreground: #1b2430;
+  --font-poppins: Arial;
+  --font-playfair-display: Georgia;
   --primary: #266665;
   --primary-pressed: #123b3a;
   --tint: #dbecec;

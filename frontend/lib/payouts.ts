@@ -96,23 +96,16 @@ export const payoutReceipts: PayoutReceipt[] = [
   {
     number: "EH-P-2026-01188",
     event: "Wickrama birthday",
-    stage: "3 · 30%",
-    net: 27000,
-    date: "9 Nov",
+    stage: "1 · 20%",
+    net: 18000,
+    date: "21 Oct",
   },
   {
     number: "EH-P-2026-01102",
     event: "Wickrama birthday",
     stage: "2 · 50%",
     net: 45000,
-    date: "8 Nov",
-  },
-  {
-    number: "EH-P-2026-00951",
-    event: "Perera–Silva wedding",
-    stage: "1 · 20%",
-    net: 32400,
-    date: "21 Oct",
+    date: "7 Nov",
   },
 ];
 

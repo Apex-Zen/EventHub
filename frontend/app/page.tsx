@@ -27,7 +27,7 @@ export default function Home() {
         </PayoutNotice>
         <PayoutNotice variant="error" role="status">
           Failed: the bank rejected the transfer for Fonseka anniversary. Update the
-          payout account and it is retried automatically.
+          payout account, then retry it using the updated details.
         </PayoutNotice>
         <PayoutReceipts />
       </main>
