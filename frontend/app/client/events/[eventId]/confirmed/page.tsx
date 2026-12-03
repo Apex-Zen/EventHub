@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import {
   ConfirmedEventHeaderCard,
@@ -49,7 +49,7 @@ const TIMELINE_ITEMS: TimelineItem[] = [
   { id: 't5', time: '11.30 pm', activity: 'Event ends' },
 ];
 
-export default function ConfirmedEventDetailPage() {
+function ConfirmedEventDetailPageContent() {
   const params = useParams();
   const eventId = (params?.eventId as string) || '4';
 
@@ -77,5 +77,13 @@ export default function ConfirmedEventDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ConfirmedEventDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConfirmedEventDetailPageContent />
+    </Suspense>
   );
 }
