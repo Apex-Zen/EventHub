@@ -1,3 +1,4 @@
+import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import {
   checkoutEvent,
   formatLkr,
@@ -48,13 +49,7 @@ export function DepositEventCard() {
   return (
     <section className="deposit-event-card" id="event-summary">
       <div className="deposit-event-overview">
-        <div
-          className="deposit-event-image"
-          role="img"
-          aria-label="Wedding reception"
-        >
-          <span aria-hidden="true">💍</span>
-        </div>
+        <ImagePlaceholder />
         <div className="deposit-event-copy">
           <h2>{checkoutEvent.name}</h2>
           <p>Sat 12 Dec 2026 <span>·</span> Night <span>·</span> Waters Edge, Battaramulla</p>
