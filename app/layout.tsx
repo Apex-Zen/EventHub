@@ -21,8 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EventHub | Events start together",
-  description: "One place for the people who plan, create, and bring every event to life.",
+  title: "Galle Face Jazz Night | EventHub",
+  description:
+    "Discover Galle Face Jazz Night at Galle Face Green, Colombo. View event details and available tickets on EventHub.",
 };
 
 export default function RootLayout({
