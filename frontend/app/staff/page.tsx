@@ -1,0 +1,90 @@
+'use client';
+
+import { useState } from 'react';
+import { Search, X } from 'lucide-react';
+import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+
+type StaffStatus = 'On duty' | 'Off duty' | 'Invite sent' | 'Deactivated';
+
+const initialStaff = [
+  { name: 'Dilini Rajapaksa', email: 'dilini@eventhub.lk', phone: '077 412 3388', events: ['Perera–Silva wedding'], active: 'Now', status: 'On duty' as StaffStatus },
+  { name: 'Tharindu Silva', email: 'tharindu@eventhub.lk', phone: '071 220 4410', events: ['Galle Fort Jazz Night'], active: 'Now', status: 'On duty' as StaffStatus },
+  { name: 'Amaya Kumari', email: 'amaya@eventhub.lk', phone: '079 900 1123', events: ['Fonseka anniversary'], active: 'Yesterday', status: 'Off duty' as StaffStatus },
+  { name: 'Nuwan Bandara', email: 'nuwan@eventhub.lk', phone: '070 118 7785', events: [], active: '21 Oct', status: 'Invite sent' as StaffStatus },
+  { name: 'Kavindi Perera', email: 'kavindi@eventhub.lk', phone: '078 554 0021', events: [], active: '2 Sep', status: 'Deactivated' as StaffStatus },
+];
+
+export default function StaffPage() {
+  const [staff, setStaff] = useState(initialStaff);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | StaffStatus>('All');
+  const [addOpen, setAddOpen] = useState(false);
+
+  const visibleStaff = staff.filter((member) =>
+    (statusFilter === 'All' || member.status === statusFilter) &&
+    `${member.name} ${member.email} ${member.phone}`.toLowerCase().includes(search.toLowerCase())
+  );
+  const activeCount = staff.filter((member) => member.status === 'On duty' || member.status === 'Off duty').length;
+
+  return (
+    <WorkspacePageLayout title="Staff" description="Company staff who run events on the day.">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          ['Active staff', activeCount, ''],
+          ['On duty today', '2', 'Perera–Silva wedding, Galle Fort Jazz Night'],
+          ['Invites pending', '1', 'sent 21 Oct'],
+        ].map(([label, value, detail]) => (
+          <article key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+            <p className="text-xs font-medium text-slate-500">{label}</p>
+            <p className="mt-1 font-sans text-2xl font-semibold text-[#0F172A] tabular-nums">{value}</p>
+            {detail && <p className="mt-1 text-[11px] text-slate-500">{detail}</p>}
+          </article>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or phone" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-[#047857]" />
+        </div>
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'All' | StaffStatus)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#047857]">
+          <option>All</option><option>On duty</option><option>Off duty</option><option>Invite sent</option><option>Deactivated</option>
+        </select>
+        <button type="button" onClick={() => setAddOpen(true)} className="h-9 rounded-md bg-[#047857] px-4 text-xs font-semibold text-white hover:bg-[#065F46]">+ Add staff</button>
+      </div>
+
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2.5">Name</th><th className="px-4 py-2.5">Phone</th><th className="px-4 py-2.5">Assigned events</th><th className="px-4 py-2.5">Last active</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Action</th></tr></thead>
+          <tbody className="divide-y divide-slate-100">
+            {visibleStaff.map((member) => (
+              <tr key={member.email} className="hover:bg-slate-50/70">
+                <td className="px-4 py-2.5"><p className="font-semibold text-[#0F172A]">{member.name}</p><p className="mt-0.5 text-xs text-slate-500">{member.email}</p></td>
+                <td className="px-4 py-2.5 text-slate-600">{member.phone}</td>
+                <td className="max-w-xs px-4 py-2.5 text-slate-600">{member.events.length ? member.events.map((event) => <span key={event} className="mr-1 inline-block rounded bg-slate-100 px-2 py-1 text-xs">{event}</span>) : '—'}</td>
+                <td className="px-4 py-2.5 text-slate-600">{member.active}</td>
+                <td className="px-4 py-2.5">
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${member.status === 'On duty' ? 'bg-[#ECFDF5] text-[#065F46]' : member.status === 'Invite sent' ? 'bg-[#FFFBEB] text-[#92400E]' : member.status === 'Deactivated' ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-slate-100 text-slate-600'}`}>{member.status}</span>
+                </td>
+                <td className="px-4 py-2.5"><button type="button" className="text-xs font-semibold text-[#047857] hover:text-[#064E3B]">{member.status === 'Invite sent' ? 'Resend' : member.status === 'Deactivated' ? 'Reactivate' : 'Edit · Assign'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {addOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4" onMouseDown={(event) => event.target === event.currentTarget && setAddOpen(false)}>
+          <section role="dialog" aria-modal="true" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between"><div><h2 className="font-sans text-xl font-semibold text-[#0F172A]">Add a staff member</h2><p className="mt-1 text-xs text-slate-500">They get an email to set a password.</p></div><button type="button" aria-label="Close" onClick={() => setAddOpen(false)} className="text-slate-400"><X size={17} /></button></div>
+            <div className="mt-4 grid gap-3">
+              {['Full name', 'Email', 'Phone'].map((label) => <label key={label} className="text-xs font-semibold text-slate-700">{label}<input className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder={label === 'Full name' ? 'Nuwan Bandara' : label === 'Email' ? 'nuwan@eventhub.lk' : '070 118 7785'} /></label>)}
+              <label className="text-xs font-semibold text-slate-700">First event (optional)<select className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"><option>Fonseka anniversary · 19 Dec</option><option>Perera–Silva wedding</option><option>Galle Fort Jazz Night</option></select></label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setAddOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="button" onClick={() => setAddOpen(false)} className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]">Send invite</button></div>
+          </section>
+        </div>
+      )}
+    </WorkspacePageLayout>
+  );
+}
