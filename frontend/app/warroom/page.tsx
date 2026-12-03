@@ -83,6 +83,7 @@ type ChatMessage = {
 export default function WarRoomPage() {
   const router = useRouter();
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [isCompletionModalOpen, setIsCompletionModalOpen] = useState(false);
   const [activeVendor, setActiveVendor] = useState<(typeof vendors)[number] | null>(null);
   const [chatDraft, setChatDraft] = useState('');
@@ -160,6 +161,8 @@ export default function WarRoomPage() {
         throw new Error('Clipboard access is unavailable');
       }
       await navigator.clipboard.writeText(CHECK_IN_CODE);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 2000);
       showToast('Check-in code copied. You’re all set!', 'success');
     } catch {
       showToast('Could not copy the code. Please select it and copy manually.', 'error');
@@ -212,7 +215,10 @@ export default function WarRoomPage() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setIsCodeModalOpen(true)}
+                onClick={() => {
+                  setCodeCopied(false);
+                  setIsCodeModalOpen(true);
+                }}
                 className="rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 Show check-in code
@@ -522,7 +528,7 @@ export default function WarRoomPage() {
                 onClick={copyCheckInCode}
                 className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
               >
-                <Copy size={15} /> Copy code
+                <Copy size={15} /> {codeCopied ? 'Copied!' : 'Copy code'}
               </button>
             </div>
           </section>
