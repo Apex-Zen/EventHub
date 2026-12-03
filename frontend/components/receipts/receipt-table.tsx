@@ -1,5 +1,6 @@
 import type { Receipt } from "@/lib/receipt-data";
 import { PrintButton } from "@/components/ui/print-button";
+import { downloadReceiptPdf } from "./receipt-download";
 import { TableFrame } from "@/components/ui/table-frame";
 
 export function ReceiptTable({ receipts }: { receipts: Receipt[] }) {
@@ -36,6 +37,7 @@ export function ReceiptTable({ receipts }: { receipts: Receipt[] }) {
                 <td>
                   <PrintButton
                     aria-label={`Download PDF for receipt ${receipt.number}`}
+                    onClick={() => downloadReceiptPdf(receipt)}
                   >
                     Download PDF
                   </PrintButton>

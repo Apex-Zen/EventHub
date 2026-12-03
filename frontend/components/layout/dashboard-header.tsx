@@ -4,17 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const paymentRoutes = new Set([
-  "/",
   "/card-payment",
   "/payment-progress",
-  "/receipts",
-  "/refund-status",
 ]);
 
 const navigationItems = [
   { label: "Home", href: "/" },
   { label: "My events", href: "/" },
   { label: "Payments", href: "/payment-progress" },
+  { label: "Receipts", href: "/receipts" },
+  { label: "Refund status", href: "/refund-status" },
   { label: "Messages", href: "/" },
 ];
 
@@ -33,7 +32,10 @@ export function DashboardHeader() {
       <nav className="dashboard-nav" aria-label="Main navigation">
         {navigationItems.map((item) => {
           const isPaymentsItem = item.href === "/payment-progress";
-          const isActive = isPaymentsItem && paymentRoutes.has(pathname);
+          const isActive = isPaymentsItem
+            ? paymentRoutes.has(pathname)
+            : (item.href === "/receipts" || item.href === "/refund-status") &&
+              pathname === item.href;
           return (
             <Link
               href={item.href}
