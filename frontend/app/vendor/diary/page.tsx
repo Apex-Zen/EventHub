@@ -33,6 +33,17 @@ function slotsLabel(slots: SlotName[]) {
 export default function VendorDiary() {
   const [blocked] = useState<BlockedEntry[]>(initialBlocked);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
+
+  const toggleSlot = (slot: SlotName) => {
+    setSelectedSlots((current) =>
+      current.includes(slot)
+        ? current.filter((selectedSlot) => selectedSlot !== slot)
+        : (['Day', 'Night'] as SlotName[]).filter(
+            (orderedSlot) => orderedSlot === slot || current.includes(orderedSlot),
+          ),
+    );
+  };
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -175,8 +186,22 @@ export default function VendorDiary() {
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Slot</label>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" className="py-2.5 text-xs font-medium border border-line rounded-sm text-ink-900 hover:border-green-600">Day</button>
-                <button type="button" className="py-2.5 text-xs font-medium border border-line rounded-sm text-ink-900 hover:border-green-600">Night</button>
+                <button
+                  type="button"
+                  aria-pressed={selectedSlots.includes('Day')}
+                  onClick={() => toggleSlot('Day')}
+                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Day') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
+                >
+                  Day
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={selectedSlots.includes('Night')}
+                  onClick={() => toggleSlot('Night')}
+                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Night') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
+                >
+                  Night
+                </button>
               </div>
             </div>
 
