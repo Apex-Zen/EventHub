@@ -58,7 +58,7 @@ function ChooseVendorsPageContent() {
 
   const initialVendors = useMemo(() => {
     const vendorParam = searchParams.get('vendors');
-    if (!vendorParam) return seedVendors;
+    if (vendorParam === null) return seedVendors;
     const selectedIds = new Set(vendorParam.split(',').map((id) => id.trim()));
     return seedVendors.map((v) => ({
       ...v,
@@ -185,7 +185,7 @@ function ChooseVendorsPageContent() {
     if (addedIds.length > 0) {
       currentParams.set('vendors', addedIds.join(','));
     } else {
-      currentParams.delete('vendors');
+      currentParams.set('vendors', '');
     }
     const query = currentParams.toString();
     router.push(`/client/events/${encodeURIComponent(eventId)}/package${query ? `?${query}` : ''}`);

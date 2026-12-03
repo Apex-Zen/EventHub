@@ -73,8 +73,9 @@ function BuildPackagePageContent() {
   // 1. From searchParams `vendors` (comma-separated IDs) if present
   // 2. Otherwise default to vendors where isAdded is true
   const initialPackageVendors = useMemo<PackageVendor[]>(() => {
-    const vendorParam = searchParams.get('vendors');
-    const selectedVendors = vendorParam !== null
+    const hasVendorParam = searchParams.has('vendors');
+    const vendorParam = searchParams.get('vendors') ?? '';
+    const selectedVendors = hasVendorParam
       ? defaultMockVendors.filter((v) =>
           vendorParam
             .split(',')
@@ -153,9 +154,7 @@ function BuildPackagePageContent() {
   const handleSendPackageRequest = () => {
     const currentParams = new URLSearchParams(searchParams.toString());
     const remainingIds = vendors.map((v) => v.id);
-    if (remainingIds.length > 0) {
-      currentParams.set('vendors', remainingIds.join(','));
-    }
+    currentParams.set('vendors', remainingIds.join(','));
     const query = currentParams.toString();
     router.push(`/client/events/${encodeURIComponent(eventId)}/waiting${query ? `?${query}` : ''}`);
   };
