@@ -1,0 +1,102 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Inspect EventHub git status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect untracked files",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short",
+				"--untracked-files=all"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage requested frontend fixes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"frontend/app/globals.css",
+				"frontend/app/layout.tsx",
+				"frontend/components/layout/dashboard-header.tsx",
+				"frontend/components/receipts/receipt-download.ts",
+				"frontend/components/receipts/receipt-table.tsx",
+				"frontend/components/receipts/receipts-content.tsx",
+				"frontend/components/ui/print-button.tsx"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Commit requested frontend fixes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Fix build, dashboard links, and receipt downloads",
+				"-m",
+				"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify commit and worktree",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short",
+				"--branch"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Stage vendor payout fixes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--",
+				"frontend/app/globals.css",
+				"frontend/app/layout.tsx",
+				"frontend/app/page.tsx",
+				"frontend/components/vendor/payout-account-control.tsx",
+				"frontend/components/vendor/vendor-sidebar.tsx",
+				"frontend/lib/payouts.ts"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Commit vendor payout fixes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Fix vendor payout account and build issues",
+				"-m",
+				"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}
