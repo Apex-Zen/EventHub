@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   PlanEventHeader,
@@ -25,6 +25,16 @@ export default function CreatePrivateEventPage() {
     type: 'success' | 'info';
     message: string;
   } | null>(null);
+  const notificationTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (notificationTimeout.current !== null) {
+        clearTimeout(notificationTimeout.current);
+      }
+    },
+    []
+  );
 
   const handleSaveDraft = (data: EventDetailsFormData) => {
     setFormData(data);
@@ -32,7 +42,13 @@ export default function CreatePrivateEventPage() {
       type: 'info',
       message: 'Draft saved successfully.',
     });
-    setTimeout(() => setNotification(null), 4000);
+    if (notificationTimeout.current !== null) {
+      clearTimeout(notificationTimeout.current);
+    }
+    notificationTimeout.current = setTimeout(() => {
+      setNotification(null);
+      notificationTimeout.current = null;
+    }, 4000);
   };
 
   const handleFindVendors = (data: EventDetailsFormData) => {

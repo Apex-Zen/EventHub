@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   PublicEventDetailsCard,
@@ -35,6 +35,16 @@ export default function PlanPublicEventPage() {
     type: 'success' | 'info';
     message: string;
   } | null>(null);
+  const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (feedbackTimeout.current !== null) {
+        clearTimeout(feedbackTimeout.current);
+      }
+    },
+    []
+  );
 
   const publicSlug = useMemo(() => {
     const trimmed = formData.eventName.trim();
@@ -81,7 +91,13 @@ export default function PlanPublicEventPage() {
       type: 'info',
       message: 'Public event draft saved successfully.',
     });
-    setTimeout(() => setFeedback(null), 4000);
+    if (feedbackTimeout.current !== null) {
+      clearTimeout(feedbackTimeout.current);
+    }
+    feedbackTimeout.current = setTimeout(() => {
+      setFeedback(null);
+      feedbackTimeout.current = null;
+    }, 4000);
   };
 
   return (
