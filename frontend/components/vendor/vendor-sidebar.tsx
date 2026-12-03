@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { vendorNavigation } from "@/lib/payouts";
 
 export function VendorSidebar() {
+  const [signedOut, setSignedOut] = useState(false);
+
   return (
     <aside className="sidebar">
       <Link className="brand" href="/" aria-label="EventHub home">
@@ -34,12 +39,18 @@ export function VendorSidebar() {
           <strong>Kasun Fernando</strong>
           <span>Lens &amp; Light Studio</span>
         </div>
-        <button className="sign-out" type="button" aria-label="Sign out">
+        <button
+          className="sign-out"
+          type="button"
+          aria-label="Sign out"
+          onClick={() => setSignedOut(true)}
+        >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7" />
           </svg>
         </button>
       </div>
+      {signedOut && <p role="status">Signed out.</p>}
     </aside>
   );
 }
