@@ -53,7 +53,8 @@ export function usePageVisibility(): boolean {
 }
 
 export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
-  const [eventId] = useState(() => resolveEventIdFromLocation(initialEventId));
+  const [eventId, setEventId] = useState(initialEventId);
+  const [eventIdResolved, setEventIdResolved] = useState(false);
   const [event, setEvent] = useState<EventRecord | null>(null);
   const [stats, setStats] = useState<EventStats | null>(null);
   const [isLive, setIsLive] = useState(false);
@@ -73,6 +74,11 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   const cameraSession = useRef(0);
   const scanInFlight = useRef(false);
 
+  useEffect(() => {
+    setEventId(resolveEventIdFromLocation(initialEventId));
+    setEventIdResolved(true);
+  }, [initialEventId]);
+
   const loadEvent = useCallback(async () => {
     try {
       const snapshot = await fetchEventSnapshot(eventId);
@@ -84,6 +90,8 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   }, [eventId]);
 
   useEffect(() => {
+    if (!eventIdResolved) return;
+
     const initialLoad = window.setTimeout(() => {
       void loadEvent();
     }, 0);
@@ -112,7 +120,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
       window.clearTimeout(initialLoad);
       source.close();
     };
-  }, [eventId, loadEvent]);
+  }, [eventId, eventIdResolved, loadEvent]);
 
   const submitCode = useCallback(
     async (rawValue: string) => {
