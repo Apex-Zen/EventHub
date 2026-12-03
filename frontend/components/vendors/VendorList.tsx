@@ -4,6 +4,7 @@ import { VendorItem } from './types';
 
 interface VendorListProps {
   vendors?: VendorItem[];
+  selectedVendorIds?: string[];
   onToggleAdd?: (id: string) => void;
 }
 
@@ -69,8 +70,12 @@ export const defaultMockVendors: VendorItem[] = [
 
 export default function VendorList({
   vendors = defaultMockVendors,
+  selectedVendorIds,
   onToggleAdd,
 }: VendorListProps) {
+  const profileSelectedVendorIds =
+    selectedVendorIds ?? vendors.filter((vendor) => vendor.isAdded).map((vendor) => vendor.id);
+
   // Group vendors by category
   const categories = Array.from(new Set(vendors.map((v) => v.category)));
 
@@ -91,6 +96,7 @@ export default function VendorList({
                 <VendorCard
                   key={vendor.id}
                   vendor={vendor}
+                  selectedVendorIds={profileSelectedVendorIds}
                   onToggleAdd={onToggleAdd}
                 />
               ))}

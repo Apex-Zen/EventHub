@@ -261,6 +261,7 @@ function ChooseVendorsPageContent() {
           ) : (
             <VendorList
               vendors={filteredSortedVendors}
+              selectedVendorIds={vendors.filter((vendor) => vendor.isAdded).map((vendor) => vendor.id)}
               onToggleAdd={handleToggleAdd}
             />
           )}

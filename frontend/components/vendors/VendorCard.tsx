@@ -4,11 +4,13 @@ import { VendorItem } from './types';
 
 interface VendorCardProps {
   vendor: VendorItem;
+  selectedVendorIds: string[];
   onToggleAdd?: (id: string) => void;
 }
 
 export default function VendorCard({
   vendor,
+  selectedVendorIds,
   onToggleAdd,
 }: VendorCardProps) {
   return (
@@ -72,7 +74,7 @@ export default function VendorCard({
         {/* Actions */}
         <div className="mt-4 flex items-center justify-end gap-3 border-t border-gray-100 pt-3 sm:mt-auto sm:border-t-0 sm:pt-4">
           <Link
-            href={`/client/vendors/${vendor.id}`}
+            href={`/client/vendors/${vendor.id}?vendors=${encodeURIComponent(selectedVendorIds.join(','))}`}
             className="inline-flex h-10 items-center justify-center rounded-md bg-[#DBECEC] px-4 text-sm font-medium text-[#266665] transition-colors hover:bg-[#c5dede]"
           >
             View profile
