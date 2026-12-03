@@ -34,6 +34,7 @@ export default function VendorDiary() {
   const [blocked] = useState<BlockedEntry[]>(initialBlocked);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
+  const [reason, setReason] = useState('');
 
   const toggleSlot = (slot: SlotName) => {
     setSelectedSlots((current) =>
@@ -206,11 +207,14 @@ export default function VendorDiary() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Reason</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Family function" 
-                className="w-full p-3 border border-line rounded-sm text-sm text-ink-900 focus:outline-none focus:border-green-600" 
+              <label htmlFor="block-reason" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Reason</label>
+              <input
+                id="block-reason"
+                type="text"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="e.g. Family function"
+                className="w-full p-3 border border-line rounded-sm text-sm text-ink-900 focus:outline-none focus:border-green-600"
               />
             </div>
 
