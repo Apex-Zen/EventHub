@@ -3,23 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-
-const ticketTiers = [
-  { id: "general", name: "General admission", price: 2500, available: 130 },
-  { id: "vip", name: "VIP front area", price: 6000, available: 50 },
-  { id: "student", name: "Student", price: 1500, available: 8 },
-] as const;
-
-type TicketId = (typeof ticketTiers)[number]["id"];
-
-function MoneyAmount({ amount }: { amount: number }) {
-  return (
-    <>
-      <span className="currency-prefix">LKR</span>
-      <span className="money-amount">{new Intl.NumberFormat("en-US").format(amount)}</span>
-    </>
-  );
-}
+import { MoneyAmount } from "./components/money-amount";
+import { SiteHeader } from "./components/site-header";
+import {
+  calculateTicketTotal,
+  countTickets,
+  emptyTicketQuantities,
+  TICKET_TIERS,
+  usePublicOrder,
+  writePublicOrder,
+  type TicketId,
+} from "./lib/public-ticketing";
 
 function PinIcon() {
   return (
@@ -57,54 +51,33 @@ function TicketIcon() {
 }
 
 export default function Home() {
-  const [quantities, setQuantities] = useState<Record<TicketId, number>>({
-    general: 0,
-    vip: 0,
-    student: 0,
-  });
-  const selectedCount = Object.values(quantities).reduce((sum, quantity) => sum + quantity, 0);
-  const totalPrice = ticketTiers.reduce(
-    (sum, tier) => sum + quantities[tier.id] * tier.price,
-    0,
-  );
+  const [orderError, setOrderError] = useState("");
+  const { order } = usePublicOrder();
+  const quantities = order?.quantities ?? emptyTicketQuantities();
+  const selectedCount = countTickets(quantities);
+  const totalPrice = calculateTicketTotal(quantities);
 
   function updateQuantity(ticketId: TicketId, change: -1 | 1) {
-    const tier = ticketTiers.find(({ id }) => id === ticketId);
-
-    if (!tier) {
-      return;
+    const tier = TICKET_TIERS.find(({ id }) => id === ticketId);
+    if (!tier) return;
+    const nextQuantities = {
+      ...quantities,
+      [ticketId]: Math.max(0, Math.min(tier.available, quantities[ticketId] + change)),
+    };
+    try {
+      writePublicOrder({
+        quantities: nextQuantities,
+        total: calculateTicketTotal(nextQuantities),
+      });
+      setOrderError("");
+    } catch {
+      setOrderError("Your ticket selection could not be saved. Please try again.");
     }
-
-    setQuantities((current) => ({
-      ...current,
-      [ticketId]: Math.max(0, Math.min(tier.available, current[ticketId] + change)),
-    }));
   }
 
   return (
     <>
-      <header className="site-header">
-        <div className="header-inner">
-          <Link className="brand" href="/" aria-label="EventHub home">
-            <span className="brand-mark">
-              <PinIcon />
-            </span>
-            <span>EventHub</span>
-          </Link>
-          <nav className="main-nav" aria-label="Main navigation">
-            <a className="active" href="#event" aria-current="page">
-              Public events
-            </a>
-            <a href="#ticket-note">How payments work</a>
-          </nav>
-          <div className="header-actions">
-            <span className="account-note">No account needed to buy tickets</span>
-            <a className="login-link" href="#tickets">
-              Log in
-            </a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="event">
         <section className="event-hero" aria-labelledby="event-title">
@@ -223,7 +196,7 @@ export default function Home() {
             </div>
             <p className="ticket-intro">Every ticket includes entry to the live music experience.</p>
             <div className="ticket-options" id="ticket-options">
-              {ticketTiers.map((tier) => (
+              {TICKET_TIERS.map((tier) => (
                 <div
                   className={`ticket-tier${tier.id === "vip" ? " ticket-tier-featured" : ""}`}
                   key={tier.id}
@@ -246,9 +219,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="tier-price">
-                    <strong className="money-figure">
-                      <MoneyAmount amount={tier.price} />
-                    </strong>
+                    <MoneyAmount amount={tier.price} />
                     <span>per ticket</span>
                   </div>
                   <div className="quantity-control" role="group" aria-label={`${tier.name} ticket quantity`}>
@@ -284,14 +255,30 @@ export default function Home() {
               <span>
                 {selectedCount} {selectedCount === 1 ? "ticket" : "tickets"} selected
               </span>
-              <strong className="money-figure">
-                <MoneyAmount amount={totalPrice} />
-              </strong>
+              <MoneyAmount amount={totalPrice} />
             </div>
-            <a className="buy-button" href="#ticket-options">
-              Choose tickets
+            {orderError && <p className="form-error" role="alert">{orderError}</p>}
+            <Link
+              className={`buy-button${selectedCount === 0 ? " is-disabled" : ""}`}
+              href="/checkout"
+              aria-disabled={selectedCount === 0}
+              onClick={(event) => {
+                if (selectedCount === 0) {
+                  event.preventDefault();
+                  return;
+                }
+                try {
+                  writePublicOrder({ quantities, total: totalPrice });
+                  setOrderError("");
+                } catch {
+                  event.preventDefault();
+                  setOrderError("Your ticket selection could not be saved. Please try again.");
+                }
+              }}
+            >
+              Continue to checkout
               <span aria-hidden="true">→</span>
-            </a>
+            </Link>
             <p className="ticket-note" id="ticket-note">
               <TicketIcon />
               No account needed. Each ticket gets its own QR code by email.
