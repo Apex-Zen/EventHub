@@ -14,6 +14,12 @@ const baseSlots: Record<number, Partial<Record<SlotName, SlotStatus>>> = {
 
 type BlockedEntry = { id: string; day: number; slots: SlotName[]; reason: string };
 
+type FormErrors = {
+  date?: string;
+  slots?: string;
+  availability?: Partial<Record<SlotName, string>>;
+};
+
 const initialBlocked: BlockedEntry[] = [
   { id: 'b-24', day: 24, slots: ['Day', 'Night'], reason: 'Family function' },
   { id: 'b-25', day: 25, slots: ['Day', 'Night'], reason: 'Christmas' },
@@ -35,6 +41,7 @@ export default function VendorDiary() {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
   const [reason, setReason] = useState('');
+  const [errors, setErrors] = useState<FormErrors>({});
 
   const toggleSlot = (slot: SlotName) => {
     setSelectedSlots((current) =>
@@ -44,6 +51,64 @@ export default function VendorDiary() {
             (orderedSlot) => orderedSlot === slot || current.includes(orderedSlot),
           ),
     );
+    setErrors((current) => ({
+      ...current,
+      slots: undefined,
+      availability: current.availability
+        ? { ...current.availability, [slot]: undefined }
+        : undefined,
+    }));
+  };
+
+  const handleBlockDate = () => {
+    const nextErrors: FormErrors = {};
+
+    if (selectedDay === null) {
+      nextErrors.date = 'Choose a date';
+    }
+
+    if (selectedSlots.length === 0) {
+      nextErrors.slots = 'Select Day, Night or both';
+    }
+
+    if (selectedDay !== null) {
+      const availability: Partial<Record<SlotName, string>> = {};
+
+      selectedSlots.forEach((slot) => {
+        const baseStatus = baseSlots[selectedDay]?.[slot];
+        const blockedEntry = blocked.find((entry) => entry.day === selectedDay);
+
+        if (baseStatus === 'booked') {
+          availability[slot] = `${formatDay(selectedDay)} ${slot} is already booked.`;
+        } else if (baseStatus === 'held') {
+          availability[slot] = `${formatDay(selectedDay)} ${slot} is already held by a request.`;
+        } else if (blockedEntry?.slots.includes(slot)) {
+          availability[slot] = `${formatDay(selectedDay)} ${slot} is already blocked.`;
+        }
+      });
+
+      if (Object.keys(availability).length > 0) {
+        nextErrors.availability = availability;
+      }
+    }
+
+    setErrors(nextErrors);
+
+    if (
+      Object.keys(nextErrors).length === 0 &&
+      selectedDay !== null &&
+      selectedSlots.length > 0
+    ) {
+      const blockedEntry: BlockedEntry = {
+        id: `b-${selectedDay}`,
+        day: selectedDay,
+        slots: (['Day', 'Night'] as SlotName[]).filter((slot) =>
+          selectedSlots.includes(slot),
+        ),
+        reason: reason.trim() || 'No reason given',
+      };
+      console.log(blockedEntry);
+    }
   };
 
   return (
@@ -174,7 +239,15 @@ export default function VendorDiary() {
               <select
                 id="block-date"
                 value={selectedDay ?? ''}
-                onChange={(event) => setSelectedDay(event.target.value ? Number(event.target.value) : null)}
+                onChange={(event) => {
+                  setSelectedDay(event.target.value ? Number(event.target.value) : null);
+                  setErrors((current) => ({
+                    ...current,
+                    date: undefined,
+                    availability: undefined,
+                  }));
+                }}
+                aria-describedby={errors.date ? 'block-date-error' : undefined}
                 className="w-full p-3 border border-line rounded-sm text-sm bg-white text-ink-600 focus:outline-none focus:border-green-600"
               >
                 <option value="">Choose a date</option>
@@ -182,6 +255,11 @@ export default function VendorDiary() {
                   <option key={day} value={day}>{formatDay(day)}</option>
                 ))}
               </select>
+              {errors.date && (
+                <p id="block-date-error" className="text-xs text-red-600 mt-1" role="alert">
+                  {errors.date}
+                </p>
+              )}
             </div>
 
             <div>
@@ -191,6 +269,13 @@ export default function VendorDiary() {
                   type="button"
                   aria-pressed={selectedSlots.includes('Day')}
                   onClick={() => toggleSlot('Day')}
+                  aria-describedby={
+                    errors.slots
+                      ? 'block-slots-error'
+                      : errors.availability?.Day
+                        ? 'block-day-error'
+                        : undefined
+                  }
                   className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Day') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
                 >
                   Day
@@ -199,11 +284,33 @@ export default function VendorDiary() {
                   type="button"
                   aria-pressed={selectedSlots.includes('Night')}
                   onClick={() => toggleSlot('Night')}
+                  aria-describedby={
+                    errors.slots
+                      ? 'block-slots-error'
+                      : errors.availability?.Night
+                        ? 'block-night-error'
+                        : undefined
+                  }
                   className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Night') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
                 >
                   Night
                 </button>
               </div>
+              {errors.slots && (
+                <p id="block-slots-error" className="text-xs text-red-600 mt-1" role="alert">
+                  {errors.slots}
+                </p>
+              )}
+              {errors.availability?.Day && (
+                <p id="block-day-error" className="text-xs text-red-600 mt-1" role="alert">
+                  {errors.availability.Day}
+                </p>
+              )}
+              {errors.availability?.Night && (
+                <p id="block-night-error" className="text-xs text-red-600 mt-1" role="alert">
+                  {errors.availability.Night}
+                </p>
+              )}
             </div>
 
             <div>
@@ -218,7 +325,7 @@ export default function VendorDiary() {
               />
             </div>
 
-            <button className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm">
+            <button type="button" onClick={handleBlockDate} className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm">
               Block date
             </button>
 
