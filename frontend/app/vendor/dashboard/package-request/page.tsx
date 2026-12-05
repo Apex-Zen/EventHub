@@ -35,6 +35,18 @@ const request: PackageRequestData = {
   note: 'Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm.',
 };
 
+type EarlierRequest = {
+  event: string;
+  dateAndPrice: string;
+  status: 'Accepted' | 'Expired' | 'Rejected';
+};
+
+const earlierRequests: EarlierRequest[] = [
+  { event: 'Wickrama birthday', dateAndPrice: 'Sat 7 Nov · LKR 100,000', status: 'Accepted' },
+  { event: 'Silva homecoming', dateAndPrice: 'Sun 13 Dec · LKR 95,000', status: 'Expired' },
+  { event: 'Jayasinghe engagement', dateAndPrice: 'Sat 19 Dec · LKR 45,000', status: 'Rejected' },
+];
+
 export default function PackageRequestDetailPage() {
   return (
     <div className="max-w-7xl mx-auto">
@@ -152,6 +164,33 @@ export default function PackageRequestDetailPage() {
                 <span className="font-semibold">No answer by Wed 21 Oct, 9.40 pm:</span> the request expires and the date stays free.
               </p>
             </div>
+          </section>
+
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+            <h2 className="text-base font-bold text-gray-900 font-serif mb-3">
+              Earlier requests
+            </h2>
+            <ul className="divide-y divide-gray-200">
+              {earlierRequests.map((earlierRequest) => (
+                <li key={earlierRequest.event} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{earlierRequest.event}</p>
+                    <p className="text-xs text-gray-500">{earlierRequest.dateAndPrice}</p>
+                  </div>
+                  <span
+                    className={
+                      earlierRequest.status === 'Accepted'
+                        ? 'text-xs px-2.5 py-1 rounded font-mono bg-green-50 text-green-700 border border-green-200'
+                        : earlierRequest.status === 'Expired'
+                          ? 'text-xs px-2.5 py-1 rounded font-mono bg-gray-50 text-gray-500 border border-gray-200'
+                          : 'text-xs px-2.5 py-1 rounded font-mono bg-red-50 text-red-700 border border-red-100'
+                    }
+                  >
+                    {earlierRequest.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
       </div>
