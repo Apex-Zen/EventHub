@@ -203,6 +203,79 @@ export default function VendorChat() {
     </div>
   );
 
+  if (activeChat) {
+    return (
+      <div className="max-w-6xl mx-auto p-6 bg-page">
+        <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-[28rem]">
+          <div className="p-4 border-b border-line flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveChatId(null)}
+              className="lg:hidden text-sm text-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+            >
+              ← Chats
+            </button>
+            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+              <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-sm font-bold text-ink-900">{activeChat.name}</h2>
+              {activeChat.subtitle && (
+                <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              aria-label="Close conversation"
+              onClick={() => setActiveChatId(null)}
+              className="hidden lg:block text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+            >
+              ✕
+            </button>
+          </div>
+          <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+            {activeChat.messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div className="max-w-[80%]">
+                  <div className={`rounded-sm px-3 py-2 text-sm max-w-[80%] ${message.from === 'me' ? 'bg-green-600 text-white' : 'bg-gray-100 text-ink-900'}`}>
+                    {message.text}
+                  </div>
+                  <p className="text-[10px] text-ink-400">{message.time}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-line p-3 flex gap-3">
+            <input
+              type="text"
+              value={draft}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder="Type a message"
+              aria-label="Message"
+              className="flex-1 min-w-0 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
+            />
+            <button
+              type="button"
+              onClick={handleSend}
+              className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -261,81 +334,7 @@ export default function VendorChat() {
         className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500 mb-4"
       />
 
-      {activeChat ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="hidden lg:block lg:col-span-5">{chatList}</div>
-          <div className="lg:col-span-7">
-            <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[32rem]">
-              <div className="p-4 border-b border-line flex items-center gap-2 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveChatId(null)}
-                  className="lg:hidden text-sm text-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-                >
-                  ← Chats
-                </button>
-                <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-                  <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-sm font-bold text-ink-900">{activeChat.name}</h2>
-                  {activeChat.subtitle && (
-                    <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close conversation"
-                  onClick={() => setActiveChatId(null)}
-                  className="hidden lg:block text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-                >
-                  ✕
-                </button>
-              </div>
-              <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
-                {activeChat.messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div className="max-w-[80%]">
-                      <div className={`rounded-sm px-3 py-2 text-sm max-w-[80%] ${message.from === 'me' ? 'bg-green-600 text-white' : 'bg-gray-100 text-ink-900'}`}>
-                        {message.text}
-                      </div>
-                      <p className="text-[10px] text-ink-400">{message.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t border-line p-3 flex gap-3">
-                <input
-                  type="text"
-                  value={draft}
-                  onChange={(event) => setDraft(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      handleSend();
-                    }
-                  }}
-                  placeholder="Type a message"
-                  aria-label="Message"
-                  className="flex-1 min-w-0 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
-                />
-                <button
-                  type="button"
-                  onClick={handleSend}
-                  className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-                >
-                  Send
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        chatList
-      )}
+      {chatList}
 
     </div>
   );
