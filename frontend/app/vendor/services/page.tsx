@@ -12,11 +12,63 @@ const initialServices: Service[] = [
   { id: 's-5', name: 'Printed album, 40 pages', duration: '—', price: '35,000', showEdit: true },
 ];
 
+type FormErrors = {
+  name?: string;
+  duration?: string;
+  price?: string;
+};
+
 export default function VendorServices() {
   const [services, setServices] = useState<Service[]>(initialServices);
   const [name, setName] = useState('');
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const handleAdd = () => {
+    const nextErrors: FormErrors = {};
+    const trimmedName = name.trim();
+    const trimmedDuration = duration.trim();
+    const trimmedPrice = price.trim();
+
+    if (!trimmedName) {
+      nextErrors.name = 'Enter a service name';
+    } else if (
+      services.some(
+        (service) =>
+          service.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      )
+    ) {
+      nextErrors.name = 'A service with this name already exists';
+    }
+
+    if (!trimmedDuration) {
+      nextErrors.duration = 'Enter a duration, for example 4 hours';
+    }
+
+    if (!/^\d+(,\d{3})*$/.test(trimmedPrice)) {
+      nextErrors.price = 'Enter a price greater than 0, for example 60,000';
+    } else {
+      const numericPrice = Number(trimmedPrice.replace(/,/g, ''));
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        nextErrors.price = 'Enter a price greater than 0, for example 60,000';
+      }
+    }
+
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length === 0) {
+      const newService: Service = {
+        id: 's-new',
+        name: trimmedName,
+        duration: trimmedDuration,
+        price: trimmedPrice,
+      };
+
+      // TODO: replace with POST /api/vendor/services when backend is ready
+      console.log(newService);
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -71,10 +123,19 @@ export default function VendorServices() {
               id="service-name"
               type="text"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((current) => ({ ...current, name: undefined }));
+              }}
+              aria-describedby={errors.name ? 'service-name-error' : undefined}
               placeholder="e.g. Homecoming coverage"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
+            {errors.name && (
+              <p id="service-name-error" className="text-xs text-red-600 mt-1" role="alert">
+                {errors.name}
+              </p>
+            )}
           </div>
 
           <div>
@@ -83,10 +144,19 @@ export default function VendorServices() {
               id="service-duration"
               type="text"
               value={duration}
-              onChange={(event) => setDuration(event.target.value)}
+              onChange={(event) => {
+                setDuration(event.target.value);
+                setErrors((current) => ({ ...current, duration: undefined }));
+              }}
+              aria-describedby={errors.duration ? 'service-duration-error' : undefined}
               placeholder="4 hours"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
+            {errors.duration && (
+              <p id="service-duration-error" className="text-xs text-red-600 mt-1" role="alert">
+                {errors.duration}
+              </p>
+            )}
           </div>
 
           <div>
@@ -95,13 +165,22 @@ export default function VendorServices() {
               id="service-price"
               type="text"
               value={price}
-              onChange={(event) => setPrice(event.target.value)}
+              onChange={(event) => {
+                setPrice(event.target.value);
+                setErrors((current) => ({ ...current, price: undefined }));
+              }}
+              aria-describedby={errors.price ? 'service-price-error' : undefined}
               placeholder="60,000"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
+            {errors.price && (
+              <p id="service-price-error" className="text-xs text-red-600 mt-1" role="alert">
+                {errors.price}
+              </p>
+            )}
           </div>
 
-          <button className="w-full py-3 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm">
+          <button type="button" onClick={handleAdd} className="w-full py-3 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm">
             Add
           </button>
 
