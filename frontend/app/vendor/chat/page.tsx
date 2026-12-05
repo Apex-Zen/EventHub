@@ -165,6 +165,19 @@ export default function VendorChat() {
     }
   }, [activeChatId]);
 
+  useEffect(() => {
+    if (!activeChatId) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveChatId(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeChatId]);
+
   const chatList = (
     <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
       {filteredChats.length === 0 && (
