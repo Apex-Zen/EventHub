@@ -157,6 +157,16 @@ export default function VendorDiary() {
     }
   };
 
+  const handleUnblock = (entry: BlockedEntry) => {
+    setBlocked((current) => current.filter((item) => item.id !== entry.id));
+    setToast({
+      title: 'Date unblocked',
+      message: `${formatDay(entry.day)} is free again.`,
+    });
+
+    // TODO: replace with DELETE /api/vendor/diary/blocked-dates/:id when backend is ready
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -385,17 +395,27 @@ export default function VendorDiary() {
             <h3 className="font-serif font-bold text-lg text-ink-900">Blocked dates</h3>
 
             <div className="divide-y divide-line">
-              {blocked.map((entry) => (
-                <div key={entry.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-ink-900">
-                      {formatDay(entry.day)}, {slotsLabel(entry.slots)}
-                    </p>
-                    <p className="text-xs text-ink-400">{entry.reason}</p>
+              {blocked.length === 0 ? (
+                <p className="text-xs text-ink-400">No blocked dates.</p>
+              ) : (
+                blocked.map((entry) => (
+                  <div key={entry.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-ink-900">
+                        {formatDay(entry.day)}, {slotsLabel(entry.slots)}
+                      </p>
+                      <p className="text-xs text-ink-400">{entry.reason}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUnblock(entry)}
+                      className="text-xs font-medium text-green-600 hover:underline"
+                    >
+                      Unblock
+                    </button>
                   </div>
-                  <button type="button" className="text-xs font-medium text-green-600 hover:underline">Unblock</button>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
