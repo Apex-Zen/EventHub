@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 export default function EditVendorProfile() {
@@ -20,6 +20,10 @@ export default function EditVendorProfile() {
     description?: string;
   }>({});
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
+  const [photoUrl, setPhotoUrl] = useState('/vendor-images/studioprofile.jpg');
+  const [photoError, setPhotoError] = useState('');
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const previousPhotoUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -27,6 +31,38 @@ export default function EditVendorProfile() {
     const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    return () => {
+      if (previousPhotoUrlRef.current?.startsWith('blob:')) {
+        URL.revokeObjectURL(previousPhotoUrlRef.current);
+      }
+    };
+  }, []);
+
+  function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      setPhotoError('Only JPG or PNG files are allowed');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Photo must be smaller than 5 MB');
+      return;
+    }
+
+    setPhotoError('');
+    const nextPhotoUrl = URL.createObjectURL(file);
+    if (previousPhotoUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(previousPhotoUrlRef.current);
+    }
+    previousPhotoUrlRef.current = nextPhotoUrl;
+    setPhotoUrl(nextPhotoUrl);
+    // TODO: upload the photo to the backend when it is ready
+  }
 
   function handleSave() {
     const nextErrors: typeof errors = {};
@@ -78,9 +114,9 @@ export default function EditVendorProfile() {
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
       {/* Top Header */}
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
         <h1 className="text-3xl font-bold text-ink-900 font-serif">Edit profile</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <Link 
             href="/vendor/profile" 
             className="px-5 py-2.5 border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm text-center"
@@ -106,18 +142,35 @@ export default function EditVendorProfile() {
           {/* Avatar Section */}
           <div className="flex items-center gap-6 pb-6 border-b border-gray-100">
             <div className="w-20 h-20 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
-              <img src="/vendor-images/studioprofile.jpg" alt="Profile" className="w-full h-full object-cover" />
+              <img src={photoUrl} alt="Profile" className="w-full h-full object-cover" />
             </div>
             <div>
-              <button className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-sm hover:bg-gray-50 mb-1">
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="hidden"
+                aria-label="Choose a new profile photo"
+                onChange={handlePhotoChange}
+              />
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-sm hover:bg-gray-50 mb-1"
+              >
                 Change photo
               </button>
               <p className="text-xs text-gray-400">Square JPG or PNG, at least 400 px</p>
+              {photoError && (
+                <p className="text-xs text-red-600 mt-1" role="alert">
+                  {photoError}
+                </p>
+              )}
             </div>
           </div>
 
           {/* Form Fields */}
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label htmlFor="profile-business-name" className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Business name</label>
               <input
@@ -162,7 +215,7 @@ export default function EditVendorProfile() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label htmlFor="profile-category" className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Category</label>
               <select
@@ -248,7 +301,7 @@ export default function EditVendorProfile() {
               </div>
               <div className="p-4 bg-white relative">
                 <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white absolute -top-6 left-4 shadow-sm">
-                  <img src="/vendor-images/studioprofile.jpg" className="w-full h-full object-cover" alt="Avatar"/>
+                  <img src={photoUrl} className="w-full h-full object-cover" alt="Avatar"/>
                 </div>
                 <div className="pt-4">
                   <h4 className="font-bold text-sm text-gray-900">
