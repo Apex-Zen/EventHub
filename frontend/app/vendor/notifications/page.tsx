@@ -26,7 +26,7 @@ const initialNotifications: NotificationItem[] = [
     trailing: {
       type: 'button',
       label: 'Open request',
-      href: '/vendor/dashboard/package-request/accept',
+      href: '/vendor/dashboard/package-request',
     },
     unread: true,
   },
