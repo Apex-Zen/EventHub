@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type Service = { id: string; name: string; duration: string; price: string; showEdit?: boolean };
 
@@ -24,7 +24,15 @@ export default function VendorServices() {
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
   const serviceIdCounter = useRef(0);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const handleAdd = () => {
     const nextErrors: FormErrors = {};
@@ -74,6 +82,10 @@ export default function VendorServices() {
       setDuration('');
       setPrice('');
       setErrors({});
+      setToast({
+        title: 'Service added',
+        message: `"${trimmedName}" was added to your services.`,
+      });
     }
   };
 
@@ -206,6 +218,27 @@ export default function VendorServices() {
         </div>
 
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+        >
+          <div>
+            <p className="font-bold">{toast.title}</p>
+            <p>{toast.message}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close message"
+            onClick={() => setToast(null)}
+            className="ml-auto text-green-600"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }
