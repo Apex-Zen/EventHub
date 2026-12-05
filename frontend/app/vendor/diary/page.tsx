@@ -175,7 +175,7 @@ export default function VendorDiary() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-page">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page">
       
       {/* Top Header */}
       <div className="mb-8">
@@ -183,7 +183,7 @@ export default function VendorDiary() {
         <button
           type="button"
           onClick={handleManageBlockedDates}
-          className="text-sm font-medium text-green-600 mb-1 cursor-pointer hover:underline bg-transparent p-0 border-0 text-left"
+          className="text-sm font-medium text-green-600 mb-1 cursor-pointer hover:underline bg-transparent p-0 border-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
         >
           Manage blocked dates
         </button>
@@ -196,18 +196,18 @@ export default function VendorDiary() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Section: Calendar Component (Takes 8 columns) */}
-        <div className="lg:col-span-8 bg-white rounded-sm shadow-sm border border-line p-6">
+        <div className="lg:col-span-8 bg-white rounded-sm shadow-sm border border-line p-4 sm:p-6">
           
           {/* Calendar Month & Legend Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
             
             {/* Month Navigation */}
             <div className="flex items-center space-x-4">
-              <button className="p-1 rounded-sm border border-line hover:bg-page text-ink-600">
+              <button type="button" className="p-1 rounded-sm border border-line hover:bg-page text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
                 &larr;
               </button>
               <h2 className="font-serif font-bold text-lg text-ink-900">December 2026</h2>
-              <button className="p-1 rounded-sm border border-line hover:bg-page text-ink-600">
+              <button type="button" className="p-1 rounded-sm border border-line hover:bg-page text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
                 &rarr;
               </button>
             </div>
@@ -266,7 +266,7 @@ export default function VendorDiary() {
               return (
                 <div
                   key={day}
-                  className={`bg-white min-h-[90px] p-2 text-xs text-ink-900 font-medium${badges.length > 1 ? ' space-y-1' : ''}`}
+                  className={`bg-white min-h-[90px] p-1 sm:p-2 text-xs text-ink-900 font-medium${badges.length > 1 ? ' space-y-1' : ''}`}
                 >
                   <span className="block mb-1">{day}</span>
                   {badges.map((badge) => (
@@ -298,7 +298,7 @@ export default function VendorDiary() {
         <div className="lg:col-span-4 space-y-6">
           
           {/* Block a date Form Card */}
-          <div ref={blockDateCardRef} className="bg-white p-6 rounded-sm shadow-sm border border-line space-y-4">
+          <div ref={blockDateCardRef} className="bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-4">
             <h3 className="font-serif font-bold text-xl text-ink-900">Block a date</h3>
 
             <div>
@@ -316,7 +316,7 @@ export default function VendorDiary() {
                   }));
                 }}
                 aria-describedby={errors.date ? 'block-date-error' : undefined}
-                className="w-full p-3 border border-line rounded-sm text-sm bg-white text-ink-600 focus:outline-none focus:border-green-600"
+                className="w-full p-3 border border-line rounded-sm text-sm bg-white text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus:border-green-600"
               >
                 <option value="">Choose a date</option>
                 {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
@@ -344,7 +344,7 @@ export default function VendorDiary() {
                         ? 'block-day-error'
                         : undefined
                   }
-                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Day') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
+                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600${selectedSlots.includes('Day') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
                 >
                   Day
                 </button>
@@ -359,7 +359,7 @@ export default function VendorDiary() {
                         ? 'block-night-error'
                         : undefined
                   }
-                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600${selectedSlots.includes('Night') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
+                  className={`py-2.5 text-xs font-medium border rounded-sm hover:border-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600${selectedSlots.includes('Night') ? ' border-green-600 bg-green-50 text-green-600' : ' border-line text-ink-900'}`}
                 >
                   Night
                 </button>
@@ -389,11 +389,11 @@ export default function VendorDiary() {
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 placeholder="e.g. Family function"
-                className="w-full p-3 border border-line rounded-sm text-sm text-ink-900 focus:outline-none focus:border-green-600"
+                className="w-full p-3 border border-line rounded-sm text-sm text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus:border-green-600"
               />
             </div>
 
-            <button type="button" onClick={handleBlockDate} className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm">
+            <button type="button" onClick={handleBlockDate} className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2">
               Block date
             </button>
 
@@ -403,7 +403,7 @@ export default function VendorDiary() {
           </div>
 
           {/* Blocked Dates List Card */}
-          <div className="bg-white p-6 rounded-sm shadow-sm border border-line space-y-4">
+          <div className="bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-4">
             <h3 className="font-serif font-bold text-lg text-ink-900">Blocked dates</h3>
 
             <div className="divide-y divide-line">
@@ -421,7 +421,7 @@ export default function VendorDiary() {
                     <button
                       type="button"
                       onClick={() => handleUnblock(entry)}
-                      className="text-xs font-medium text-green-600 hover:underline"
+                      className="text-xs font-medium text-green-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                     >
                       Unblock
                     </button>
@@ -437,7 +437,7 @@ export default function VendorDiary() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+            className="fixed top-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
           >
             <div>
               <p className="font-bold">{toast.title}</p>
@@ -447,7 +447,7 @@ export default function VendorDiary() {
               type="button"
               aria-label="Close message"
               onClick={() => setToast(null)}
-              className="ml-auto text-green-600"
+              className="ml-auto text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
             >
               &#x2715;
             </button>
