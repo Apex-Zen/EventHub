@@ -124,11 +124,11 @@ export default function VendorNotifications() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-page">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page">
       
       {/* Top Header Section */}
-      <div className="flex justify-between items-start mb-6">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-3 mb-6">
+        <div className="min-w-0">
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Notifications</h1>
           <p className="text-sm text-ink-600">Package requests, payout releases and chat alerts.</p>
         </div>
@@ -139,7 +139,7 @@ export default function VendorNotifications() {
           aria-disabled={!hasUnreadNotifications}
           className={
             hasUnreadNotifications
-              ? 'text-xs font-medium text-green-600 hover:underline'
+              ? 'text-xs font-medium text-green-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'
               : 'text-xs font-medium text-ink-400 cursor-default'
           }
         >
@@ -148,15 +148,15 @@ export default function VendorNotifications() {
       </div>
 
       {/* Filter Tabs */}
-      <div role="tablist" className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
+      <div role="tablist" className="flex items-center space-x-6 overflow-x-auto border-b border-line pb-3 mb-6 text-sm">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
           className={activeTab === 'all'
-            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
-            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'}
         >
           All
         </button>
@@ -166,8 +166,8 @@ export default function VendorNotifications() {
           aria-selected={activeTab === 'requests'}
           onClick={() => setActiveTab('requests')}
           className={activeTab === 'requests'
-            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
-            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'}
         >
           Requests
         </button>
@@ -177,8 +177,8 @@ export default function VendorNotifications() {
           aria-selected={activeTab === 'payouts'}
           onClick={() => setActiveTab('payouts')}
           className={activeTab === 'payouts'
-            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
-            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'}
         >
           Payouts
         </button>
@@ -188,8 +188,8 @@ export default function VendorNotifications() {
           aria-selected={activeTab === 'chat'}
           onClick={() => setActiveTab('chat')}
           className={activeTab === 'chat'
-            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
-            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600'}
         >
           Chat
         </button>
@@ -225,12 +225,12 @@ export default function VendorNotifications() {
               ) : (
                 <span className="w-2 flex-shrink-0" aria-hidden="true" />
               )}
-              <div>
+              <div className="min-w-0">
                 <h2
                   className={
                     item.unread
-                      ? 'text-sm font-bold text-ink-900 mb-0.5'
-                      : 'text-sm font-medium text-ink-600 mb-0.5'
+                      ? 'text-sm font-bold text-ink-900 mb-0.5 break-words'
+                      : 'text-sm font-medium text-ink-600 mb-0.5 break-words'
                   }
                 >
                   {item.title}
@@ -244,7 +244,7 @@ export default function VendorNotifications() {
               <Link
                 href={item.trailing.href ?? '#'}
                 onClick={() => handleMarkAsRead(item.id)}
-                className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0"
+                className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 {item.trailing.label}
               </Link>
@@ -253,7 +253,7 @@ export default function VendorNotifications() {
               <Link
                 href={item.trailing.href ?? '#'}
                 onClick={() => handleMarkAsRead(item.id)}
-                className="text-xs font-medium text-green-600 hover:underline flex-shrink-0"
+                className="text-xs font-medium text-green-600 hover:underline flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
                 {item.trailing.label}
               </Link>
@@ -274,7 +274,7 @@ export default function VendorNotifications() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+          className="fixed top-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
         >
           <div>
             <p className="font-bold">{toast.title}</p>
@@ -284,7 +284,7 @@ export default function VendorNotifications() {
             type="button"
             aria-label="Close message"
             onClick={() => setToast(null)}
-            className="ml-auto text-green-600"
+            className="ml-auto text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
           >
             ✕
           </button>
