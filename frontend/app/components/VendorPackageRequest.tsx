@@ -17,7 +17,10 @@ export default function VendorPackageRequest() {
       <div className="flex flex-col md:flex-row items-center justify-between gap-6">
         
         {/* Left: Image & Client Details */}
-        <div className="flex items-center gap-6 w-full md:w-auto">
+        <Link
+          href="/vendor/dashboard/package-request"
+          className="group flex items-center gap-6 w-full md:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        >
           <div className="w-24 h-32 rounded bg-gray-100 flex-shrink-0 overflow-hidden">
             <img
               src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=200&q=80"
@@ -28,7 +31,7 @@ export default function VendorPackageRequest() {
           
           <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
             <span className="text-gray-500">Client</span>
-            <span className="font-semibold text-gray-900">Nadeesha Perera</span>
+            <span className="font-semibold text-gray-900 group-hover:underline">Nadeesha Perera</span>
             
             <span className="text-gray-500">Event</span>
             <span className="font-semibold text-gray-900">Perera-Silva wedding</span>
@@ -36,7 +39,7 @@ export default function VendorPackageRequest() {
             <span className="text-gray-500">Date</span>
             <span className="font-semibold text-gray-900">Sat 12 Dec, night</span>
           </div>
-        </div>
+        </Link>
 
         {/* Divider Line */}
         <div className="hidden md:block h-24 w-px bg-gray-200"></div>
