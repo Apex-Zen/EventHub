@@ -37,7 +37,7 @@ function slotsLabel(slots: SlotName[]) {
 }
 
 export default function VendorDiary() {
-  const [blocked] = useState<BlockedEntry[]>(initialBlocked);
+  const [blocked, setBlocked] = useState<BlockedEntry[]>(initialBlocked);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
   const [reason, setReason] = useState('');
@@ -99,15 +99,46 @@ export default function VendorDiary() {
       selectedDay !== null &&
       selectedSlots.length > 0
     ) {
-      const blockedEntry: BlockedEntry = {
-        id: `b-${selectedDay}`,
-        day: selectedDay,
-        slots: (['Day', 'Night'] as SlotName[]).filter((slot) =>
+      setBlocked((current) => {
+        const existingEntry = current.find((entry) => entry.day === selectedDay);
+        const orderedSlots = (['Day', 'Night'] as SlotName[]).filter((slot) =>
           selectedSlots.includes(slot),
-        ),
-        reason: reason.trim() || 'No reason given',
-      };
-      console.log(blockedEntry);
+        );
+        const trimmedReason = reason.trim();
+
+        if (existingEntry) {
+          const mergedSlots = (['Day', 'Night'] as SlotName[]).filter(
+            (slot) => existingEntry.slots.includes(slot) || orderedSlots.includes(slot),
+          );
+
+          return current
+            .map((entry) =>
+              entry.id === existingEntry.id
+                ? {
+                    ...entry,
+                    slots: mergedSlots,
+                    reason: trimmedReason ? trimmedReason : entry.reason,
+                  }
+                : entry,
+            )
+            .sort((a, b) => a.day - b.day);
+        }
+
+        const blockedEntry: BlockedEntry = {
+          id: `b-${selectedDay}`,
+          day: selectedDay,
+          slots: orderedSlots,
+          reason: trimmedReason || 'No reason given',
+        };
+
+        // TODO: replace with POST /api/vendor/diary/blocked-dates when backend is ready
+        return [...current, blockedEntry].sort((a, b) => a.day - b.day);
+      });
+
+      setSelectedDay(null);
+      setSelectedSlots([]);
+      setReason('');
+      setErrors({});
     }
   };
 
