@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type NotificationKind = 'request' | 'payout' | 'chat' | 'other';
@@ -76,6 +76,14 @@ const initialNotifications: NotificationItem[] = [
 export default function VendorNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const [activeTab, setActiveTab] = useState<'all' | 'requests' | 'payouts' | 'chat'>('all');
+  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const filteredNotifications =
     activeTab === 'all'
@@ -91,9 +99,16 @@ export default function VendorNotifications() {
   const hasUnreadNotifications = notifications.some((item) => item.unread);
 
   const handleMarkAllAsRead = () => {
+    const unreadCount = notifications.filter((item) => item.unread).length;
+    if (unreadCount === 0) return;
+
     setNotifications((current) =>
       current.map((item) => (item.unread ? { ...item, unread: false } : item)),
     );
+    setToast({
+      title: 'All caught up',
+      message: `${unreadCount} notification${unreadCount === 1 ? '' : 's'} marked as read.`,
+    });
 
     // TODO: replace with PATCH /api/vendor/notifications/read-all when backend is ready
   };
@@ -255,6 +270,26 @@ export default function VendorNotifications() {
         ))}
       </div>
 
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+        >
+          <div>
+            <p className="font-bold">{toast.title}</p>
+            <p>{toast.message}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close message"
+            onClick={() => setToast(null)}
+            className="ml-auto text-green-600"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }
