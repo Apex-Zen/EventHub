@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useState } from 'react';
 
 // TODO: replace with data from GET /api/vendor/package-requests/:id when backend is ready
 type PackageRequestData = {
@@ -48,6 +51,10 @@ const earlierRequests: EarlierRequest[] = [
 ];
 
 export default function PackageRequestDetailPage() {
+  const [status, setStatus] = useState<'pending' | 'accepted' | 'rejected'>('pending');
+
+  // TODO: replace with PATCH /api/vendor/package-requests/:id { status: "accepted" | "rejected" } when backend is ready
+
   return (
     <div className="max-w-7xl mx-auto min-w-0">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
@@ -127,26 +134,73 @@ export default function PackageRequestDetailPage() {
             </div>
           </section>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/vendor/dashboard/package-request/accept"
-              className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          {status === 'pending' ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setStatus('accepted')}
+                className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Accept request
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatus('rejected')}
+                className="px-6 py-2 border border-teal-700 text-teal-700 rounded text-sm font-medium hover:bg-teal-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Reject
+              </button>
+              <Link
+                href="/vendor/chat#nadeesha-perera"
+                className="basis-full sm:basis-auto text-sm font-medium text-teal-700 hover:underline sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Message client
+              </Link>
+            </div>
+          ) : (
+            <div
+              role="status"
+              aria-live="polite"
+              className={
+                status === 'accepted'
+                  ? 'rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-green-50 border border-green-200 text-green-700'
+                  : 'rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gray-50 border border-gray-200 text-gray-700'
+              }
             >
-              Accept request
-            </Link>
-            <Link
-              href="/vendor/dashboard/package-request/reject"
-              className="px-6 py-2 border border-teal-700 text-teal-700 rounded text-sm font-medium hover:bg-teal-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            >
-              Reject
-            </Link>
-            <Link
-              href="/vendor/chat#nadeesha-perera"
-              className="basis-full sm:basis-auto text-sm font-medium text-teal-700 hover:underline sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            >
-              Message client
-            </Link>
-          </div>
+              <div className="min-w-0">
+                <p className="font-bold">
+                  {status === 'accepted' ? 'Request accepted' : 'Request rejected'}
+                </p>
+                <p className="text-sm mt-1">
+                  {status === 'accepted'
+                    ? '12 Dec night is now Booked in your diary and the client has been notified.'
+                    : 'The date stays free and the client has been notified.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {status === 'accepted' && (
+                  <Link
+                    href="/vendor/diary"
+                    className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                  >
+                    View diary
+                  </Link>
+                )}
+                <Link
+                  href="/vendor/dashboard"
+                  className="px-6 py-2 border border-teal-700 text-teal-700 rounded text-sm font-medium hover:bg-teal-50 transition-colors text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  Back to dashboard
+                </Link>
+                <Link
+                  href="/vendor/chat#nadeesha-perera"
+                  className="text-sm font-medium text-teal-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  Message client
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
         <div className="space-y-6">
           <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-6">
