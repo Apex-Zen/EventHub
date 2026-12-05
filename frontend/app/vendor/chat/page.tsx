@@ -255,8 +255,8 @@ export default function VendorChat() {
 
   if (activeChat) {
     return (
-      <div className="max-w-6xl mx-auto p-6 bg-page">
-        <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-[28rem]">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page min-w-0">
+        <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-0">
           <div className="p-4 border-b border-line flex items-center gap-3 flex-shrink-0">
             <button
               type="button"
@@ -270,7 +270,7 @@ export default function VendorChat() {
               <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-bold text-ink-900">{activeChat.name}</h2>
+              <h2 className="text-sm font-bold text-ink-900 break-words">{activeChat.name}</h2>
               {activeChat.subtitle && (
                 <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
               )}
@@ -301,7 +301,7 @@ export default function VendorChat() {
               </div>
             ))}
           </div>
-          <div className="border-t border-line p-3 sm:p-4 flex items-center gap-3 flex-shrink-0 bg-white">
+          <div className="border-t border-line p-2 sm:p-4 flex items-center gap-2 sm:gap-3 flex-shrink-0 bg-white">
             <input
               ref={composerInputRef}
               type="text"
@@ -315,13 +315,13 @@ export default function VendorChat() {
               }}
               placeholder="Type a message"
               aria-label="Message"
-              className="flex-1 min-w-0 px-4 py-3 border border-line rounded-full text-sm focus:outline-none focus:border-green-500"
+              className="flex-1 min-w-0 px-4 py-3 border border-line rounded-full text-sm focus:outline-none focus:border-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
             />
             <button
               type="button"
               onClick={handleSend}
               disabled={!draft.trim()}
-              className="bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-full px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+              className="shrink-0 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-full px-4 sm:px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
             >
               Send
             </button>
@@ -332,7 +332,7 @@ export default function VendorChat() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-page">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page min-w-0">
       
       {/* Top Header Section */}
       <div className="mb-6">
