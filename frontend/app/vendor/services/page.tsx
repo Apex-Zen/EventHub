@@ -26,6 +26,8 @@ export default function VendorServices() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
   const serviceIdCounter = useRef(0);
+  const formCardRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -89,6 +91,11 @@ export default function VendorServices() {
     }
   };
 
+  const handleHeaderAddService = () => {
+    formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    nameInputRef.current?.focus({ preventScroll: true });
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -98,7 +105,7 @@ export default function VendorServices() {
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Services</h1>
           <p className="text-sm text-ink-600">Prices here are what clients see in their package.</p>
         </div>
-        <button className="px-5 py-2.5 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm">
+        <button type="button" onClick={handleHeaderAddService} className="px-5 py-2.5 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm">
           + Add service
         </button>
       </div>
@@ -133,12 +140,13 @@ export default function VendorServices() {
         </div>
 
         {/* Right Section: Add Service Form Card */}
-        <div className="lg:col-span-4 bg-white p-6 rounded-sm shadow-sm border border-line space-y-5">
+        <div ref={formCardRef} className="lg:col-span-4 bg-white p-6 rounded-sm shadow-sm border border-line space-y-5">
           <h3 className="font-serif font-bold text-xl text-ink-900">Add service</h3>
           
           <div>
             <label htmlFor="service-name" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Service name</label>
             <input
+              ref={nameInputRef}
               id="service-name"
               type="text"
               value={name}
