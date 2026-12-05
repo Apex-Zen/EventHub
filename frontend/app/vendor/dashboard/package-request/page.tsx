@@ -136,7 +136,24 @@ export default function PackageRequestDetailPage() {
             </Link>
           </div>
         </div>
-        <div className="space-y-6"></div>
+        <div className="space-y-6">
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+            <h2 className="text-base font-bold text-gray-900 font-serif mb-3">
+              What happens next
+            </h2>
+            <div className="text-sm text-gray-600 space-y-3">
+              <p>
+                <span className="font-semibold">Accept:</span> 12 Dec night becomes Booked in your diary and the client sees Accepted. Stage 1 (20%) reaches Payouts after the client&apos;s card payment succeeds.
+              </p>
+              <p>
+                <span className="font-semibold">Reject:</span> the date stays free and the client sees Rejected.
+              </p>
+              <p>
+                <span className="font-semibold">No answer by Wed 21 Oct, 9.40 pm:</span> the request expires and the date stays free.
+              </p>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );
