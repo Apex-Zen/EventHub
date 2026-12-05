@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type SlotName = 'Day' | 'Night';
 type SlotStatus = 'booked' | 'held';
@@ -43,6 +43,8 @@ export default function VendorDiary() {
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
+  const blockDateCardRef = useRef<HTMLDivElement>(null);
+  const blockDateSelectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -167,15 +169,24 @@ export default function VendorDiary() {
     // TODO: replace with DELETE /api/vendor/diary/blocked-dates/:id when backend is ready
   };
 
+  const handleManageBlockedDates = () => {
+    blockDateCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    blockDateSelectRef.current?.focus();
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
       {/* Top Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Diary</h1>
-        <p className="text-sm font-medium text-green-600 mb-1 cursor-pointer hover:underline">
+        <button
+          type="button"
+          onClick={handleManageBlockedDates}
+          className="text-sm font-medium text-green-600 mb-1 cursor-pointer hover:underline bg-transparent p-0 border-0 text-left"
+        >
           Manage blocked dates
-        </p>
+        </button>
         <p className="text-sm text-ink-600">
           Booked, free and blocked slots. Dates become Booked only when you accept a client request.
         </p>
@@ -287,12 +298,13 @@ export default function VendorDiary() {
         <div className="lg:col-span-4 space-y-6">
           
           {/* Block a date Form Card */}
-          <div className="bg-white p-6 rounded-sm shadow-sm border border-line space-y-4">
+          <div ref={blockDateCardRef} className="bg-white p-6 rounded-sm shadow-sm border border-line space-y-4">
             <h3 className="font-serif font-bold text-xl text-ink-900">Block a date</h3>
 
             <div>
               <label htmlFor="block-date" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Date</label>
               <select
+                ref={blockDateSelectRef}
                 id="block-date"
                 value={selectedDay ?? ''}
                 onChange={(event) => {
