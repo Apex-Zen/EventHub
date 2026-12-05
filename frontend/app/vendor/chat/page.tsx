@@ -207,13 +207,14 @@ export default function VendorChat() {
     return (
       <div className="max-w-6xl mx-auto p-6 bg-page">
         <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-[28rem]">
-          <div className="p-4 border-b border-line flex items-center gap-2 sm:gap-3">
+          <div className="p-4 border-b border-line flex items-center gap-3 flex-shrink-0">
             <button
               type="button"
+              aria-label="Back to chats"
               onClick={() => setActiveChatId(null)}
-              className="lg:hidden text-sm text-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+              className="p-2 -ml-2 text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
             >
-              ← Chats
+              ←
             </button>
             <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
               <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
@@ -224,14 +225,6 @@ export default function VendorChat() {
                 <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
               )}
             </div>
-            <button
-              type="button"
-              aria-label="Close conversation"
-              onClick={() => setActiveChatId(null)}
-              className="hidden lg:block text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-            >
-              ✕
-            </button>
           </div>
           <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
             {activeChat.messages.map((message) => (
