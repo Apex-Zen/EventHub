@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 type Service = { id: string; name: string; duration: string; price: string; showEdit?: boolean };
 
@@ -24,6 +24,7 @@ export default function VendorServices() {
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  const serviceIdCounter = useRef(0);
 
   const handleAdd = () => {
     const nextErrors: FormErrors = {};
@@ -58,15 +59,21 @@ export default function VendorServices() {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length === 0) {
+      const digitsOnly = trimmedPrice.replace(/,/g, '');
+      const normalizedPrice = digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       const newService: Service = {
-        id: 's-new',
+        id: `s-${++serviceIdCounter.current + 5}`,
         name: trimmedName,
         duration: trimmedDuration,
-        price: trimmedPrice,
+        price: normalizedPrice,
       };
 
       // TODO: replace with POST /api/vendor/services when backend is ready
-      console.log(newService);
+      setServices((current) => [...current, newService]);
+      setName('');
+      setDuration('');
+      setPrice('');
+      setErrors({});
     }
   };
 
@@ -123,6 +130,9 @@ export default function VendorServices() {
               id="service-name"
               type="text"
               value={name}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') handleAdd();
+              }}
               onChange={(event) => {
                 setName(event.target.value);
                 setErrors((current) => ({ ...current, name: undefined }));
@@ -144,6 +154,9 @@ export default function VendorServices() {
               id="service-duration"
               type="text"
               value={duration}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') handleAdd();
+              }}
               onChange={(event) => {
                 setDuration(event.target.value);
                 setErrors((current) => ({ ...current, duration: undefined }));
@@ -165,6 +178,9 @@ export default function VendorServices() {
               id="service-price"
               type="text"
               value={price}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') handleAdd();
+              }}
               onChange={(event) => {
                 setPrice(event.target.value);
                 setErrors((current) => ({ ...current, price: undefined }));
