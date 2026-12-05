@@ -226,17 +226,27 @@ export default function VendorChat() {
               )}
             </div>
           </div>
-          <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+          <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 bg-gray-50" role="log" aria-live="polite">
             {activeChat.messages.map((message) => (
               <div
                 key={message.id}
                 className={`flex ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}
               >
-                <div className="max-w-[80%]">
-                  <div className={`rounded-sm px-3 py-2 text-sm max-w-[80%] ${message.from === 'me' ? 'bg-green-600 text-white' : 'bg-gray-100 text-ink-900'}`}>
+                <div className="max-w-[85%] sm:max-w-[70%]">
+                  <div
+                    className={
+                      message.from === 'me'
+                        ? 'bg-green-600 text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm break-words'
+                        : 'bg-white text-ink-900 border border-line rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words'
+                    }
+                  >
                     {message.text}
                   </div>
-                  <p className="text-[10px] text-ink-400">{message.time}</p>
+                  <p
+                    className={`text-[10px] text-ink-400 mt-1 ${message.from === 'me' ? 'text-right' : 'text-left'}`}
+                  >
+                    {message.time}
+                  </p>
                 </div>
               </div>
             ))}
