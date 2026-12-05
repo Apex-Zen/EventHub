@@ -163,11 +163,29 @@ export default function VendorNotifications() {
                 : 'p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors'
             }
           >
-            <div>
-              <h2 className="text-sm font-bold text-ink-900 mb-0.5">{item.title}</h2>
-              <p className={item.italicDetail ? 'text-xs text-ink-500 italic' : 'text-xs text-ink-500'}>
-                {item.detail}
-              </p>
+            <div className="flex items-start gap-3">
+              {item.unread ? (
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-green-600 mt-1.5 flex-shrink-0"
+                />
+              ) : (
+                <span className="w-2 flex-shrink-0" aria-hidden="true" />
+              )}
+              <div>
+                <h2
+                  className={
+                    item.unread
+                      ? 'text-sm font-bold text-ink-900 mb-0.5'
+                      : 'text-sm font-medium text-ink-600 mb-0.5'
+                  }
+                >
+                  {item.title}
+                </h2>
+                <p className={item.italicDetail ? 'text-xs text-ink-500 italic' : 'text-xs text-ink-500'}>
+                  {item.detail}
+                </p>
+              </div>
             </div>
             {item.trailing.type === 'button' && (
               <Link
