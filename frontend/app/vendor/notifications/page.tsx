@@ -74,7 +74,7 @@ const initialNotifications: NotificationItem[] = [
 ];
 
 export default function VendorNotifications() {
-  const [notifications] = useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const [activeTab, setActiveTab] = useState<'all' | 'requests' | 'payouts' | 'chat'>('all');
 
   const filteredNotifications =
@@ -88,6 +88,16 @@ export default function VendorNotifications() {
               : item.kind === 'chat',
         );
 
+  const hasUnreadNotifications = notifications.some((item) => item.unread);
+
+  const handleMarkAllAsRead = () => {
+    setNotifications((current) =>
+      current.map((item) => (item.unread ? { ...item, unread: false } : item)),
+    );
+
+    // TODO: replace with PATCH /api/vendor/notifications/read-all when backend is ready
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -97,7 +107,17 @@ export default function VendorNotifications() {
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Notifications</h1>
           <p className="text-sm text-ink-600">Package requests, payout releases and chat alerts.</p>
         </div>
-        <button className="text-xs font-medium text-green-600 hover:underline">
+        <button
+          type="button"
+          onClick={handleMarkAllAsRead}
+          disabled={!hasUnreadNotifications}
+          aria-disabled={!hasUnreadNotifications}
+          className={
+            hasUnreadNotifications
+              ? 'text-xs font-medium text-green-600 hover:underline'
+              : 'text-xs font-medium text-ink-400 cursor-default'
+          }
+        >
           Mark all as read
         </button>
       </div>
