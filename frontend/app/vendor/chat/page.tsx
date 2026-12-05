@@ -85,6 +85,7 @@ export default function VendorChat() {
   const [searchText, setSearchText] = useState('');
   const messageListRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const openedFromListRef = useRef(false);
 
   function openChat(chatId: string) {
     if (chatId !== activeChatId) {
@@ -96,17 +97,33 @@ export default function VendorChat() {
     );
   }
 
+  function closeConversation() {
+    if (openedFromListRef.current) {
+      window.history.back();
+      openedFromListRef.current = false;
+    } else {
+      window.history.replaceState(null, '', window.location.pathname);
+      setActiveChatId(null);
+    }
+  }
+
   useEffect(() => {
-    const chatId = window.location.hash.replace(/^#/, '');
-    if (initialChats.some((chat) => chat.id === chatId)) {
-      queueMicrotask(() => {
+    const applyHash = () => {
+      const chatId = window.location.hash.replace(/^#/, '');
+      if (initialChats.some((chat) => chat.id === chatId)) {
         setDraft('');
         setActiveChatId(chatId);
         setChats((current) =>
           current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
         );
-      });
-    }
+      } else {
+        setActiveChatId(null);
+      }
+    };
+
+    queueMicrotask(applyHash);
+    window.addEventListener('hashchange', applyHash);
+    return () => window.removeEventListener('hashchange', applyHash);
   }, []);
 
   function handleSend() {
@@ -170,7 +187,13 @@ export default function VendorChat() {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActiveChatId(null);
+        if (openedFromListRef.current) {
+          window.history.back();
+          openedFromListRef.current = false;
+        } else {
+          window.history.replaceState(null, '', window.location.pathname);
+          setActiveChatId(null);
+        }
       }
     };
 
@@ -190,10 +213,16 @@ export default function VendorChat() {
           key={chat.id}
           role="button"
           tabIndex={0}
-          onClick={() => openChat(chat.id)}
+          onClick={() => {
+            openedFromListRef.current = true;
+            window.location.hash = chat.id;
+            openChat(chat.id);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
+              openedFromListRef.current = true;
+              window.location.hash = chat.id;
               openChat(chat.id);
             }
           }}
@@ -232,7 +261,7 @@ export default function VendorChat() {
             <button
               type="button"
               aria-label="Back to chats"
-              onClick={() => setActiveChatId(null)}
+              onClick={closeConversation}
               className="p-2 -ml-2 text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
             >
               ←
