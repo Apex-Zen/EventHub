@@ -57,11 +57,11 @@ export default function VendorPackageRequest() {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-3 mt-2">
-            <Link href="/vendor/dashboard/package-request/reject" className="px-6 py-2 border border-teal-700 text-teal-700 rounded text-sm font-medium hover:bg-teal-50 transition-colors">
-              Reject
-            </Link>
-            <Link href="/vendor/dashboard/package-request/accept" className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm">
-              Accept
+            <Link
+              href="/vendor/dashboard/package-request"
+              className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm"
+            >
+              Review request
             </Link>
           </div>
 
