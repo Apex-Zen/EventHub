@@ -60,7 +60,61 @@ export default function PackageRequestDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6"></div>
+        <div className="lg:col-span-2 space-y-6">
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+            <h2 className="text-base font-bold text-gray-900 font-serif mb-5">Request details</h2>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
+              <div>
+                <p className="text-xs text-gray-500">Event</p>
+                <p className="text-sm font-semibold text-gray-900">{request.event}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Date</p>
+                <p className="text-sm font-semibold text-gray-900">{request.date}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Slot</p>
+                <p className="text-sm font-semibold text-gray-900">{request.slot}</p>
+              </div>
+
+              <div>
+                <p className="text-xs text-gray-500">Venue</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.venue}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Guests</p>
+                <p className="text-sm font-semibold text-gray-900">{request.guests}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">District</p>
+                <p className="text-sm font-semibold text-gray-900">{request.district}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-gray-200 my-5"></div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
+              <div>
+                <p className="text-xs text-gray-500">Service</p>
+                <p className="text-sm font-semibold text-gray-900">{request.service}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Duration</p>
+                <p className="text-sm font-semibold text-gray-900">{request.duration}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Price</p>
+                <p className="text-sm font-semibold text-gray-900">{request.price}</p>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 rounded-md p-4 mt-5">
+              <p className="text-xs text-gray-500 mb-1">Note from client</p>
+              <p className="text-sm text-gray-900">{request.note}</p>
+            </div>
+          </section>
+        </div>
         <div className="space-y-6"></div>
       </div>
     </div>
