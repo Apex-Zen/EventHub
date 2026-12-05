@@ -14,6 +14,9 @@ const initialServices: Service[] = [
 
 export default function VendorServices() {
   const [services, setServices] = useState<Service[]>(initialServices);
+  const [name, setName] = useState('');
+  const [duration, setDuration] = useState('');
+  const [price, setPrice] = useState('');
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -63,28 +66,37 @@ export default function VendorServices() {
           <h3 className="font-serif font-bold text-xl text-ink-900">Add service</h3>
           
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Service name</label>
-            <input 
-              type="text" 
-              placeholder="e.g. Homecoming coverage" 
+            <label htmlFor="service-name" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Service name</label>
+            <input
+              id="service-name"
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Homecoming coverage"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Duration</label>
-            <input 
-              type="text" 
-              placeholder="4 hours" 
+            <label htmlFor="service-duration" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Duration</label>
+            <input
+              id="service-duration"
+              type="text"
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+              placeholder="4 hours"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Price (LKR)</label>
-            <input 
-              type="text" 
-              placeholder="60,000" 
+            <label htmlFor="service-price" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Price (LKR)</label>
+            <input
+              id="service-price"
+              type="text"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              placeholder="60,000"
               className="w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
             />
           </div>
