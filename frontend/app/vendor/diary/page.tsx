@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 type SlotName = 'Day' | 'Night';
 type SlotStatus = 'booked' | 'held';
@@ -42,6 +42,14 @@ export default function VendorDiary() {
   const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
+  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const toggleSlot = (slot: SlotName) => {
     setSelectedSlots((current) =>
@@ -139,6 +147,13 @@ export default function VendorDiary() {
       setSelectedSlots([]);
       setReason('');
       setErrors({});
+      const orderedSlots = (['Day', 'Night'] as SlotName[]).filter((slot) =>
+        selectedSlots.includes(slot),
+      );
+      setToast({
+        title: 'Date blocked',
+        message: `${formatDay(selectedDay)} (${slotsLabel(orderedSlots)}) is now hidden from clients.`,
+      });
     }
   };
 
@@ -386,6 +401,26 @@ export default function VendorDiary() {
 
         </div>
 
+        {toast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-6 right-6 z-50 rounded-sm shadow-sm px-4 py-3 text-sm flex items-start gap-3 bg-green-50 border border-green-100 text-green-600"
+          >
+            <div>
+              <p className="font-bold">{toast.title}</p>
+              <p>{toast.message}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close message"
+              onClick={() => setToast(null)}
+              className="ml-auto text-green-600"
+            >
+              &#x2715;
+            </button>
+          </div>
+        )}
       </div>
 
     </div>
