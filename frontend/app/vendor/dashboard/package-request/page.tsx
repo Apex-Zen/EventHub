@@ -49,7 +49,7 @@ const earlierRequests: EarlierRequest[] = [
 
 export default function PackageRequestDetailPage() {
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto min-w-0">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
         <div>
           <Link
@@ -58,13 +58,13 @@ export default function PackageRequestDetailPage() {
           >
             ← Dashboard
           </Link>
-          <h1 className="text-3xl font-bold font-serif text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold font-serif text-gray-900 break-words">
             Package request from {request.client}
           </h1>
           <p className="text-sm text-gray-500 mt-1">{request.received}</p>
         </div>
 
-        <div className="bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
+        <div className="w-full md:w-auto bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
           <p className="text-xs text-amber-700">Hold ends</p>
           <p className="text-sm font-semibold text-gray-900">{request.holdEnds}</p>
           <p className="text-xs font-mono text-amber-700">{request.remaining}</p>
@@ -73,7 +73,7 @@ export default function PackageRequestDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-6">
             <h2 className="text-base font-bold text-gray-900 font-serif mb-5">Request details</h2>
 
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
@@ -142,14 +142,14 @@ export default function PackageRequestDetailPage() {
             </Link>
             <Link
               href="/vendor/chat#nadeesha-perera"
-              className="text-sm font-medium text-teal-700 hover:underline sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="basis-full sm:basis-auto text-sm font-medium text-teal-700 hover:underline sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Message client
             </Link>
           </div>
         </div>
         <div className="space-y-6">
-          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-6">
             <h2 className="text-base font-bold text-gray-900 font-serif mb-3">
               What happens next
             </h2>
@@ -166,13 +166,13 @@ export default function PackageRequestDetailPage() {
             </div>
           </section>
 
-          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+          <section className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-6">
             <h2 className="text-base font-bold text-gray-900 font-serif mb-3">
               Earlier requests
             </h2>
             <ul className="divide-y divide-gray-200">
               {earlierRequests.map((earlierRequest) => (
-                <li key={earlierRequest.event} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={earlierRequest.event} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{earlierRequest.event}</p>
                     <p className="text-xs text-gray-500">{earlierRequest.dateAndPrice}</p>
@@ -180,10 +180,10 @@ export default function PackageRequestDetailPage() {
                   <span
                     className={
                       earlierRequest.status === 'Accepted'
-                        ? 'text-xs px-2.5 py-1 rounded font-mono bg-green-50 text-green-700 border border-green-200'
+                        ? 'text-xs px-2.5 py-1 rounded font-mono bg-green-50 text-green-700 border border-green-200 flex-shrink-0'
                         : earlierRequest.status === 'Expired'
-                          ? 'text-xs px-2.5 py-1 rounded font-mono bg-gray-50 text-gray-500 border border-gray-200'
-                          : 'text-xs px-2.5 py-1 rounded font-mono bg-red-50 text-red-700 border border-red-100'
+                          ? 'text-xs px-2.5 py-1 rounded font-mono bg-gray-50 text-gray-500 border border-gray-200 flex-shrink-0'
+                          : 'text-xs px-2.5 py-1 rounded font-mono bg-red-50 text-red-700 border border-red-100 flex-shrink-0'
                     }
                   >
                     {earlierRequest.status}
