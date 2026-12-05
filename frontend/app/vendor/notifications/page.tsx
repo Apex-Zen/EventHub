@@ -98,6 +98,16 @@ export default function VendorNotifications() {
     // TODO: replace with PATCH /api/vendor/notifications/read-all when backend is ready
   };
 
+  const handleMarkAsRead = (notificationId: string) => {
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notificationId ? { ...item, unread: false } : item,
+      ),
+    );
+
+    // TODO: replace with PATCH /api/vendor/notifications/:id/read when backend is ready
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -185,10 +195,18 @@ export default function VendorNotifications() {
           >
             <div className="flex items-start gap-3">
               {item.unread ? (
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-green-600 mt-1.5 flex-shrink-0"
-                />
+                <button
+                  type="button"
+                  aria-label="Mark as read"
+                  title="Mark as read"
+                  onClick={() => handleMarkAsRead(item.id)}
+                  className="p-1 -m-1 mt-0.5 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="block w-2 h-2 rounded-full bg-green-600"
+                  />
+                </button>
               ) : (
                 <span className="w-2 flex-shrink-0" aria-hidden="true" />
               )}
@@ -210,6 +228,7 @@ export default function VendorNotifications() {
             {item.trailing.type === 'button' && (
               <Link
                 href={item.trailing.href ?? '#'}
+                onClick={() => handleMarkAsRead(item.id)}
                 className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0"
               >
                 {item.trailing.label}
@@ -218,6 +237,7 @@ export default function VendorNotifications() {
             {item.trailing.type === 'link' && (
               <Link
                 href={item.trailing.href ?? '#'}
+                onClick={() => handleMarkAsRead(item.id)}
                 className="text-xs font-medium text-green-600 hover:underline flex-shrink-0"
               >
                 {item.trailing.label}
