@@ -71,11 +71,25 @@ export default function PackageRequestDetailPage() {
           <p className="text-sm text-gray-500 mt-1">{request.received}</p>
         </div>
 
-        <div className="w-full md:w-auto bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
-          <p className="text-xs text-amber-700">Hold ends</p>
-          <p className="text-sm font-semibold text-gray-900">{request.holdEnds}</p>
-          <p className="text-xs font-mono text-amber-700">{request.remaining}</p>
-        </div>
+        {status === 'pending' ? (
+          <div className="w-full md:w-auto bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
+            <p className="text-xs text-amber-700">Hold ends</p>
+            <p className="text-sm font-semibold text-gray-900">{request.holdEnds}</p>
+            <p className="text-xs font-mono text-amber-700">{request.remaining}</p>
+          </div>
+        ) : status === 'accepted' ? (
+          <div className="w-full md:w-auto bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+            <p className="text-xs text-green-700">Status</p>
+            <p className="text-sm font-semibold text-gray-900">Accepted</p>
+            <p className="text-xs font-mono text-green-700">12 Dec night booked</p>
+          </div>
+        ) : (
+          <div className="w-full md:w-auto bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+            <p className="text-xs text-gray-500">Status</p>
+            <p className="text-sm font-semibold text-gray-900">Rejected</p>
+            <p className="text-xs font-mono text-gray-500">Date is free again</p>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -225,7 +239,26 @@ export default function PackageRequestDetailPage() {
               Earlier requests
             </h2>
             <ul className="divide-y divide-gray-200">
-              {earlierRequests.map((earlierRequest) => (
+              {(status === 'accepted'
+                ? [
+                    {
+                      event: 'Perera–Silva wedding',
+                      dateAndPrice: 'Sat 12 Dec · LKR 180,000',
+                      status: 'Accepted' as const,
+                    },
+                    ...earlierRequests,
+                  ]
+                : status === 'rejected'
+                  ? [
+                      {
+                        event: 'Perera–Silva wedding',
+                        dateAndPrice: 'Sat 12 Dec · LKR 180,000',
+                        status: 'Rejected' as const,
+                      },
+                      ...earlierRequests,
+                    ]
+                  : earlierRequests
+              ).map((earlierRequest) => (
                 <li key={earlierRequest.event} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{earlierRequest.event}</p>
