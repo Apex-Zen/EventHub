@@ -1,0 +1,68 @@
+import Link from 'next/link';
+
+// TODO: replace with data from GET /api/vendor/package-requests/:id when backend is ready
+type PackageRequestData = {
+  client: string;
+  event: string;
+  date: string;
+  slot: string;
+  venue: string;
+  guests: string;
+  district: string;
+  service: string;
+  duration: string;
+  price: string;
+  received: string;
+  holdEnds: string;
+  remaining: string;
+  note: string;
+};
+
+const request: PackageRequestData = {
+  client: 'Nadeesha Perera',
+  event: 'Perera–Silva wedding',
+  date: 'Sat 12 Dec 2026',
+  slot: 'Night',
+  venue: 'Waters Edge, Battaramulla',
+  guests: '250',
+  district: 'Colombo',
+  service: 'Full-day wedding coverage',
+  duration: '10 hours',
+  price: 'LKR 180,000',
+  received: 'Received Mon 19 Oct, 9.40 pm',
+  holdEnds: 'Wed 21 Oct, 9.40 pm',
+  remaining: '31 h 12 m left',
+  note: 'Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm.',
+};
+
+export default function PackageRequestDetailPage() {
+  return (
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+        <div>
+          <Link
+            href="/vendor/dashboard"
+            className="inline-block text-sm text-teal-700 hover:text-teal-800 mb-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          >
+            ← Dashboard
+          </Link>
+          <h1 className="text-3xl font-bold font-serif text-gray-900">
+            Package request from {request.client}
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">{request.received}</p>
+        </div>
+
+        <div className="bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
+          <p className="text-xs text-amber-700">Hold ends</p>
+          <p className="text-sm font-semibold text-gray-900">{request.holdEnds}</p>
+          <p className="text-xs font-mono text-amber-700">{request.remaining}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6"></div>
+        <div className="space-y-6"></div>
+      </div>
+    </div>
+  );
+}
