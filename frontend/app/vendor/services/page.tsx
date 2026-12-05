@@ -1,6 +1,20 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
+
+type Service = { id: string; name: string; duration: string; price: string; showEdit?: boolean };
+
+const initialServices: Service[] = [
+  { id: 's-1', name: 'Full-day wedding coverage', duration: '10 hours', price: '180,000' },
+  { id: 's-2', name: 'Half-day coverage', duration: '5 hours', price: '95,000' },
+  { id: 's-3', name: 'Pre-shoot session', duration: '3 hours', price: '45,000' },
+  { id: 's-4', name: 'Drone add-on', duration: '2 hours', price: '25,000' },
+  { id: 's-5', name: 'Printed album, 40 pages', duration: '—', price: '35,000', showEdit: true },
+];
 
 export default function VendorServices() {
+  const [services, setServices] = useState<Service[]>(initialServices);
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -27,43 +41,20 @@ export default function VendorServices() {
           </div>
 
           <div className="divide-y divide-line">
-            {/* Row 1 */}
-            <div className="grid grid-cols-12 px-6 py-4 items-center text-sm">
-              <div className="col-span-6 font-medium text-ink-900">Full-day wedding coverage</div>
-              <div className="col-span-3 text-ink-600">10 hours</div>
-              <div className="col-span-3 text-right font-bold text-ink-900">180,000</div>
-            </div>
-
-            {/* Row 2 */}
-            <div className="grid grid-cols-12 px-6 py-4 items-center text-sm">
-              <div className="col-span-6 font-medium text-ink-900">Half-day coverage</div>
-              <div className="col-span-3 text-ink-600">5 hours</div>
-              <div className="col-span-3 text-right font-bold text-ink-900">95,000</div>
-            </div>
-
-            {/* Row 3 */}
-            <div className="grid grid-cols-12 px-6 py-4 items-center text-sm">
-              <div className="col-span-6 font-medium text-ink-900">Pre-shoot session</div>
-              <div className="col-span-3 text-ink-600">3 hours</div>
-              <div className="col-span-3 text-right font-bold text-ink-900">45,000</div>
-            </div>
-
-            {/* Row 4 */}
-            <div className="grid grid-cols-12 px-6 py-4 items-center text-sm">
-              <div className="col-span-6 font-medium text-ink-900">Drone add-on</div>
-              <div className="col-span-3 text-ink-600">2 hours</div>
-              <div className="col-span-3 text-right font-bold text-ink-900">25,000</div>
-            </div>
-
-            {/* Row 5 */}
-            <div className="grid grid-cols-12 px-6 py-4 items-center text-sm">
-              <div className="col-span-6 font-medium text-ink-900">Printed album, 40 pages</div>
-              <div className="col-span-3 text-ink-600">—</div>
-              <div className="col-span-3 text-right flex items-center justify-end gap-3">
-                <span className="font-bold text-ink-900">35,000</span>
-                <button className="text-xs text-green-500 hover:underline font-medium">Edit</button>
+            {services.map((service) => (
+              <div key={service.id} className="grid grid-cols-12 px-6 py-4 items-center text-sm">
+                <div className="col-span-6 font-medium text-ink-900">{service.name}</div>
+                <div className="col-span-3 text-ink-600">{service.duration}</div>
+                {service.showEdit ? (
+                  <div className="col-span-3 text-right flex items-center justify-end gap-3">
+                    <span className="font-bold text-ink-900">{service.price}</span>
+                    <button type="button" className="text-xs text-green-500 hover:underline font-medium">Edit</button>
+                  </div>
+                ) : (
+                  <div className="col-span-3 text-right font-bold text-ink-900">{service.price}</div>
+                )}
               </div>
-            </div>
+            ))}
           </div>
         </div>
 
