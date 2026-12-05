@@ -114,6 +114,27 @@ export default function PackageRequestDetailPage() {
               <p className="text-sm text-gray-900">{request.note}</p>
             </div>
           </section>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/vendor/dashboard/package-request/accept"
+              className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Accept request
+            </Link>
+            <Link
+              href="/vendor/dashboard/package-request/reject"
+              className="px-6 py-2 border border-teal-700 text-teal-700 rounded text-sm font-medium hover:bg-teal-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Reject
+            </Link>
+            <Link
+              href="/vendor/chat#nadeesha-perera"
+              className="text-sm font-medium text-teal-700 hover:underline sm:ml-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              Message client
+            </Link>
+          </div>
         </div>
         <div className="space-y-6"></div>
       </div>
