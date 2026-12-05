@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 
 type NotificationKind = 'request' | 'payout' | 'chat' | 'other';
 
@@ -74,6 +75,18 @@ const initialNotifications: NotificationItem[] = [
 
 export default function VendorNotifications() {
   const [notifications] = useState<NotificationItem[]>(initialNotifications);
+  const [activeTab, setActiveTab] = useState<'all' | 'requests' | 'payouts' | 'chat'>('all');
+
+  const filteredNotifications =
+    activeTab === 'all'
+      ? notifications
+      : notifications.filter((item) =>
+          activeTab === 'requests'
+            ? item.kind === 'request'
+            : activeTab === 'payouts'
+              ? item.kind === 'payout'
+              : item.kind === 'chat',
+        );
 
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
@@ -90,16 +103,58 @@ export default function VendorNotifications() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
-        <button className="font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600">All</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">Requests</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">Payouts</button>
-        <button className="text-ink-600 hover:text-ink-900 font-medium transition-colors">Chat</button>
+      <div role="tablist" className="flex items-center space-x-6 border-b border-line pb-3 mb-6 text-sm">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          onClick={() => setActiveTab('all')}
+          className={activeTab === 'all'
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'requests'}
+          onClick={() => setActiveTab('requests')}
+          className={activeTab === 'requests'
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          Requests
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'payouts'}
+          onClick={() => setActiveTab('payouts')}
+          className={activeTab === 'payouts'
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          Payouts
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'chat'}
+          onClick={() => setActiveTab('chat')}
+          className={activeTab === 'chat'
+            ? 'font-semibold text-green-600 pb-3 -mb-3 border-b-2 border-green-600'
+            : 'text-ink-600 hover:text-ink-900 font-medium transition-colors'}
+        >
+          Chat
+        </button>
       </div>
 
       {/* Notifications List Card */}
       <div className="bg-white rounded-sm shadow-sm border border-line divide-y divide-line">
-        {notifications.map((item) => (
+        {filteredNotifications.length === 0 ? (
+          <p className="p-8 text-sm text-ink-600 text-center">No notifications here.</p>
+        ) : filteredNotifications.map((item) => (
           <div
             key={item.id}
             className={
@@ -115,14 +170,20 @@ export default function VendorNotifications() {
               </p>
             </div>
             {item.trailing.type === 'button' && (
-              <button className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0">
+              <Link
+                href={item.trailing.href ?? '#'}
+                className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0"
+              >
                 {item.trailing.label}
-              </button>
+              </Link>
             )}
             {item.trailing.type === 'link' && (
-              <button className="text-xs font-medium text-green-600 hover:underline flex-shrink-0">
+              <Link
+                href={item.trailing.href ?? '#'}
+                className="text-xs font-medium text-green-600 hover:underline flex-shrink-0"
+              >
                 {item.trailing.label}
-              </button>
+              </Link>
             )}
             {item.trailing.type === 'time' && (
               <span className="text-xs text-ink-400 flex-shrink-0">{item.trailing.label}</span>
