@@ -95,6 +95,19 @@ export default function VendorChat() {
     );
   }
 
+  useEffect(() => {
+    const chatId = window.location.hash.replace(/^#/, '');
+    if (initialChats.some((chat) => chat.id === chatId)) {
+      queueMicrotask(() => {
+        setDraft('');
+        setActiveChatId(chatId);
+        setChats((current) =>
+          current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
+        );
+      });
+    }
+  }, []);
+
   function handleSend() {
     const text = draft.trim();
     if (!text || !activeChatId) {

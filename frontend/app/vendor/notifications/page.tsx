@@ -251,7 +251,11 @@ export default function VendorNotifications() {
             )}
             {item.trailing.type === 'link' && (
               <Link
-                href={item.trailing.href ?? '#'}
+                href={
+                  item.id === 'n-chat-dinuka'
+                    ? '/vendor/chat#dinuka-wickrama'
+                    : (item.trailing.href ?? '#')
+                }
                 onClick={() => handleMarkAsRead(item.id)}
                 className="text-xs font-medium text-green-600 hover:underline flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
