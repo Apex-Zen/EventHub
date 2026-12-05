@@ -84,6 +84,7 @@ export default function VendorChat() {
   const [draft, setDraft] = useState('');
   const [searchText, setSearchText] = useState('');
   const messageListRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLInputElement>(null);
 
   function openChat(chatId: string) {
     if (chatId !== activeChatId) {
@@ -129,6 +130,7 @@ export default function VendorChat() {
       ),
     );
     setDraft('');
+    composerInputRef.current?.focus();
   }
 
   const unreadCount = chats.filter((chat) => chat.unread > 0).length;
@@ -156,6 +158,12 @@ export default function VendorChat() {
       messageList.scrollTop = messageList.scrollHeight;
     }
   }, [activeChatId, activeMessageCount]);
+
+  useEffect(() => {
+    if (activeChatId) {
+      composerInputRef.current?.focus();
+    }
+  }, [activeChatId]);
 
   const chatList = (
     <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
@@ -251,8 +259,9 @@ export default function VendorChat() {
               </div>
             ))}
           </div>
-          <div className="border-t border-line p-3 flex gap-3">
+          <div className="border-t border-line p-3 sm:p-4 flex items-center gap-3 flex-shrink-0 bg-white">
             <input
+              ref={composerInputRef}
               type="text"
               value={draft}
               onChange={(event) => setDraft(event.currentTarget.value)}
@@ -264,12 +273,13 @@ export default function VendorChat() {
               }}
               placeholder="Type a message"
               aria-label="Message"
-              className="flex-1 min-w-0 p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500"
+              className="flex-1 min-w-0 px-4 py-3 border border-line rounded-full text-sm focus:outline-none focus:border-green-500"
             />
             <button
               type="button"
               onClick={handleSend}
-              className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+              disabled={!draft.trim()}
+              className="bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-full px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
             >
               Send
             </button>
