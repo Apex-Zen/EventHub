@@ -1,6 +1,80 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
+
+type NotificationKind = 'request' | 'payout' | 'chat' | 'other';
+
+type Trailing = { type: 'button' | 'link' | 'time' | 'badge'; label: string; href?: string };
+
+type NotificationItem = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  detail: string;
+  italicDetail?: boolean;
+  trailing: Trailing;
+  unread: boolean;
+};
+
+const initialNotifications: NotificationItem[] = [
+  {
+    id: 'n-request-new',
+    kind: 'request',
+    title: 'New package request from Nadeesha Perera',
+    detail: 'Perera–Silva wedding · Sat 12 Dec, night · hold ends in 31 h',
+    trailing: {
+      type: 'button',
+      label: 'Open request',
+      href: '/vendor/dashboard/package-request/accept',
+    },
+    unread: true,
+  },
+  {
+    id: 'n-payout-released',
+    kind: 'payout',
+    title: 'Stage 1 payout released',
+    detail: 'LKR 32,400 net for Perera–Silva wedding · shows on Payouts as Pending',
+    trailing: { type: 'link', label: 'View payout', href: '/vendor/payouts' },
+    unread: true,
+  },
+  {
+    id: 'n-package-approved',
+    kind: 'request',
+    title: 'Package approved by EventHub',
+    detail: 'The Event Manager approved the Perera–Silva wedding package',
+    trailing: { type: 'time', label: '2 h ago' },
+    unread: false,
+  },
+  {
+    id: 'n-chat-dinuka',
+    kind: 'chat',
+    title: 'New message from Dinuka Wickrama',
+    detail: '“Thanks, photos look great!”',
+    italicDetail: true,
+    trailing: { type: 'link', label: 'Reply', href: '/vendor/chat' },
+    unread: true,
+  },
+  {
+    id: 'n-payout-failed',
+    kind: 'payout',
+    title: 'Payout failed',
+    detail: 'Fonseka anniversary · bank rejected the transfer. Update your payout account.',
+    trailing: { type: 'badge', label: 'Action needed' },
+    unread: true,
+  },
+  {
+    id: 'n-review-new',
+    kind: 'other',
+    title: 'New review: 5 stars',
+    detail: 'Ishara W. · “On time, album came early.”',
+    trailing: { type: 'time', label: 'Mon' },
+    unread: false,
+  },
+];
 
 export default function VendorNotifications() {
+  const [notifications] = useState<NotificationItem[]>(initialNotifications);
+
   return (
     <div className="max-w-6xl mx-auto p-6 bg-page">
       
@@ -25,69 +99,41 @@ export default function VendorNotifications() {
 
       {/* Notifications List Card */}
       <div className="bg-white rounded-sm shadow-sm border border-line divide-y divide-line">
-        
-        {/* Item 1: Package Request */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">New package request from Nadeesha Perera</h2>
-            <p className="text-xs text-ink-500">Perera–Silva wedding · Sat 12 Dec, night · hold ends in 31 h</p>
+        {notifications.map((item) => (
+          <div
+            key={item.id}
+            className={
+              item.trailing.type === 'time'
+                ? 'p-4 sm:p-5 flex justify-between items-center gap-4 hover:bg-green-50/20 transition-colors'
+                : 'p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors'
+            }
+          >
+            <div>
+              <h2 className="text-sm font-bold text-ink-900 mb-0.5">{item.title}</h2>
+              <p className={item.italicDetail ? 'text-xs text-ink-500 italic' : 'text-xs text-ink-500'}>
+                {item.detail}
+              </p>
+            </div>
+            {item.trailing.type === 'button' && (
+              <button className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0">
+                {item.trailing.label}
+              </button>
+            )}
+            {item.trailing.type === 'link' && (
+              <button className="text-xs font-medium text-green-600 hover:underline flex-shrink-0">
+                {item.trailing.label}
+              </button>
+            )}
+            {item.trailing.type === 'time' && (
+              <span className="text-xs text-ink-400 flex-shrink-0">{item.trailing.label}</span>
+            )}
+            {item.trailing.type === 'badge' && (
+              <span className="px-2.5 py-1 bg-red-100 text-red-700 rounded-full text-[10px] font-bold flex-shrink-0">
+                {item.trailing.label}
+              </span>
+            )}
           </div>
-          <button className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0">
-            Open request
-          </button>
-        </div>
-
-        {/* Item 2: Payout Released */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">Stage 1 payout released</h2>
-            <p className="text-xs text-ink-500">LKR 32,400 net for Perera–Silva wedding · shows on Payouts as Pending</p>
-          </div>
-          <button className="text-xs font-medium text-green-600 hover:underline flex-shrink-0">
-            View payout
-          </button>
-        </div>
-
-        {/* Item 3: Package Approved */}
-        <div className="p-4 sm:p-5 flex justify-between items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">Package approved by EventHub</h2>
-            <p className="text-xs text-ink-500">The Event Manager approved the Perera–Silva wedding package</p>
-          </div>
-          <span className="text-xs text-ink-400 flex-shrink-0">2 h ago</span>
-        </div>
-
-        {/* Item 4: New Message */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">New message from Dinuka Wickrama</h2>
-            <p className="text-xs text-ink-500 italic">“Thanks, photos look great!”</p>
-          </div>
-          <button className="text-xs font-medium text-green-600 hover:underline flex-shrink-0">
-            Reply
-          </button>
-        </div>
-
-        {/* Item 5: Payout Failed (Action Needed) */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">Payout failed</h2>
-            <p className="text-xs text-ink-500">Fonseka anniversary · bank rejected the transfer. Update your payout account.</p>
-          </div>
-          <span className="px-2.5 py-1 bg-red-100 text-red-700 rounded-full text-[10px] font-bold flex-shrink-0">
-            Action needed
-          </span>
-        </div>
-
-        {/* Item 6: New Review */}
-        <div className="p-4 sm:p-5 flex justify-between items-center gap-4 hover:bg-green-50/20 transition-colors">
-          <div>
-            <h2 className="text-sm font-bold text-ink-900 mb-0.5">New review: 5 stars</h2>
-            <p className="text-xs text-ink-500">Ishara W. · “On time, album came early.”</p>
-          </div>
-          <span className="text-xs text-ink-400 flex-shrink-0">Mon</span>
-        </div>
-
+        ))}
       </div>
 
     </div>
