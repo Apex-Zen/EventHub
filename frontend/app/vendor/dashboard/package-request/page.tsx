@@ -58,7 +58,7 @@ export default function PackageRequestDetailPage() {
   return (
     <div className="max-w-7xl mx-auto min-w-0">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-        <div>
+        <div className="min-w-0">
           <Link
             href="/vendor/dashboard"
             className="inline-block text-sm text-teal-700 hover:text-teal-800 mb-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
@@ -100,15 +100,15 @@ export default function PackageRequestDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
               <div>
                 <p className="text-xs text-gray-500">Event</p>
-                <p className="text-sm font-semibold text-gray-900">{request.event}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.event}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">Date</p>
-                <p className="text-sm font-semibold text-gray-900">{request.date}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.date}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">Slot</p>
-                <p className="text-sm font-semibold text-gray-900">{request.slot}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.slot}</p>
               </div>
 
               <div>
@@ -117,11 +117,11 @@ export default function PackageRequestDetailPage() {
               </div>
               <div>
                 <p className="text-xs text-gray-500">Guests</p>
-                <p className="text-sm font-semibold text-gray-900">{request.guests}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.guests}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">District</p>
-                <p className="text-sm font-semibold text-gray-900">{request.district}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.district}</p>
               </div>
             </div>
 
@@ -130,15 +130,15 @@ export default function PackageRequestDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5">
               <div>
                 <p className="text-xs text-gray-500">Service</p>
-                <p className="text-sm font-semibold text-gray-900">{request.service}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.service}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">Duration</p>
-                <p className="text-sm font-semibold text-gray-900">{request.duration}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.duration}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">Price</p>
-                <p className="text-sm font-semibold text-gray-900">{request.price}</p>
+                <p className="text-sm font-semibold text-gray-900 break-words">{request.price}</p>
               </div>
             </div>
 
