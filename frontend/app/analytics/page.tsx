@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowDownToLine, ChevronDown } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
 
 const monthlyValues = [
@@ -29,6 +30,7 @@ const vendors = [
 ] as const;
 
 export default function AnalyticsPage() {
+  const router = useRouter();
   const exportReport = () => {
     const rows = [
       ['Metric', 'Value'],
@@ -113,7 +115,7 @@ export default function AnalyticsPage() {
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <div className="flex items-center justify-between px-4 py-3">
           <h2 className="font-serif text-xl font-bold text-slate-900">Top vendors</h2>
-          <button type="button" className="text-xs font-medium text-emerald-700">View all</button>
+          <button type="button" onClick={() => router.push('/vendors')} className="text-xs font-medium text-emerald-800 transition hover:text-emerald-950">View all</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm tabular-nums">

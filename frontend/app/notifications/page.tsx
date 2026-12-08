@@ -1,51 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { managerApi, NotificationItem } from '../../services/managerApi';
 
 type NotificationFilter = 'All' | 'Approvals' | 'Event day' | 'Money';
-type NotificationCategory = Exclude<NotificationFilter, 'All'>;
-
-interface NotificationItem {
-  id: string;
-  title: string;
-  detail: string;
-  time: string;
-  category: NotificationCategory;
-  action?: 'Review' | 'Open' | 'Release' | 'Check' | 'View';
-  badge?: 'Overdue';
-  isRead: boolean;
-}
-
-const initialNotifications: NotificationItem[] = [
-  { id: 'package', title: 'New package to approve', detail: 'Perera–Silva wedding · stage 1 · LKR 122,400', time: '12 min ago', category: 'Approvals', action: 'Review', isRead: false },
-  { id: 'incident', title: 'High incident raised by Dilini R.', detail: 'Petal & Frame Decor is 2.5 h late', time: '24 min ago', category: 'Event day', action: 'Open', isRead: false },
-  { id: 'completed', title: 'Event marked completed', detail: 'Wickrama birthday · stage 3 ready', time: '1 h ago', category: 'Money', action: 'Release', isRead: false },
-  { id: 'documents', title: 'Vendor documents submitted', detail: 'Ceylon Spice Caterers', time: '2 h ago', category: 'Approvals', action: 'Check', isRead: true },
-  { id: 'dispute', title: 'Dispute overdue', detail: 'Fonseka anniversary · opened 2 days ago', time: 'Yesterday', category: 'Money', badge: 'Overdue', isRead: true },
-  { id: 'payout', title: 'Payout failed', detail: 'SoundWave LK · bank rejected the transfer', time: 'Yesterday', category: 'Money', action: 'View', isRead: false },
-];
-
 const filters: NotificationFilter[] = ['All', 'Approvals', 'Event day', 'Money'];
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const router = useRouter();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<NotificationFilter>('All');
   const [message, setMessage] = useState('');
+  useEffect(() => setNotifications(managerApi.getNotifications()), []);
   const visibleNotifications = notifications.filter(
     (notification) => filter === 'All' || notification.category === filter
   );
 
   const markAllRead = () => {
-    setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+    const updated = notifications.map((item) => ({ ...item, isRead: true }));
+    setNotifications(updated);
+    managerApi.saveNotifications(updated);
     setMessage('All notifications marked as read.');
   };
 
   const handleAction = (notification: NotificationItem) => {
-    setNotifications((current) =>
-      current.map((item) => item.id === notification.id ? { ...item, isRead: true } : item)
-    );
+    const updated = notifications.map((item) => item.id === notification.id
+      ? {
+          ...item,
+          isRead: true,
+          ...(item.action === 'Review' ? { action: 'Release' as const, targetPath: '/finance' } : {}),
+        }
+      : item);
+    setNotifications(updated);
+    managerApi.saveNotifications(updated);
     setMessage(`${notification.action ?? 'Notification'}: ${notification.title}`);
+    if (notification.targetPath) router.push(notification.targetPath);
   };
 
   return (
