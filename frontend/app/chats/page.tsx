@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
 
@@ -17,6 +17,7 @@ interface ChatMessage {
 interface ChatEvent {
   id: string;
   name: string;
+  vendorNames: string[];
   preview: string;
   unread: number;
   messages: Record<Channel, ChatMessage[]>;
@@ -26,6 +27,7 @@ const initialEvents: ChatEvent[] = [
   {
     id: 'perera-silva',
     name: 'Perera–Silva wedding',
+    vendorNames: ['Petal & Frame Decor', 'Lens & Light Studio', 'Ceylon Spice Caterers'],
     preview: 'Dilini: Decor truck is 10 min away',
     unread: 3,
     messages: {
@@ -47,6 +49,7 @@ const initialEvents: ChatEvent[] = [
   {
     id: 'fonseka',
     name: 'Fonseka anniversary',
+    vendorNames: ['SoundWave LK', 'Silver Spoon Catering'],
     preview: 'Roshan: Can we add 20 guests?',
     unread: 0,
     messages: {
@@ -58,6 +61,7 @@ const initialEvents: ChatEvent[] = [
   {
     id: 'galle-jazz',
     name: 'Galle Fort Jazz Night',
+    vendorNames: ['Gate 2 Lead'],
     preview: 'Tharindu: Gate 2 queue cleared',
     unread: 0,
     messages: {
@@ -69,6 +73,7 @@ const initialEvents: ChatEvent[] = [
   {
     id: 'wickrama',
     name: 'Wickrama birthday',
+    vendorNames: [],
     preview: 'You: Final payout released',
     unread: 0,
     messages: {
@@ -86,6 +91,18 @@ export default function ChatsPage() {
   const [activeEventId, setActiveEventId] = useState(initialEvents[0].id);
   const [channel, setChannel] = useState<Channel>('Vendor channel');
   const [draft, setDraft] = useState('');
+  useEffect(() => {
+    const vendor = new URLSearchParams(window.location.search).get('vendor')?.trim().toLowerCase();
+    if (!vendor) return;
+    const match = initialEvents.find((event) =>
+      event.vendorNames.some((name) => name.toLowerCase() === vendor) ||
+      event.messages['Vendor channel'].some((message) => message.sender.toLowerCase().includes(vendor))
+    );
+    if (match) {
+      setActiveEventId(match.id);
+      setChannel('Vendor channel');
+    }
+  }, []);
   const activeEvent = events.find((event) => event.id === activeEventId);
   const messages = activeEvent?.messages[channel] ?? [];
 

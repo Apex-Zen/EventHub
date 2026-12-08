@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Copy, ExternalLink } from 'lucide-react';
 import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
@@ -68,6 +68,14 @@ export default function IncidentsPage() {
   const [clientNote, setClientNote] = useState('');
   const [feedback, setFeedback] = useState('');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const incidentId = new URLSearchParams(window.location.search).get('incident');
+    const target = incidents.find((incident) => incident.id === incidentId);
+    if (!target) return;
+    setActiveTab(target.status);
+    setSelectedId(target.id);
+  }, []);
 
   const rows = incidents.filter((incident) => incident.status === activeTab);
   const selected = rows.find((incident) => incident.id === selectedId) ?? rows[0];
@@ -137,7 +145,13 @@ export default function IncidentsPage() {
               <div className="flex shrink-0 flex-col items-end gap-2">
                 {selected.clientNotified && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-[#065F46]">Client notified</span>}
                 <Link
-                  href={{ pathname: '/warroom', query: { incident: selected.id, event: selected.event } }}
+                  href={{
+                    pathname: '/warroom',
+                    query: {
+                      incidentId: selected.id,
+                      eventId: selected.event === 'Galle Fort Jazz Night' ? 'galle-jazz' : 'perera-silva',
+                    },
+                  }}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] hover:text-[#065F46]"
                 >
                   Open War Room <ExternalLink size={13} />
