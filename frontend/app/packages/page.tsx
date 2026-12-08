@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sidebar } from '../../components/navigation/sidebar';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { INITIAL_PACKAGES, PackageRecord } from '../../services/packagesApi';
+import { managerApi } from '../../services/managerApi';
 import { PackageListTable } from '../../components/packages/PackageListTable';
 import { PackageDetailPanel } from '../../components/packages/PackageDetailPanel';
 import { RejectPackageModal } from '../../components/packages/RejectPackageModal';
@@ -35,6 +36,27 @@ export default function PackageApprovalsPage() {
     },
     []
   );
+
+  useEffect(() => {
+    const storedPackages = managerApi.getPackageQueue();
+    setPackages((current) =>
+      current.filter((pkg) => storedPackages.some((stored) => stored.id === pkg.id))
+        .map((pkg) => {
+          const stored = storedPackages.find((item) => item.id === pkg.id);
+          if (!stored) return pkg;
+          const status = stored.status === 'pending'
+            ? 'waiting'
+            : stored.status === 'approved'
+              ? 'approved'
+              : 'rejected';
+          return {
+            ...pkg,
+            status,
+            rejectionReason: status === 'rejected' ? stored.statusNote || 'Declined' : undefined,
+          };
+        })
+    );
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -81,6 +103,7 @@ export default function PackageApprovalsPage() {
     const updated = packages.map((p) =>
       p.id === pkgId ? { ...p, status: 'approved' as const, approvedAt: `Today at ${now}` } : p
     );
+    managerApi.approvePackage(pkgId);
     setPackages(updated);
     showToast(`Package for "${target?.name || 'Event'}" approved! Vendors notified.`);
     const remainingWaiting = updated.filter((p) => p.status === 'waiting');
@@ -106,6 +129,7 @@ export default function PackageApprovalsPage() {
           }
         : p
     );
+    managerApi.declinePackage(selectedPackage.id, `${rejectReason}: ${rejectDetails}`);
     setPackages(updated);
     setIsRejectModalOpen(false);
     showToast(`Package for "${selectedPackage.name}" rejected. Logged to audit log.`);
@@ -123,9 +147,19 @@ export default function PackageApprovalsPage() {
     const updated = packages.map((p) =>
       p.id === pkgId ? { ...p, status: 'waiting' as const } : p
     );
+    managerApi.setPackageStatus(pkgId, 'pending');
     setPackages(updated);
     setActiveTab('waiting');
     showToast(`Re-opened "${pkgName}" into Waiting queue.`);
+  };
+
+  const handleRemove = (pkgId: string, pkgName: string) => {
+    if (!window.confirm(`Remove "${pkgName}" from package approvals?`)) return;
+    managerApi.removePackage(pkgId);
+    const updated = packages.filter((pkg) => pkg.id !== pkgId);
+    setPackages(updated);
+    if (selectedId === pkgId) setSelectedId(updated[0]?.id ?? '');
+    showToast(`Removed "${pkgName}" from package approvals.`);
   };
 
   return (
@@ -220,6 +254,7 @@ export default function PackageApprovalsPage() {
             onApprove={handleApprove}
             onOpenRejectModal={() => setIsRejectModalOpen(true)}
             onReopen={handleReopen}
+            onRemove={handleRemove}
           />
         </div>
       </main>
