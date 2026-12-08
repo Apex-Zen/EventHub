@@ -1,5 +1,5 @@
 "use client";
-import { useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
 import Image from "next/image";
 import VendorFields from "../component/auth/VendorFields";
 import Link from "next/link";
@@ -12,8 +12,16 @@ import ForgotPasswordForm from "../component/auth/ForgotPasswordForm";
 import ResetPasswordForm from "../component/auth/ResetPasswordForm";
 import VerifyEmailForm from "../component/auth/VerifyEmailForm";
 import AccountForm from "../component/auth/AccountForm";
+import ActivityFeed from "../component/dashboard/ActivityFeed";
+import DashboardSidebar from "../component/dashboard/DashboardSidebar";
+import IncidentMediaPicker from "../component/dashboard/IncidentMediaPicker";
+import InvitationChannelSelector from "../component/dashboard/InvitationChannelSelector";
+import VendorStatusGrid from "../component/dashboard/VendorStatusGrid";
+import { parseCsvRows } from "../lib/csv";
 
 type GuestAnswer = "Yes" | "No" | "No reply" | "Not sent";
+type InvitationChannel = "whatsapp" | "sms";
+type InvitationAudience = "not-invited" | "all" | "no-reply" | "yes";
 
 type GuestRecord = {
   id: number;
@@ -21,6 +29,11 @@ type GuestRecord = {
   phone: string;
   inviteSent: string;
   answer: GuestAnswer;
+  invitationPrepared?: {
+    preparedAt: string;
+    channel: InvitationChannel;
+    message: string;
+  };
 };
 
 type IncidentRecord = {
@@ -28,6 +41,11 @@ type IncidentRecord = {
   title: string;
   detail: string;
   status: "Open" | "Resolved";
+  attachment?: {
+    name: string;
+    url: string;
+    type: string;
+  };
 };
 
 type StaffNotification = {
@@ -67,6 +85,14 @@ type ChatMessage = {
   isOwn: boolean;
 };
 
+type VendorStatus = {
+  category: string;
+  name: string;
+  status: "Late" | "Arrived" | "Pending";
+  statusType: "late" | "arrived" | "pending";
+  detail: string;
+};
+
 const initialGuests: GuestRecord[] = [
   { id: 1, name: "Chamari Senanayake", phone: "+94 77 210 4432", inviteSent: "19 Oct", answer: "Yes" },
   { id: 2, name: "Lahiru Bandara", phone: "+94 71 880 1290", inviteSent: "19 Oct", answer: "Yes" },
@@ -76,6 +102,95 @@ const initialGuests: GuestRecord[] = [
 ];
 
 const initialGuestMessage = "Nadeesha and Tharindu invite you to their wedding on Saturday 12 December at Waters Edge, Battaramulla, from 6.30 pm.\n\nPlease let us know if you can come:\n\n eventhub.lk/r/7KQ2M";
+
+const initialChatMessages: ChatMessage[] = [
+  { id: 1, channel: "client", sender: "Nadeesha Perera", role: "Client", body: "Hi Dilini, could you let me know if the event schedule is still on track?", sentAt: "2:10 pm", isOwn: false },
+  { id: 2, channel: "client", sender: "Dilini Rajapaksa", role: "Staff", body: "The timeline is up to date. I’ll follow up here if any vendor timings change.", sentAt: "2:14 pm", isOwn: true },
+  { id: 3, channel: "client", sender: "Shehan G.", role: "Event Manager", body: "Petal & Frame Decor is marked late in the timeline. I’m following up on their arrival.", sentAt: "2:20 pm", isOwn: false },
+];
+
+const initialTimelineTasks: TimelineTask[] = [
+  { id: 1, time: "12:00", task: "Venue walk-through with Waters Edge", who: "Dilini R.", status: "Done", statusType: "done" },
+  { id: 2, time: "13:00", task: "Share gate scan link with gate staff", who: "Dilini R.", status: "Done", statusType: "done" },
+  { id: 3, time: "15:30", task: "Caterer arrives and checks in", who: "Ceylon Spice Caterers", status: "Done", statusType: "done" },
+  { id: 4, time: "13:00", task: "Decor arrives and checks in", who: "Petal & Frame Decor", status: "Late 2.5 h", statusType: "late" },
+  { id: 5, time: "16:30", task: "Photographer arrives", who: "Lens & Light Studio", status: "Arrived", statusType: "arrived" },
+  { id: 6, time: "17:00", task: "Sound check", who: "SoundWave LK", status: "Pending", statusType: "pending" },
+  { id: 7, time: "18:00", task: "Food tasting with the couple", who: "Ceylon Spice Caterers", status: "Pending", statusType: "pending" },
+  { id: 8, time: "18:30", task: "Gates open, guests scan in", who: "Gate staff", status: "Pending", statusType: "pending" },
+  { id: 9, time: "23:30", task: "Handover and mark completed", who: "Dilini R.", status: "Pending", statusType: "pending" },
+];
+
+const warRoomVendors = [
+  { category: "PHOTOGRAPHY", name: "Lens & Light Studio" },
+  { category: "CATERING", name: "Ceylon Spice Caterers" },
+  { category: "DECORATION", name: "Petal & Frame Decor" },
+  { category: "SOUND AND LIGHTS", name: "SoundWave LK" },
+] as const;
+
+const initialIncidents: IncidentRecord[] = [
+  { id: 1, title: "Petal & Frame Decor is 2.5 h late", detail: "Today 3.10 pm · Shehan is on it", status: "Open" },
+  { id: 2, title: "Caterer short of plates", detail: "7 Nov · resolved by Shehan G.", status: "Resolved" },
+  { id: 3, title: "Gate queue too long", detail: "24 Oct · resolved", status: "Resolved" },
+];
+
+function formatTimelineTime(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const period = hours >= 12 ? "pm" : "am";
+  return `${hours % 12 || 12}.${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+function formatGuestCount(count: number) {
+  return `${count} ${count === 1 ? "guest" : "guests"}`;
+}
+
+function getTimelineProgress(tasks: TimelineTask[]) {
+  return {
+    completed: tasks.filter((task) => task.statusType === "done" || task.statusType === "arrived").length,
+    total: tasks.length,
+  };
+}
+
+function getVendorStatuses(tasks: TimelineTask[]): VendorStatus[] {
+  return warRoomVendors.map((vendor) => {
+    const vendorTasks = tasks.filter((task) => task.who === vendor.name);
+    const arrivalTask = vendorTasks
+      .filter((task) => /arriv|check.?in/i.test(task.task))
+      .sort((a, b) => b.time.localeCompare(a.time))[0];
+    const latestRelevantTask = arrivalTask ?? vendorTasks.sort((a, b) => a.time.localeCompare(b.time))[0];
+    const statusType = arrivalTask?.statusType === "late"
+      ? "late"
+      : arrivalTask && (arrivalTask.statusType === "done" || arrivalTask.statusType === "arrived")
+        ? "arrived"
+        : "pending";
+    const status = statusType === "late" ? "Late" : statusType === "arrived" ? "Arrived" : "Pending";
+    const detail = latestRelevantTask
+      ? arrivalTask
+        ? `${statusType === "arrived" ? "Timeline marks arrival" : statusType === "late" ? "Timeline marks late" : "Arrival scheduled"} · ${formatTimelineTime(arrivalTask.time)}`
+        : `${latestRelevantTask.task} · ${formatTimelineTime(latestRelevantTask.time)}`
+      : "No tasks assigned on the timeline";
+    return { ...vendor, status, statusType, detail };
+  });
+}
+
+function getGuestCounts(guests: GuestRecord[]) {
+  return {
+    total: guests.length,
+    invited: guests.filter((guest) => guest.inviteSent !== "Not sent").length,
+    yes: guests.filter((guest) => guest.answer === "Yes").length,
+    no: guests.filter((guest) => guest.answer === "No").length,
+    noReply: guests.filter((guest) => guest.answer === "No reply").length,
+    notSent: guests.filter((guest) => guest.inviteSent === "Not sent").length,
+  };
+}
+
+function getInvitationRecipients(guests: GuestRecord[], audience: InvitationAudience) {
+  if (audience === "all") return guests;
+  if (audience === "no-reply") return guests.filter((guest) => guest.answer === "No reply");
+  if (audience === "yes") return guests.filter((guest) => guest.answer === "Yes");
+  return guests.filter((guest) => guest.inviteSent === "Not sent");
+}
+
 const PROFILE_PHOTO_KEY = "eventhub.demo.profile-photo";
 type ProfilePhotoSnapshot = { url: string; error: string | null };
 const EMPTY_PROFILE_PHOTO: ProfilePhotoSnapshot = { url: "", error: null };
@@ -124,47 +239,6 @@ function updateProfilePhotoSnapshot(url: string) {
   profilePhotoListeners.forEach((listener) => listener());
 }
 
-const initialChatMessages: ChatMessage[] = [
-  { id: 1, channel: "client", sender: "Nadeesha Perera", role: "Client", body: "Hi Dilini, could you let me know if the event schedule is still on track?", sentAt: "2:10 pm", isOwn: false },
-  { id: 2, channel: "client", sender: "Dilini Rajapaksa", role: "Staff", body: "The timeline is up to date. I’ll follow up here if any vendor timings change.", sentAt: "2:14 pm", isOwn: true },
-  { id: 3, channel: "client", sender: "Shehan G.", role: "Event Manager", body: "Petal & Frame Decor is marked late in the timeline. I’m following up on their arrival.", sentAt: "2:20 pm", isOwn: false },
-];
-
-const initialTimelineTasks: TimelineTask[] = [
-  { id: 1, time: "12:00", task: "Venue walk-through with Waters Edge", who: "Dilini R.", status: "Done", statusType: "done" },
-  { id: 2, time: "13:00", task: "Share gate scan link with gate staff", who: "Dilini R.", status: "Done", statusType: "done" },
-  { id: 3, time: "15:30", task: "Caterer arrives and checks in", who: "Ceylon Spice Caterers", status: "Done", statusType: "done" },
-  { id: 4, time: "13:00", task: "Decor arrives and checks in", who: "Petal & Frame Decor", status: "Late 2.5 h", statusType: "late" },
-  { id: 5, time: "16:30", task: "Photographer arrives", who: "Lens & Light Studio", status: "Arrived", statusType: "arrived" },
-  { id: 6, time: "17:00", task: "Sound check", who: "SoundWave LK", status: "Pending", statusType: "pending" },
-  { id: 7, time: "18:00", task: "Food tasting with the couple", who: "Ceylon Spice Caterers", status: "Pending", statusType: "pending" },
-  { id: 8, time: "18:30", task: "Gates open, guests scan in", who: "Gate staff", status: "Pending", statusType: "pending" },
-  { id: 9, time: "23:30", task: "Handover and mark completed", who: "Dilini R.", status: "Pending", statusType: "pending" },
-];
-
-function formatTimelineTime(time: string) {
-  const [hours, minutes] = time.split(":").map(Number);
-  const period = hours >= 12 ? "pm" : "am";
-  return `${hours % 12 || 12}.${String(minutes).padStart(2, "0")} ${period}`;
-}
-
-function formatGuestCount(count: number) {
-  return `${count} ${count === 1 ? "guest" : "guests"}`;
-}
-
-const warRoomVendors = [
-  { category: "PHOTOGRAPHY", name: "Lens & Light Studio" },
-  { category: "CATERING", name: "Ceylon Spice Caterers" },
-  { category: "DECORATION", name: "Petal & Frame Decor" },
-  { category: "SOUND AND LIGHTS", name: "SoundWave LK" },
-] as const;
-
-const initialIncidents: IncidentRecord[] = [
-  { id: 1, title: "Petal & Frame Decor is 2.5 h late", detail: "Today 3.10 pm · Shehan is on it", status: "Open" },
-  { id: 2, title: "Caterer short of plates", detail: "7 Nov · resolved by Shehan G.", status: "Resolved" },
-  { id: 3, title: "Gate queue too long", detail: "24 Oct · resolved", status: "Resolved" },
-];
-
 export default function Home() {
  const flow = useAuthFlow();
  const { showLanding, mode, step, role, activeAccount, switchMode, signOut, goHome, openAuth } = flow;
@@ -174,54 +248,15 @@ export default function Home() {
   if (step === "dashboard" && activeAccount) {
     return (
       <main className="event-dashboard">
-        <aside className="dashboard-sidebar">
-          <div className="dashboard-brand">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z" />
-              <circle cx="12" cy="9" r="2.1" />
-            </svg>
-            <span>EventHub</span>
-          </div>
-
-          <div className="dashboard-event-select">
-            <label>STAFF</label>
-            <div className="event-select-row">
-              <strong>Event</strong>
-              <button type="button" aria-label="Select event">
-                <span>Perera–Silva wedding</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
-              </button>
-            </div>
-          </div>
-
-          <nav className="dashboard-nav" aria-label="Dashboard navigation">
-            {["Dashboard", "Timeline", "Guests", "Invitations", "War Room", "Incidents", "Completion", "Chat", "Notifications", "Profile"].map((item) => (
-              <button
-                className={item === activeSection ? "active" : ""}
-                type="button"
-                key={item}
-                onClick={() => setActiveSection(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </nav>
-
-          <div className="dashboard-profile">
-            <div className="profile-avatar" aria-hidden="true">
-              {profilePhotoUrl
-                ? <Image src={profilePhotoUrl} alt="" width={31} height={31} unoptimized />
-                : displayedProfileName.split(" ").map((part) => part[0]).slice(0, 2).join("")}
-            </div>
-            <div>
-              <strong>{displayedProfileName}</strong>
-              <span>Staff</span>
-            </div>
-            <button type="button" onClick={signOut} aria-label="Sign out">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9" /></svg>
-            </button>
-          </div>
-        </aside>
+        <DashboardSidebar
+          activeSection={activeSection}
+          selectedEventName={selectedEventName}
+          profileName={displayedProfileName}
+          profilePhotoUrl={profilePhotoUrl}
+          onSectionChange={setActiveSection}
+          onEventChange={setSelectedEventName}
+          onSignOut={signOut}
+        />
 
         <section className="dashboard-content">
           {activeSection === "War Room" ? (
@@ -231,31 +266,20 @@ export default function Home() {
                   <h1>War Room</h1>
                   <p>Perera–Silva wedding · live</p>
                 </div>
-                <button type="button" className="war-room-raise-button" onClick={() => { setWarRoomNotice(""); setIncidentNotice(""); setActiveSection("Incidents"); }}>
+                <button type="button" className="war-room-raise-button" onClick={() => { setIncidentNotice(""); setActiveSection("Incidents"); }}>
                   Raise incident
                 </button>
               </header>
 
               <div className="war-room-view-notice">
-                Live from this event’s timeline and incident list. External vendor check-ins and messaging are not connected.
+                Live from this event’s timeline and incident list.
               </div>
 
-              {warRoomNotice && <p className="war-room-status-notice" role="status">{warRoomNotice}</p>}
-
-              <section className="war-room-vendor-grid" aria-label="Vendor arrival status">
-                {vendorStatuses.map((vendor) => (
-                  <article className="war-room-vendor-card" key={vendor.name}>
-                    <p className="war-room-vendor-category">{vendor.category}</p>
-                    <h2>{vendor.name}</h2>
-                    <span className={`war-room-status ${vendor.statusType}`}>{vendor.status}</span>
-                    <p className="war-room-vendor-detail">{vendor.detail}</p>
-                    <div className="war-room-vendor-actions">
-                      <button type="button" onClick={() => setWarRoomNotice(`Calling ${vendor.name} is not connected in this demo.`)}>Call</button>
-                      <button type="button" onClick={() => setWarRoomNotice(`Messaging ${vendor.name} is not connected in this demo.`)}>Message</button>
-                    </div>
-                  </article>
-                ))}
-              </section>
+              <VendorStatusGrid
+                vendors={vendorStatuses}
+                variant="war-room"
+                onMessage={openVendorChat}
+              />
 
               <section className="war-room-activity-card" aria-label="Open incidents">
                 <h2>Open incidents · {openIncidentCount}</h2>
@@ -271,14 +295,11 @@ export default function Home() {
 
               <section className="war-room-activity-card" aria-label="War Room activity">
                 <h2>Activity</h2>
-                {warRoomActivity.length > 0 ? warRoomActivity.map((activity) => (
-                  <article key={activity.id}>
-                    <strong>{new Date(activity.occurredAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</strong>
-                    <span>{activity.message}</span>
-                  </article>
-                )) : (
-                  <p className="war-room-empty-activity">No activity recorded in this session yet. Timeline and incident updates will appear here.</p>
-                )}
+                <ActivityFeed
+                  activities={warRoomActivity}
+                  emptyMessage="No activity recorded in this session yet. Timeline and incident updates will appear here."
+                  variant="war-room"
+                />
               </section>
 
             </section>
@@ -331,11 +352,7 @@ export default function Home() {
                     <textarea required value={incidentDetails} onChange={(event) => setIncidentDetails(event.target.value)} />
                   </label>
 
-                  <label className="incident-attachment">
-                    <input type="file" accept="image/*,audio/*" onChange={(event) => setIncidentAttachment(event.currentTarget.files?.[0]?.name ?? "")} />
-                    <strong>{incidentAttachment || "Add a photo or voice note"}</strong>
-                    <span>{incidentAttachment ? "Attached" : "Optional"}</span>
-                  </label>
+                  <IncidentMediaPicker file={incidentAttachment} inputRef={incidentAttachmentInput} onFileChange={setIncidentAttachment} />
 
                   <button type="submit" className="incident-submit-button">Send to Event Manager</button>
                 </form>
@@ -348,6 +365,11 @@ export default function Home() {
                         <div>
                           <strong>{incident.title}</strong>
                           <span>{incident.detail}</span>
+                          {incident.attachment && (
+                            <a className="incident-attachment-link" href={incident.attachment.url} target="_blank" rel="noreferrer">
+                              {incident.attachment.type.startsWith("audio/") ? "Play voice note" : "View photo"} · {incident.attachment.name}
+                            </a>
+                          )}
                         </div>
                         <b className={`incident-list-status ${incident.status.toLowerCase()}`}>{incident.status}</b>
                       </article>
@@ -364,52 +386,89 @@ export default function Home() {
               </header>
 
               <div className="chat-layout">
-                <aside className="chat-conversation-list" aria-label="Event conversations">
-                  <button type="button" className="chat-conversation active" onClick={() => setChatChannel("client")}>
+                <aside className="chat-conversation-list" aria-label="Event and vendor conversations">
+                  <p className="chat-conversation-group-title event">EVENT CHAT</p>
+                  <button
+                    type="button"
+                    className={`chat-conversation${activeChatVendor === null ? " active" : ""}`}
+                    onClick={() => {
+                      setActiveChatVendor(null);
+                      setChatChannel("client");
+                    }}
+                  >
                     <strong>Perera–Silva wedding</strong>
                     <span>{chatMessages.slice(-1)[0]?.body ?? "No messages yet"}</span>
-                    <small>Waters Edge · Sat 12 Dec</small>
+                    <small>Client and event channels</small>
                   </button>
+                  <p className="chat-conversation-group-title vendors">VENDOR CHATS</p>
+                  {warRoomVendors.map((vendor) => {
+                    const latestMessage = vendorChatMessages[vendor.name]?.slice(-1)[0];
+                    return (
+                      <button
+                        type="button"
+                        key={vendor.name}
+                        className={`chat-conversation${activeChatVendor === vendor.name ? " active" : ""}`}
+                        onClick={() => {
+                          setActiveChatVendor(vendor.name);
+                          setChatChannel("vendor");
+                        }}
+                      >
+                        <strong>{vendor.name}</strong>
+                        <span>{latestMessage?.body ?? vendor.category}</span>
+                        <small>{latestMessage?.sentAt ?? "No messages yet"}</small>
+                      </button>
+                    );
+                  })}
                 </aside>
 
-                <section className="chat-panel" aria-label="Event conversation">
+                <section className="chat-panel" aria-label={activeChatVendor ? `Conversation with ${activeChatVendor}` : "Event conversation"}>
                   <header className="chat-panel-header">
-                    <h2>Perera–Silva wedding</h2>
-                    <div className="chat-channel-tabs" role="tablist" aria-label="Conversation channels">
-                      {([
-                        ["client", "Client channel"],
-                        ["vendor", "Vendor channel"],
-                        ["staff", "Staff only"],
-                      ] as const).map(([channel, label]) => (
-                        <button
-                          key={channel}
-                          id={`chat-tab-${channel}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={chatChannel === channel}
-                          className={chatChannel === channel ? "active" : ""}
-                          onClick={() => setChatChannel(channel)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+                    <h2>{activeChatVendor ?? "Perera–Silva wedding"}</h2>
+                    {activeChatVendor ? (
+                      <p className="chat-vendor-subtitle">Private vendor conversation · Perera–Silva wedding</p>
+                    ) : (
+                      <div className="chat-channel-tabs" role="tablist" aria-label="Conversation channels">
+                        {([
+                          ["client", "Client channel"],
+                          ["vendor", "Vendor channel"],
+                          ["staff", "Staff only"],
+                        ] as const).map(([channel, label]) => (
+                          <button
+                            key={channel}
+                            id={`chat-tab-${channel}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={chatChannel === channel}
+                            className={chatChannel === channel ? "active" : ""}
+                            onClick={() => setChatChannel(channel)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </header>
 
-                  <div className="chat-message-list" role="tabpanel" aria-labelledby={`chat-tab-${chatChannel}`}>
-                    {chatMessages.filter((message) => message.channel === chatChannel).length > 0
-                      ? chatMessages.filter((message) => message.channel === chatChannel).map((message) => (
+                  <div className="chat-message-list" role={activeChatVendor ? "log" : "tabpanel"} aria-live="polite" aria-labelledby={activeChatVendor ? undefined : `chat-tab-${chatChannel}`}>
+                    {(activeChatVendor
+                      ? vendorChatMessages[activeChatVendor] ?? []
+                      : chatMessages.filter((message) => message.channel === chatChannel)).length > 0
+                      ? (activeChatVendor
+                        ? vendorChatMessages[activeChatVendor] ?? []
+                        : chatMessages.filter((message) => message.channel === chatChannel)).map((message) => (
                         <article className={`chat-message${message.isOwn ? " own" : ""}`} key={message.id}>
                           <div className="chat-message-meta">{message.isOwn ? "You" : message.sender} · {message.role} · {message.sentAt}</div>
                           <p>{message.body}</p>
                         </article>
                       ))
-                      : <p className="chat-empty-state">No messages in this channel yet.</p>}
+                      : <p className="chat-empty-state">{activeChatVendor ? `Start a conversation with ${activeChatVendor}.` : "No messages in this channel yet."}</p>}
                   </div>
 
                   <form className="chat-compose-form" onSubmit={sendChatMessage}>
                     <label htmlFor="chat-message-input">
-                      Message to {chatChannel === "client" ? "the client" : chatChannel === "vendor" ? "the vendor channel" : "the staff channel"}
+                      {activeChatVendor
+                        ? `Message ${activeChatVendor}`
+                        : `Message to ${chatChannel === "client" ? "the client" : chatChannel === "vendor" ? "the vendor channel" : "the staff channel"}`}
                     </label>
                     <div>
                       <input
@@ -464,26 +523,11 @@ export default function Home() {
               </p>
 
               <div className="completion-content-grid">
-                <section className="completion-vendor-grid" aria-label="Vendor completion details">
-                  {vendorStatuses.map((vendor) => (
-                    <article className={`completion-vendor-card ${vendor.statusType}`} key={vendor.name}>
-                      <p>{vendor.category}</p>
-                      <div className="completion-vendor-title">
-                        <span aria-hidden="true">{vendor.name.split(" ").map((word) => word[0]).slice(0, 2).join("")}</span>
-                        <h2>{vendor.name}</h2>
-                      </div>
-                      <b>{vendor.status}</b>
-                      <p className="completion-vendor-detail">{vendor.detail}</p>
-                      <p className="completion-vendor-stage">
-                        {vendor.statusType === "arrived" ? "Arrival recorded in timeline" : vendor.statusType === "late" ? "Arrival is marked late in timeline" : "Awaiting arrival update in timeline"}
-                      </p>
-                      <div className="completion-vendor-actions">
-                        <button type="button" onClick={() => setCompletionNotice(`Calling ${vendor.name} is not connected in this demo.`)}>Call</button>
-                        <button type="button" onClick={() => setCompletionNotice(`Messaging ${vendor.name} is not connected in this demo.`)}>Message</button>
-                      </div>
-                    </article>
-                  ))}
-                </section>
+                <VendorStatusGrid
+                  vendors={vendorStatuses}
+                  variant="completion"
+                  onMessage={openVendorChat}
+                />
 
                 <aside className="completion-side-column">
                   <section className="completion-code-card">
@@ -496,14 +540,11 @@ export default function Home() {
                   </section>
                   <section className="completion-activity-card">
                     <h2>Activity</h2>
-                    {warRoomActivity.length > 0 ? warRoomActivity.map((activity) => (
-                      <article key={activity.id}>
-                        <b>{new Date(activity.occurredAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</b>
-                        <span>{activity.message}</span>
-                      </article>
-                    )) : (
-                      <p className="completion-activity-empty">No activity recorded in this session yet.</p>
-                    )}
+                    <ActivityFeed
+                      activities={warRoomActivity}
+                      emptyMessage="No activity recorded in this session yet."
+                      variant="completion"
+                    />
                   </section>
                 </aside>
               </div>
@@ -572,6 +613,12 @@ export default function Home() {
                 <h1>Profile</h1>
                 <p>Your staff profile and current event activity.</p>
               </header>
+              {profileToast && (
+                <div className="profile-toast" role="status" aria-live="polite">
+                  <span aria-hidden="true">✓</span>
+                  {profileToast}
+                </div>
+              )}
 
               <div className="profile-layout">
                 <section className="profile-details-card">
@@ -667,14 +714,19 @@ export default function Home() {
                   <span aria-hidden="true">←</span> Guest list
                 </button>
                 <h1>Send invitation</h1>
-                <p>Perera–Silva wedding · invitations are prepared for the EventHub WhatsApp number</p>
+                <p>Perera–Silva wedding · prepare invitations for this session; external delivery is not connected</p>
               </header>
 
               <div className="invitation-grid">
                 <section className="invitation-compose-card">
                   <h2>Message</h2>
                   <label htmlFor="invitation-audience">Send to</label>
-                  <select id="invitation-audience" value={invitationAudience} onChange={(event) => setInvitationAudience(event.target.value)}>
+                  <select id="invitation-audience" value={invitationAudience} onChange={(event) => {
+                    const audience = event.target.value;
+                    if (audience === "not-invited" || audience === "all" || audience === "no-reply" || audience === "yes") {
+                      setInvitationAudience(audience);
+                    }
+                  }}>
                     <option value="not-invited">Not yet invited ({formatGuestCount(guestCounts.notSent)})</option>
                     <option value="all">All guests ({formatGuestCount(guestCounts.total)})</option>
                     <option value="no-reply">Guests with no reply ({formatGuestCount(guestCounts.noReply)})</option>
@@ -691,30 +743,31 @@ export default function Home() {
                   <label htmlFor="invitation-note">Personal note</label>
                   <input id="invitation-note" value={personalNote} onChange={(event) => setPersonalNote(event.target.value)} />
 
-                  <div className="invitation-channel-pills">
-                    <span>WhatsApp</span>
-                    <span>SMS fallback</span>
-                  </div>
+                  <InvitationChannelSelector value={invitationChannel} onChange={setInvitationChannel} />
 
                   <div className="invitation-actions">
-                    <button type="button" className="invitation-send-button" onClick={() => setActiveSection("Guests")}>
-                      Send to {formatGuestCount(invitationRecipientCount)}
+                    <button type="button" className="invitation-send-button" onClick={prepareInvitations} disabled={invitationRecipientCount === 0}>
+                      Prepare for {formatGuestCount(invitationRecipientCount)}
                     </button>
-                    <button type="button" className="invitation-test-button" onClick={() => setInvitationNotice("A test invitation is ready for your registered number.")}>
-                      Send a test to me
+                    <button type="button" className="invitation-test-button" onClick={previewTestInvitation}>
+                      Preview a test
                     </button>
                   </div>
                   {invitationNotice && <p className="invitation-notice" role="status">{invitationNotice}</p>}
                 </section>
 
                 <aside className="invitation-preview-card">
-                  <h2>Preview</h2>
+                  <h2>{showTestInvitationPreview ? "Test preview" : "Preview"}</h2>
                   <div className="invitation-preview">
                     <div className="invitation-preview-message">
-                      <p>Dear Kamal, Nadeesha and Tharaka invite you to their wedding on Sat 12 Dec at Waters Edge, Battaramulla. Please RSVP and show your QR pass at the gate.</p>
+                      <p className={showTestInvitationPreview ? "test-invitation-preview-copy" : ""}>
+                        {showTestInvitationPreview
+                          ? `Hi ${displayedProfileName},\n\n${personalNote.trim()}\n\n${guestMessage}`
+                          : "Dear Kamal, Nadeesha and Tharaka invite you to their wedding on Sat 12 Dec at Waters Edge, Battaramulla. Please RSVP and show your QR pass at the gate."}
+                      </p>
                       <span>eventhub.lk/i/PS-0412</span>
                     </div>
-                    <p>Each guest gets their own link and QR pass.</p>
+                    <p>{showTestInvitationPreview ? `${invitationChannel === "whatsapp" ? "WhatsApp" : "SMS"} preview for ${displayedProfilePhone}. Not sent.` : "Each guest gets their own link and QR pass."}</p>
                   </div>
                 </aside>
               </div>
@@ -780,7 +833,11 @@ export default function Home() {
                       <div className="guest-table-row" key={guest.id}>
                         <strong>{guest.name}</strong>
                         <span>{guest.phone}</span>
-                        <span>{guest.inviteSent}</span>
+                        <span>
+                          {guest.invitationPrepared
+                            ? `Prepared via ${guest.invitationPrepared.channel === "whatsapp" ? "WhatsApp" : "SMS"} · ${new Date(guest.invitationPrepared.preparedAt).toLocaleDateString()}`
+                            : guest.inviteSent}
+                        </span>
                         <span><b className={`guest-answer-badge ${guest.answer.toLowerCase().replace(" ", "-")}`}>{guest.answer === "Not sent" ? "—" : guest.answer}</b></span>
                         <span className="guest-pass">
                           {guest.answer === "Yes" ? (
