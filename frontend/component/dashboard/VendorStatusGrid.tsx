@@ -30,7 +30,11 @@ export default function VendorStatusGrid({ vendors, variant, onMessage }: Vendor
             <h2>{vendor.name}</h2>
             <span className={`war-room-status ${vendor.statusType}`}>{vendor.status}</span>
             <p className="war-room-vendor-detail">{vendor.detail}</p>
-            <VendorActions variant="war-room" vendorName={vendor.name} onMessage={() => onMessage(vendor.name)} />
+            <VendorActions
+              variant="war-room"
+              vendorName={vendor.name}
+              onMessage={() => onMessage(vendor.name)}
+            />
           </article>
         ))}
       </section>
@@ -49,7 +53,11 @@ export default function VendorStatusGrid({ vendors, variant, onMessage }: Vendor
           <b>{vendor.status}</b>
           <p className="completion-vendor-detail">{vendor.detail}</p>
           <p className="completion-vendor-stage">{getArrivalStage(vendor.statusType)}</p>
-          <VendorActions variant="completion" vendorName={vendor.name} onMessage={() => onMessage(vendor.name)} />
+          <VendorActions
+            variant="completion"
+            vendorName={vendor.name}
+            onMessage={() => onMessage(vendor.name)}
+          />
         </article>
       ))}
     </section>
