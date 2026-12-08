@@ -17,6 +17,7 @@ interface Dispute {
   evidence: { title: string; subtitle: string; preview: string }[];
   status: 'Open' | 'Decided';
   decision?: string;
+  decisionReason?: string;
 }
 
 const initialDisputes: Dispute[] = [
@@ -73,7 +74,10 @@ export default function DisputesPage() {
   const selectTab = (tab: 'Open' | 'Decided') => {
     setActiveTab(tab);
     const first = disputes.find((dispute) => dispute.status === tab);
-    if (first) setSelectedId(first.id);
+    if (first) {
+      setSelectedId(first.id);
+      setRefundAmount(String(Math.round(first.disputedAmount * percentage / 100)));
+    }
   };
   const changePercentage = (value: number) => {
     setPercentage(value);
@@ -81,8 +85,22 @@ export default function DisputesPage() {
   };
   const sendDecision = () => {
     if (!selected) return;
+    const amount = Number(refundAmount);
+    if (!Number.isFinite(amount) || amount < 0 || amount > selected.disputedAmount) {
+      setFeedback(`Refund amount must be between LKR 0 and ${money(selected.disputedAmount)}.`);
+      return;
+    }
+    if (!reason.trim()) {
+      setFeedback('Enter a decision reason before sending.');
+      return;
+    }
     setDisputes((current) => current.map((dispute) => dispute.id === selected.id
-      ? { ...dispute, status: 'Decided', decision: `${percentage}% refund · ${money(Number(refundAmount) || 0)}` }
+      ? {
+          ...dispute,
+          status: 'Decided',
+          decision: `${percentage}% refund · ${money(amount)}`,
+          decisionReason: reason.trim(),
+        }
       : dispute));
     setFeedback('Decision sent to both parties.');
     selectTab('Decided');
@@ -96,7 +114,7 @@ export default function DisputesPage() {
       </div>
       <section className="grid items-start gap-3 lg:grid-cols-[minmax(270px,0.8fr)_minmax(0,1.4fr)]">
         <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
-          {currentRows.map((dispute) => <button key={dispute.id} type="button" onClick={() => setSelectedId(dispute.id)} className={`w-full px-4 py-3 text-left ${selected?.id === dispute.id ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}`}><span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-800">{dispute.event}</span><span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{activeTab}</span></span><span className="mt-1 block text-xs text-slate-500">Client vs {dispute.vendor} · opened 2 days ago</span></button>)}
+          {currentRows.map((dispute) => <button key={dispute.id} type="button" onClick={() => { setSelectedId(dispute.id); setRefundAmount(String(Math.round(dispute.disputedAmount * percentage / 100))); }} className={`w-full px-4 py-3 text-left ${selected?.id === dispute.id ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}`}><span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-800">{dispute.event}</span><span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{activeTab}</span></span><span className="mt-1 block text-xs text-slate-500">Client vs {dispute.vendor} · opened 2 days ago</span></button>)}
           {!currentRows.length && <p className="p-5 text-sm text-slate-500">No disputes in this view.</p>}
         </div>
         {selected && <article className="rounded-lg border border-slate-200 bg-white p-4">
@@ -111,7 +129,7 @@ export default function DisputesPage() {
             </div>
             <label className="mt-3 block text-xs font-semibold text-slate-700">Reason (sent to both parties)<textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} className="mt-1 block w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-xs font-normal" /></label>
             <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={sendDecision} className="rounded-md bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46]">Send decision</button><button type="button" onClick={() => setAskOpen(true)} className="rounded-md border border-emerald-300 px-4 py-2 text-xs font-semibold text-[#047857] hover:bg-emerald-50">Ask for more evidence</button></div>
-          </> : <p className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-[#065F46]">Decision: {selected.decision}</p>}
+          </> : <div className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-[#065F46]"><p>Decision: {selected.decision}</p>{selected.decisionReason && <p className="mt-1">Reason: {selected.decisionReason}</p>}</div>}
         </article>}
       </section>
 
