@@ -26,8 +26,16 @@ import {
   Menu,
   X,
   ArrowDownToLine,
+  type LucideIcon,
 } from 'lucide-react';
 import { EventHubLogoIcon } from '../icons/LocationIcons';
+
+interface SidebarNavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  onClick?: () => void;
+}
 
 interface SidebarProps {
   onOpenGeofenceModal?: () => void;
@@ -60,7 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'Wickrama birthday',
   ];
 
-  const navItems = [
+  const navItems: SidebarNavItem[] = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Analytics', href: '/analytics', icon: BarChart3 },
     { label: 'Vendors', href: '/vendors', icon: Store },

@@ -43,6 +43,7 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
         {safePackages.map((pkg, index) => {
           const isPrimary = index === 0;
           const isApproved = pkg.status === 'approved';
+          const isDeclined = pkg.status === 'changes_requested';
 
           return (
             <div
@@ -59,6 +60,11 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
                       <CheckCircle2 size={11} /> Approved
                     </span>
                   )}
+                  {isDeclined && (
+                    <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
+                      Declined
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
                   {pkg.dateStr}
@@ -66,17 +72,17 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
               </div>
 
               <div>
-                {isApproved ? (
+                {isApproved || isDeclined ? (
                   <span className="text-xs font-medium text-slate-400 px-4 py-2 block text-center">
-                    Completed
+                    {isApproved ? 'Completed' : 'Closed'}
                   </span>
                 ) : (
                   <Link
                     href={`/packages?review=${encodeURIComponent(pkg.id)}`}
                     className={`inline-block text-center w-full sm:w-auto px-5 py-2 rounded text-xs font-medium transition-all ${
                       isPrimary
-                        ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs'
-                        : 'border border-gray-300 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 bg-white'
+                        ? 'bg-emerald-800 text-white hover:bg-emerald-900 shadow-2xs'
+                        : 'border border-emerald-200 text-emerald-800 hover:border-emerald-700 hover:text-emerald-900 bg-white'
                     }`}
                   >
                     Review
