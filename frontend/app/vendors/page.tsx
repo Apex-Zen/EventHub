@@ -18,6 +18,7 @@ interface Vendor {
   submitted: string;
   status: VendorStatus;
   moreDocumentsRequested?: boolean;
+  rejectionReason?: string;
 }
 
 const vendors: Vendor[] = [
@@ -43,8 +44,7 @@ export default function VendorsPage() {
   const queue = vendorList.filter((vendor) => vendor.status === activeTab);
   const selected = queue.find((vendor) => vendor.id === selectedId) ?? queue[0];
 
-  const tabCount = (status: VendorStatus) =>
-    status === 'waiting' ? 3 : status === 'approved' ? 48 : 12;
+  const tabCount = (status: VendorStatus) => vendorList.filter((vendor) => vendor.status === status).length;
   const selectTab = (status: VendorStatus) => {
     setActiveTab(status);
     const first = vendorList.find((vendor) => vendor.status === status);
@@ -102,6 +102,11 @@ export default function VendorsPage() {
                   </span>
                 )}
               </div>
+              {selected.status === 'rejected' && selected.rejectionReason && (
+                <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  Rejected: {selected.rejectionReason}
+                </p>
+              )}
               <button type="button" className="text-xs font-medium text-emerald-700">View public profile</button>
             </div>
 
@@ -294,7 +299,23 @@ export default function VendorsPage() {
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setRejectOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button>
-              <button type="button" onClick={() => setRejectOpen(false)} className="rounded-md bg-emerald-800 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-900">Reject</button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!selected) return;
+                  setVendorList((current) => current.map((vendor) =>
+                    vendor.id === selected.id
+                      ? { ...vendor, status: 'rejected', rejectionReason: `${reason}: ${details.trim()}` }
+                      : vendor
+                  ));
+                  setActiveTab('rejected');
+                  setSelectedId(selected.id);
+                  setRejectOpen(false);
+                }}
+                className="rounded-md bg-emerald-800 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
+              >
+                Reject
+              </button>
             </div>
           </section>
         </div>
