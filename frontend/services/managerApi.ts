@@ -20,7 +20,23 @@ export interface PackageItem {
   amountLkr: number;
   stageNote: string;
   status: 'pending' | 'approved' | 'changes_requested';
+  statusNote?: string;
   vendorDetails?: { name: string; service: string; amountLkr: number }[];
+}
+
+export type NotificationCategory = 'Approvals' | 'Event day' | 'Money';
+export type NotificationAction = 'Review' | 'Open' | 'Release' | 'Check' | 'View';
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  detail: string;
+  time: string;
+  category: NotificationCategory;
+  action?: NotificationAction;
+  targetPath?: string;
+  badge?: 'Overdue';
+  isRead: boolean;
 }
 
 export interface TodayEventItem {
@@ -206,6 +222,15 @@ export const INITIAL_PACKAGES: PackageItem[] = [
       { name: 'Studio One Films', service: 'Cinematography', amountLkr: 100000 },
     ],
   },
+];
+
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  { id: 'package', title: 'New package to approve', detail: 'Perera–Silva wedding · stage 1 · LKR 122,400', time: '12 min ago', category: 'Approvals', action: 'Review', targetPath: '/packages?review=pkg-01', isRead: false },
+  { id: 'incident', title: 'High incident raised by Dilini R.', detail: 'Petal & Frame Decor is 2.5 h late', time: '24 min ago', category: 'Event day', action: 'Open', targetPath: '/incidents?incident=inc-01', isRead: false },
+  { id: 'completed', title: 'Event marked completed', detail: 'Wickrama birthday · stage 3 ready', time: '1 h ago', category: 'Money', action: 'Release', targetPath: '/finance', isRead: false },
+  { id: 'documents', title: 'Vendor documents submitted', detail: 'Ceylon Spice Caterers', time: '2 h ago', category: 'Approvals', action: 'Check', targetPath: '/vendors', isRead: true },
+  { id: 'dispute', title: 'Dispute overdue', detail: 'Fonseka anniversary · opened 2 days ago', time: 'Yesterday', category: 'Money', badge: 'Overdue', action: 'View', targetPath: '/disputes', isRead: true },
+  { id: 'payout', title: 'Payout failed', detail: 'SoundWave LK · bank rejected the transfer', time: 'Yesterday', category: 'Money', action: 'View', targetPath: '/finance', isRead: false },
 ];
 
 export const INITIAL_TODAY_EVENTS: TodayEventItem[] = [
@@ -510,6 +535,18 @@ function isAlertItem(value: unknown): value is AlertItem {
   );
 }
 
+function isNotificationItem(value: unknown): value is NotificationItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.detail === 'string' &&
+    typeof value.time === 'string' &&
+    (value.category === 'Approvals' || value.category === 'Event day' || value.category === 'Money') &&
+    typeof value.isRead === 'boolean'
+  );
+}
+
 /**
  * Main Service API for Event Manager Dashboard
  */
@@ -546,19 +583,65 @@ export const managerApi = {
     return getStoredArray('packages', INITIAL_PACKAGES, isPackageItem);
   },
 
-  approvePackage(pkgId: string): PackageItem[] {
-    const pkgs = this.getPackageQueue();
-    const updated = pkgs.map((p) =>
-      p.id === pkgId ? { ...p, status: 'approved' as const } : p
+  setPackageStatus(
+    pkgId: string,
+    status: PackageItem['status'],
+    statusNote?: string
+  ): PackageItem[] {
+    const packages = this.getPackageQueue();
+    const target = packages.find((pkg) => pkg.id === pkgId);
+    if (!target || target.status === status) return packages;
+
+    const updated = packages.map((pkg) =>
+      pkg.id === pkgId
+        ? { ...pkg, status, statusNote: status === 'changes_requested' ? statusNote : undefined }
+        : pkg
     );
     setStorage('packages', updated);
 
-    // Decrement pending packages count
-    const kpis = this.getKpiMetrics();
-    if (kpis.packagesToApprove.count > 0) {
-      kpis.packagesToApprove.count -= 1;
+    const pendingDelta = Number(status === 'pending') - Number(target.status === 'pending');
+    if (pendingDelta !== 0) {
+      const kpis = this.getKpiMetrics();
+      kpis.packagesToApprove.count = Math.max(0, kpis.packagesToApprove.count + pendingDelta);
       setStorage('kpis', kpis);
     }
+    return updated;
+  },
+
+  approvePackage(pkgId: string): PackageItem[] {
+    return this.setPackageStatus(pkgId, 'approved');
+  },
+
+  declinePackage(pkgId: string, reason: string): PackageItem[] {
+    return this.setPackageStatus(pkgId, 'changes_requested', reason);
+  },
+
+  removePackage(pkgId: string): PackageItem[] {
+    const packages = this.getPackageQueue();
+    const target = packages.find((pkg) => pkg.id === pkgId);
+    if (!target) return packages;
+    const updated = packages.filter((pkg) => pkg.id !== pkgId);
+    setStorage('packages', updated);
+    if (target.status === 'pending') {
+      const kpis = this.getKpiMetrics();
+      kpis.packagesToApprove.count = Math.max(0, kpis.packagesToApprove.count - 1);
+      setStorage('kpis', kpis);
+    }
+    return updated;
+  },
+
+  getNotifications(): NotificationItem[] {
+    return getStoredArray('notifications', INITIAL_NOTIFICATIONS, isNotificationItem);
+  },
+
+  saveNotifications(notifications: NotificationItem[]): void {
+    setStorage('notifications', notifications);
+  },
+
+  addNotification(notification: NotificationItem): NotificationItem[] {
+    const notifications = this.getNotifications();
+    const updated = [notification, ...notifications.filter((item) => item.id !== notification.id)];
+    this.saveNotifications(updated);
     return updated;
   },
 
