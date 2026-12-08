@@ -18,6 +18,18 @@ import {
 import { Sidebar } from '../../components/navigation/sidebar';
 
 const CHECK_IN_CODE = '390 412';
+const eventNames: Record<string, string> = {
+  'perera-silva': 'Perera–Silva wedding',
+  'galle-jazz': 'Galle Fort Jazz Night',
+  fonseka: 'Fonseka anniversary',
+  jayasuriya: 'Jayasuriya homecoming',
+  wickrama: 'Wickrama birthday',
+};
+const incidentNames: Record<string, string> = {
+  'inc-01': 'Petal & Frame Decor is 2.5 h late',
+  'inc-02': 'Generator noise near the stage',
+  'inc-03': 'Gate 2 QR scanner network drop',
+};
 
 const vendors = [
   {
@@ -89,6 +101,8 @@ export default function WarRoomPage() {
   const [chatDraft, setChatDraft] = useState('');
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
   const [toast, setToast] = useState<Toast | null>(null);
+  const [selectedIncident, setSelectedIncident] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState('perera-silva');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -105,6 +119,19 @@ export default function WarRoomPage() {
     },
     []
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const incidentId = params.get('incidentId') || params.get('incident') || '';
+    const eventId = params.get('eventId') || params.get('event') || '';
+    if (incidentId in incidentNames) setSelectedIncident(incidentId);
+    if (eventId in eventNames) {
+      setSelectedEvent(eventId);
+    } else {
+      const eventMatch = Object.entries(eventNames).find(([, name]) => name === eventId);
+      if (eventMatch) setSelectedEvent(eventMatch[0]);
+    }
+  }, []);
 
   useEffect(() => {
     if (!activeVendor) return;
@@ -208,7 +235,7 @@ export default function WarRoomPage() {
                 </span>
               </div>
               <p className="mt-1 text-sm text-slate-500">
-                Sat 12 Dec 2026 · Waters Edge, Battaramulla · Guests from 6.30 pm
+                {eventNames[selectedEvent]} · Sat 12 Dec 2026 · Waters Edge, Battaramulla · Guests from 6.30 pm
               </p>
             </div>
 
@@ -232,6 +259,13 @@ export default function WarRoomPage() {
               </button>
             </div>
           </header>
+
+          {selectedIncident && (
+            <section aria-label="Selected incident" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3">
+              <p className="text-xs font-semibold text-rose-800">Incident focus · {selectedIncident}</p>
+              <p className="mt-1 text-sm text-rose-900">{incidentNames[selectedIncident]}</p>
+            </section>
+          )}
 
           <section aria-label="Vendor check-in summary" className="grid gap-4 md:grid-cols-3">
             {[
