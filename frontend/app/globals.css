@@ -106,7 +106,7 @@ button {
   display: block;
   margin-bottom: 5px;
   color: #7d8aa0;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: 1px;
 }
@@ -118,12 +118,15 @@ button {
   font-size: 13px;
 }
 
-.event-select-row button {
+.event-select-control {
+  position: relative;
   width: 200px;
+}
+
+.event-select-control select {
+  width: 100%;
   height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  appearance: none;
   padding: 0 12px 0 18px;
   border: 1px solid #dfe5e8;
   border-radius: 7px;
@@ -131,9 +134,20 @@ button {
   color: var(--color-ink);
   box-shadow: 0 2px 5px rgb(20 50 50 / 2%);
   font-size: 13px;
+  text-align: center;
+  cursor: pointer;
 }
 
-.event-select-row svg {
+.event-select-control select:focus-visible {
+  outline: 2px solid rgb(38 102 101 / 30%);
+  outline-offset: 2px;
+}
+
+.event-select-control svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  pointer-events: none;
   width: 15px;
   height: 15px;
   fill: none;
@@ -225,7 +239,7 @@ button {
 .dashboard-profile span {
   margin-top: 3px;
   color: #8a94a5;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .dashboard-profile button {
@@ -1203,12 +1217,6 @@ button {
   font-size: 12.5px;
 }
 
-.war-room-status-notice {
-  margin: 10px 0 -7px;
-  color: var(--color-primary);
-  font-size: 11.5px;
-}
-
 .war-room-vendor-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1283,18 +1291,31 @@ button {
   white-space: nowrap;
 }
 
-.war-room-vendor-actions {
+.vendor-actions.war-room {
   display: flex;
   gap: 11px;
   margin-top: 9px;
 }
 
-.war-room-vendor-actions button {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.vendor-actions.war-room button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  background: #fff;
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.vendor-actions.war-room button:last-child {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.vendor-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .war-room-activity-card {
@@ -1394,8 +1415,29 @@ button {
   text-align: left;
 }
 
+.chat-conversation-group-title {
+  margin: 0;
+  padding: 17px 18px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.chat-conversation-group-title.event {
+  color: #266665;
+}
+
+.chat-conversation-group-title.vendors {
+  color: #9a5c2e;
+}
+
+.chat-conversation-group-title:not(:first-child) {
+  border-top: 1px solid #edf1f1;
+}
+
 .chat-conversation.active {
   border-left: 3px solid var(--color-primary);
+  background: #f7faf9;
 }
 
 .chat-conversation strong {
@@ -1427,6 +1469,12 @@ button {
   color: var(--color-ink);
   font-family: var(--font-heading);
   font-size: 23px;
+}
+
+.chat-vendor-subtitle {
+  margin: -5px 0 12px;
+  color: #8794a7;
+  font-size: 11px;
 }
 
 .chat-channel-tabs {
@@ -1650,23 +1698,67 @@ button {
   gap: 14px;
 }
 
-.incident-attachment {
-  min-height: 76px;
-  position: relative;
+.incident-media-section {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--color-primary-tint);
-  color: #26354d;
-  cursor: pointer;
-  text-align: center;
+  gap: 11px;
 }
 
-.incident-attachment input {
+.incident-media-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.incident-media-heading h3 {
+  margin: 0;
+  color: #26354d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.incident-media-heading p {
+  margin: 4px 0 0;
+  color: #8794a7;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.incident-media-heading > span {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: #f2f5f4;
+  color: #7d8b89;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.incident-media-picker {
+  min-height: 78px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 15px;
+  border: 1px dashed #9abbb5;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #f3f9f7, #fbfdfc);
+  color: #26354d;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.incident-media-picker:hover,
+.incident-media-picker:focus-within {
+  border-color: var(--color-primary);
+  background: #eff7f5;
+  box-shadow: 0 0 0 3px rgb(38 102 101 / 8%);
+}
+
+.incident-media-picker input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1675,19 +1767,47 @@ button {
   cursor: pointer;
 }
 
-.incident-attachment strong {
-  max-width: 90%;
+.incident-media-plus {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d5e7e2;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-primary);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+  box-shadow: 0 3px 9px rgb(38 102 101 / 9%);
+}
+
+.incident-media-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.incident-media-copy strong {
   overflow: hidden;
+  color: #26354d;
   font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.incident-attachment span {
+.incident-media-copy small {
   color: #8794a7;
   font-size: 10.5px;
-  font-weight: 400;
+}
+
+.incident-media-picker.has-file {
+  border-style: solid;
+  border-color: #b6d5ca;
+  background: #f1f8f4;
 }
 
 .incident-submit-button {
@@ -1738,6 +1858,13 @@ button {
 .incident-list-item span {
   color: #8794a7;
   font-size: 10.5px;
+}
+
+.incident-attachment-link {
+  color: var(--color-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .incident-list-status {
@@ -1964,13 +2091,13 @@ button {
   line-height: 1.45;
 }
 
-.completion-vendor-actions {
+.vendor-actions.completion {
   display: flex;
   gap: 12px;
   margin-top: 12px;
 }
 
-.completion-vendor-actions button {
+.vendor-actions.completion button {
   min-width: 58px;
   height: 33px;
   border: 1px solid var(--color-primary);
@@ -2422,6 +2549,45 @@ button {
   line-height: 1.45;
 }
 
+.profile-toast {
+  width: fit-content;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid #d8e7e4;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-primary);
+  box-shadow: 0 8px 24px rgb(26 55 52 / 12%);
+  font-size: 11px;
+  font-weight: 600;
+  animation: profile-toast-in 180ms ease-out;
+}
+
+.profile-toast span {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  font-size: 11px;
+}
+
+@keyframes profile-toast-in {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .profile-side-column {
   display: flex;
   flex-direction: column;
@@ -2684,21 +2850,46 @@ button {
   margin: 0 0 14px;
 }
 
-.invitation-channel-pills span {
-  height: 22px;
+.invitation-channel-pills button {
+  height: 27px;
   display: inline-flex;
   align-items: center;
-  padding: 0 11px;
-  border-radius: 12px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 14px;
   background: #f0f3f6;
   color: #657185;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.invitation-channel-pills span:first-child {
+.invitation-channel-pills button.is-active:first-child {
+  border-color: #b7dfc7;
   background: #e4f5ed;
-  color: var(--color-success);
+  color: #328451;
+}
+
+.invitation-channel-pills button.is-active:last-child {
+  border-color: #c4d9ec;
+  background: #e5eef8;
+  color: #52779f;
+}
+
+.invitation-channel-pills button:not(.is-active):first-child:hover {
+  background: #d3efdf;
+  color: #21834a;
+}
+
+.invitation-channel-pills button:not(.is-active):last-child:hover {
+  background: #e2e8ef;
+  color: #42516a;
+}
+
+.invitation-channel-pills button:focus-visible {
+  outline: 2px solid rgb(38 102 101 / 35%);
+  outline-offset: 2px;
 }
 
 .invitation-actions {
@@ -2756,6 +2947,10 @@ button {
 
 .invitation-preview-message p {
   margin: 0 0 7px;
+}
+
+.invitation-preview-message p.test-invitation-preview-copy {
+  white-space: pre-wrap;
 }
 
 .invitation-preview-message span {
