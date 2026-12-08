@@ -10,6 +10,7 @@ interface PackageDetailPanelProps {
   onApprove: (pkgId: string) => void;
   onOpenRejectModal: () => void;
   onReopen: (pkgId: string, pkgName: string) => void;
+  onRemove: (pkgId: string, pkgName: string) => void;
 }
 
 export function PackageDetailPanel({
@@ -17,6 +18,7 @@ export function PackageDetailPanel({
   onApprove,
   onOpenRejectModal,
   onReopen,
+  onRemove,
 }: PackageDetailPanelProps) {
   return (
     <div className="lg:col-span-5 bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
@@ -108,15 +110,29 @@ export function PackageDetailPanel({
               >
                 Reject
               </button>
+              <button
+                type="button"
+                onClick={() => onRemove(selectedPackage.id, selectedPackage.name)}
+                className="px-3 py-2.5 rounded text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+              >
+                Remove
+              </button>
             </div>
           ) : (
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onReopen(selectedPackage.id, selectedPackage.name)}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded font-medium transition-colors cursor-pointer"
               >
                 Re-open into Waiting Queue
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemove(selectedPackage.id, selectedPackage.name)}
+                className="px-4 py-2 rounded text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+              >
+                Remove package
               </button>
             </div>
           )}
