@@ -25,6 +25,21 @@ export default function UsersPage() {
     (status === 'All' || user.status === status) &&
     `${user.name} ${user.email}`.toLowerCase().includes(search.toLowerCase())
   );
+  const exportUsers = () => {
+    const columns = ['Name', 'Email', 'Provider', 'Joined', 'Bookings', 'Status'];
+    const rows = visibleUsers.map((user) => [
+      user.name, user.email, user.provider, user.joined, String(user.bookings), user.status,
+    ]);
+    const csv = [columns, ...rows]
+      .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'eventhub-users.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <WorkspacePageLayout title="Users" description="Every account on EventHub.">
@@ -36,7 +51,7 @@ export default function UsersPage() {
             </button>
           ))}
         </div>
-        <button type="button" className="rounded-md border border-[#047857] px-3 py-2 text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5]">Export CSV</button>
+        <button type="button" onClick={exportUsers} className="rounded-md border border-[#047857] px-3 py-2 text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5]">Export CSV</button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_180px_auto]">
