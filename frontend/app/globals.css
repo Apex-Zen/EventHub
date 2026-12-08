@@ -2328,7 +2328,8 @@ body {
 .landing-nav a:focus-visible,
 .landing-nav a:active {
   background: transparent;
-  color: var(--color-primary);
+  color: #123b3a;
+  font-weight: 700;
   text-decoration: none;
 }
 
