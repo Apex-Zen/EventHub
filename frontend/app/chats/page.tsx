@@ -92,16 +92,19 @@ export default function ChatsPage() {
   const [channel, setChannel] = useState<Channel>('Vendor channel');
   const [draft, setDraft] = useState('');
   useEffect(() => {
-    const vendor = new URLSearchParams(window.location.search).get('vendor')?.trim().toLowerCase();
-    if (!vendor) return;
-    const match = initialEvents.find((event) =>
-      event.vendorNames.some((name) => name.toLowerCase() === vendor) ||
-      event.messages['Vendor channel'].some((message) => message.sender.toLowerCase().includes(vendor))
-    );
-    if (match) {
-      setActiveEventId(match.id);
-      setChannel('Vendor channel');
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const vendor = new URLSearchParams(window.location.search).get('vendor')?.trim().toLowerCase();
+      if (!vendor) return;
+      const match = initialEvents.find((event) =>
+        event.vendorNames.some((name) => name.toLowerCase() === vendor) ||
+        event.messages['Vendor channel'].some((message) => message.sender.toLowerCase().includes(vendor))
+      );
+      if (match) {
+        setActiveEventId(match.id);
+        setChannel('Vendor channel');
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
   const activeEvent = events.find((event) => event.id === activeEventId);
   const messages = activeEvent?.messages[channel] ?? [];
