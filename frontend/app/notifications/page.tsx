@@ -13,7 +13,10 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<NotificationFilter>('All');
   const [message, setMessage] = useState('');
-  useEffect(() => setNotifications(managerApi.getNotifications()), []);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setNotifications(managerApi.getNotifications()));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   const visibleNotifications = notifications.filter(
     (notification) => filter === 'All' || notification.category === filter
   );

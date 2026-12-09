@@ -121,16 +121,19 @@ export default function WarRoomPage() {
   );
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const incidentId = params.get('incidentId') || params.get('incident') || '';
-    const eventId = params.get('eventId') || params.get('event') || '';
-    if (incidentId in incidentNames) setSelectedIncident(incidentId);
-    if (eventId in eventNames) {
-      setSelectedEvent(eventId);
-    } else {
-      const eventMatch = Object.entries(eventNames).find(([, name]) => name === eventId);
-      if (eventMatch) setSelectedEvent(eventMatch[0]);
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      const incidentId = params.get('incidentId') || params.get('incident') || '';
+      const eventId = params.get('eventId') || params.get('event') || '';
+      if (incidentId in incidentNames) setSelectedIncident(incidentId);
+      if (eventId in eventNames) {
+        setSelectedEvent(eventId);
+      } else {
+        const eventMatch = Object.entries(eventNames).find(([, name]) => name === eventId);
+        if (eventMatch) setSelectedEvent(eventMatch[0]);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {

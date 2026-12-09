@@ -38,24 +38,27 @@ export default function PackageApprovalsPage() {
   );
 
   useEffect(() => {
-    const storedPackages = managerApi.getPackageQueue();
-    setPackages((current) =>
-      current.filter((pkg) => storedPackages.some((stored) => stored.id === pkg.id))
-        .map((pkg) => {
-          const stored = storedPackages.find((item) => item.id === pkg.id);
-          if (!stored) return pkg;
-          const status = stored.status === 'pending'
-            ? 'waiting'
-            : stored.status === 'approved'
-              ? 'approved'
-              : 'rejected';
-          return {
-            ...pkg,
-            status,
-            rejectionReason: status === 'rejected' ? stored.statusNote || 'Declined' : undefined,
-          };
-        })
-    );
+    const frame = window.requestAnimationFrame(() => {
+      const storedPackages = managerApi.getPackageQueue();
+      setPackages((current) =>
+        current.filter((pkg) => storedPackages.some((stored) => stored.id === pkg.id))
+          .map((pkg) => {
+            const stored = storedPackages.find((item) => item.id === pkg.id);
+            if (!stored) return pkg;
+            const status = stored.status === 'pending'
+              ? 'waiting'
+              : stored.status === 'approved'
+                ? 'approved'
+                : 'rejected';
+            return {
+              ...pkg,
+              status,
+              rejectionReason: status === 'rejected' ? stored.statusNote || 'Declined' : undefined,
+            };
+          })
+      );
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
