@@ -15,7 +15,10 @@ export default function CheckInPage() {
   const [isCodeOpen, setIsCodeOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
-  useEffect(() => setVendors(getCheckInVendors()), []);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setVendors(getCheckInVendors()));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   const arrived = vendors.filter((vendor) => vendor.status === 'Arrived').length;
   const late = vendors.filter((vendor) => vendor.status === 'Late').length;
 

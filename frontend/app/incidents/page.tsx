@@ -70,11 +70,14 @@ export default function IncidentsPage() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const incidentId = new URLSearchParams(window.location.search).get('incident');
-    const target = incidents.find((incident) => incident.id === incidentId);
-    if (!target) return;
-    setActiveTab(target.status);
-    setSelectedId(target.id);
+    const frame = window.requestAnimationFrame(() => {
+      const incidentId = new URLSearchParams(window.location.search).get('incident');
+      const target = initialIncidents.find((incident) => incident.id === incidentId);
+      if (!target) return;
+      setActiveTab(target.status);
+      setSelectedId(target.id);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const rows = incidents.filter((incident) => incident.status === activeTab);

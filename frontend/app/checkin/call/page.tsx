@@ -17,9 +17,12 @@ export default function VendorCallPage() {
   const [vendorId, setVendorId] = useState('');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setVendorId(params.get('vendor') ?? '');
-    setVendors(getCheckInVendors());
+    const frame = window.requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      setVendorId(params.get('vendor') ?? '');
+      setVendors(getCheckInVendors());
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const vendor = vendors.find((item) => item.id === vendorId);
