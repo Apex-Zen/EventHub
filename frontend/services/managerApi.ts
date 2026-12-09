@@ -52,6 +52,13 @@ export interface TodayEventItem {
   totalCapacity?: number;
 }
 
+export interface EventPayoutRelease {
+  eventId: string;
+  eventName: string;
+  status: 'released';
+  releasedAt: string;
+}
+
 export interface AlertItem {
   id: string;
   title: string;
@@ -547,6 +554,16 @@ function isNotificationItem(value: unknown): value is NotificationItem {
   );
 }
 
+function isEventPayoutRelease(value: unknown): value is EventPayoutRelease {
+  return (
+    isRecord(value) &&
+    typeof value.eventId === 'string' &&
+    typeof value.eventName === 'string' &&
+    value.status === 'released' &&
+    typeof value.releasedAt === 'string'
+  );
+}
+
 /**
  * Main Service API for Event Manager Dashboard
  */
@@ -647,6 +664,41 @@ export const managerApi = {
 
   getTodayEvents(): TodayEventItem[] {
     return getStoredArray('today_events', INITIAL_TODAY_EVENTS, isTodayEventItem);
+  },
+
+  getEventPayoutReleases(): EventPayoutRelease[] {
+    return getStoredArray('event_payout_releases', [], isEventPayoutRelease);
+  },
+
+  completeEventAndReleasePayout(eventId: string, eventName: string): TodayEventItem[] {
+    const events = this.getTodayEvents();
+    const found = events.some((event) => event.id === eventId || event.name === eventName);
+    const updated = found
+      ? events.map((event) => event.id === eventId || event.name === eventName
+        ? { ...event, badge: 'Completed' as const, statusNote: 'Completed · Stage 3 released' }
+        : event)
+      : [{
+          id: eventId,
+          name: eventName,
+          location: '',
+          statusNote: 'Completed · Stage 3 released',
+          badge: 'Completed' as const,
+          category: 'private' as const,
+        }, ...events];
+    setStorage('today_events', updated);
+
+    const releases = this.getEventPayoutReleases();
+    const release: EventPayoutRelease = {
+      eventId,
+      eventName,
+      status: 'released',
+      releasedAt: new Date().toISOString(),
+    };
+    setStorage('event_payout_releases', [
+      release,
+      ...releases.filter((item) => item.eventId !== eventId),
+    ]);
+    return updated;
   },
 
   getAlerts(): AlertItem[] {

@@ -19,6 +19,7 @@ import {
   FinancePayoutStatus,
   formatLkr,
 } from '../../services/financeApi';
+import { managerApi } from '../../services/managerApi';
 
 type Period = 'This month' | 'Quarter' | 'Year' | 'Custom';
 type ExportFormat = 'csv' | 'pdf';
@@ -260,6 +261,7 @@ export default function FinancePage() {
   const [includeFailedPayouts, setIncludeFailedPayouts] = useState(true);
   const [exportRange, setExportRange] = useState<DateRange>({ from: '', to: '' });
   const [page, setPage] = useState(0);
+  const [releasedEvents, setReleasedEvents] = useState<string[]>([]);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -517,6 +519,7 @@ export default function FinancePage() {
       setPayouts(createFinancePayouts(now));
       setCustomRange(initialRange);
       setExportRange(initialRange);
+      setReleasedEvents(managerApi.getEventPayoutReleases().map((release) => release.eventName));
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -545,6 +548,12 @@ export default function FinancePage() {
               {toast.error ? <X size={16} /> : <Check size={16} />}
               <span className="font-medium">{toast.message}</span>
             </div>
+          )}
+
+          {releasedEvents.length > 0 && (
+            <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              Stage 3 released for {releasedEvents.join(', ')}.
+            </p>
           )}
 
           <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
