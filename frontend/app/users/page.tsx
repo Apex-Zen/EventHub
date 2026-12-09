@@ -14,14 +14,16 @@ const users = [
 ];
 
 export default function UsersPage() {
+  const [userList, setUserList] = useState(users);
   const [tab, setTab] = useState<'Clients' | 'Vendors' | 'Staff'>('Clients');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'All' | UserStatus>('All');
   const [joined, setJoined] = useState('Any time');
   const [selected, setSelected] = useState<(typeof users)[number] | null>(null);
+  const [feedback, setFeedback] = useState('');
   const filtersApplied = search !== '' || status !== 'All' || joined !== 'Any time';
 
-  const visibleUsers = users.filter((user) =>
+  const visibleUsers = userList.filter((user) =>
     (status === 'All' || user.status === status) &&
     `${user.name} ${user.email}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -40,6 +42,14 @@ export default function UsersPage() {
     link.click();
     URL.revokeObjectURL(url);
   };
+  const updateSelectedUserStatus = () => {
+    if (!selected) return;
+    const status: UserStatus = selected.status === 'Suspended' ? 'Active' : 'Suspended';
+    const updatedUser = { ...selected, status };
+    setUserList((current) => current.map((user) => user.email === selected.email ? updatedUser : user));
+    setSelected(updatedUser);
+    setFeedback(`${selected.name} is now ${status.toLowerCase()}.`);
+  };
 
   return (
     <WorkspacePageLayout title="Users" description="Every account on EventHub.">
@@ -51,6 +61,7 @@ export default function UsersPage() {
             </button>
           ))}
         </div>
+        {feedback && <p role="status" aria-live="polite" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{feedback}</p>}
         <button type="button" onClick={exportUsers} className="rounded-md border border-[#047857] px-3 py-2 text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5]">Export CSV</button>
       </div>
 
@@ -84,7 +95,7 @@ export default function UsersPage() {
           <aside role="dialog" aria-modal="true" className="absolute right-0 top-0 h-full w-full max-w-sm border-l border-slate-200 bg-white p-5 shadow-xl">
             <div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">User details</p><h2 className="mt-1 font-sans text-xl font-semibold text-[#0F172A]">{selected.name}</h2></div><button type="button" aria-label="Close" onClick={() => setSelected(null)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button></div>
             <dl className="mt-5 divide-y divide-slate-100 text-sm"><div className="flex justify-between py-3"><dt className="text-slate-500">Email</dt><dd className="text-slate-700">{selected.email}</dd></div><div className="flex justify-between py-3"><dt className="text-slate-500">Joined</dt><dd className="text-slate-700 tabular-nums">{selected.joined}</dd></div><div className="flex justify-between py-3"><dt className="text-slate-500">Bookings</dt><dd className="text-slate-700 tabular-nums">{selected.bookings}</dd></div><div className="flex justify-between py-3"><dt className="text-slate-500">Status</dt><dd><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{selected.status}</span></dd></div></dl>
-            <button type="button" onClick={() => setSelected(null)} className={`mt-5 w-full rounded-md px-4 py-2 text-xs font-semibold text-white ${selected.status === 'Suspended' ? 'bg-[#047857] hover:bg-[#065F46]' : 'bg-[#991B1B] hover:bg-[#7F1D1D]'}`}>{selected.status === 'Suspended' ? 'Restore account' : 'Suspend account'}</button>
+            <button type="button" onClick={updateSelectedUserStatus} className={`mt-5 w-full rounded-md px-4 py-2 text-xs font-semibold text-white ${selected.status === 'Suspended' ? 'bg-[#047857] hover:bg-[#065F46]' : 'bg-[#991B1B] hover:bg-[#7F1D1D]'}`}>{selected.status === 'Suspended' ? 'Restore account' : 'Suspend account'}</button>
           </aside>
         </div>
       )}

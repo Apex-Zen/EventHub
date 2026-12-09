@@ -20,6 +20,7 @@ export default function StaffPage() {
   const [statusFilter, setStatusFilter] = useState<'All' | StaffStatus>('All');
   const [addOpen, setAddOpen] = useState(false);
   const [invite, setInvite] = useState({ name: '', email: '', phone: '', event: '' });
+  const [feedback, setFeedback] = useState('');
 
   const visibleStaff = staff.filter((member) =>
     (statusFilter === 'All' || member.status === statusFilter) &&
@@ -51,8 +52,9 @@ export default function StaffPage() {
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'All' | StaffStatus)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#047857]">
           <option>All</option><option>On duty</option><option>Off duty</option><option>Invite sent</option><option>Deactivated</option>
         </select>
-        <button type="button" onClick={() => setAddOpen(true)} className="h-9 rounded-md bg-[#047857] px-4 text-xs font-semibold text-white hover:bg-[#065F46]">+ Add staff</button>
+        <button type="button" onClick={() => { setFeedback(''); setAddOpen(true); }} className="h-9 rounded-md bg-[#047857] px-4 text-xs font-semibold text-white hover:bg-[#065F46]">+ Add staff</button>
       </div>
+      {feedback && !addOpen && <p role="status" aria-live="polite" className={`rounded-md border px-3 py-2 text-xs ${feedback.startsWith('Invite sent') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{feedback}</p>}
 
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-left text-sm tabular-nums">
@@ -81,25 +83,40 @@ export default function StaffPage() {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
+                const name = invite.name.trim();
+                const email = invite.email.trim();
+                const phone = invite.phone.trim();
+                if (!name || !email || phone.replace(/\D/g, '').length < 7) {
+                  setFeedback('Enter a name, valid email, and phone number with at least 7 digits.');
+                  return;
+                }
+                if (staff.some((member) => member.email.toLowerCase() === email.toLowerCase())) {
+                  setFeedback('A staff member with this email already exists.');
+                  return;
+                }
                 setStaff((current) => [...current, {
-                  name: invite.name.trim(),
-                  email: invite.email.trim(),
-                  phone: invite.phone.trim(),
+                  name,
+                  email,
+                  phone,
                   events: invite.event ? [invite.event] : [],
                   active: 'Now',
                   status: 'Invite sent',
                 }]);
-                setInvite({ name: '', email: '', phone: '', event: '' });
-                setAddOpen(false);
+                setFeedback(`Invite sent to ${email}.`);
+                window.setTimeout(() => {
+                  setInvite({ name: '', email: '', phone: '', event: '' });
+                  setAddOpen(false);
+                }, 900);
               }}
             >
+              {feedback && <p role="status" aria-live="polite" className={`mt-4 rounded-md border px-3 py-2 text-xs ${feedback.startsWith('Invite sent') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{feedback}</p>}
               <div className="mt-4 grid gap-3">
-                <label className="text-xs font-semibold text-slate-700">Full name<input required value={invite.name} onChange={(event) => setInvite((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="Nuwan Bandara" /></label>
+                <label className="text-xs font-semibold text-slate-700">Full name<input required minLength={2} value={invite.name} onChange={(event) => setInvite((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="Nuwan Bandara" /></label>
                 <label className="text-xs font-semibold text-slate-700">Email<input required type="email" value={invite.email} onChange={(event) => setInvite((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="nuwan@eventhub.lk" /></label>
-                <label className="text-xs font-semibold text-slate-700">Phone<input required value={invite.phone} onChange={(event) => setInvite((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="070 118 7785" /></label>
+                <label className="text-xs font-semibold text-slate-700">Phone<input required type="tel" value={invite.phone} onChange={(event) => setInvite((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="070 118 7785" /></label>
                 <label className="text-xs font-semibold text-slate-700">First event (optional)<select value={invite.event} onChange={(event) => setInvite((current) => ({ ...current, event: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"><option value="">No event assigned</option><option>Fonseka anniversary</option><option>Perera–Silva wedding</option><option>Galle Fort Jazz Night</option></select></label>
               </div>
-              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setAddOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]">Send invite</button></div>
+              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setAddOpen(false); setFeedback(''); }} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" disabled={feedback.startsWith('Invite sent')} className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50">Send invite</button></div>
             </form>
           </section>
         </div>

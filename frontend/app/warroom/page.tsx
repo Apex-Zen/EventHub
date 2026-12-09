@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { Sidebar } from '../../components/navigation/sidebar';
+import { managerApi } from '../../services/managerApi';
 
 const CHECK_IN_CODE = '390 412';
 const eventNames: Record<string, string> = {
@@ -24,6 +25,13 @@ const eventNames: Record<string, string> = {
   fonseka: 'Fonseka anniversary',
   jayasuriya: 'Jayasuriya homecoming',
   wickrama: 'Wickrama birthday',
+};
+const eventIds: Record<string, string> = {
+  'perera-silva': 'ev-today-01',
+  'galle-jazz': 'ev-today-02',
+  fonseka: 'ev-today-03',
+  jayasuriya: 'ev-today-04',
+  wickrama: 'ev-today-05',
 };
 const incidentNames: Record<string, string> = {
   'inc-01': 'Petal & Frame Decor is 2.5 h late',
@@ -200,8 +208,9 @@ export default function WarRoomPage() {
   };
 
   const handleCompleteEvent = () => {
+    managerApi.completeEventAndReleasePayout(eventIds[selectedEvent], eventNames[selectedEvent]);
     setIsCompletionModalOpen(false);
-    showToast('Event completed — stage 3 released. Opening Finance…', 'success');
+    showToast(`${eventNames[selectedEvent]} completed — stage 3 released. Opening Finance…`, 'success');
     navigationTimer.current = setTimeout(() => router.push('/finance'), 1100);
   };
 
@@ -583,7 +592,7 @@ export default function WarRoomPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="completion-title" className="font-serif text-2xl font-bold text-slate-900">
-                  Release stage 3 for Perera–Silva wedding?
+                  Release stage 3 for {eventNames[selectedEvent]}?
                 </h2>
                 <p className="mt-2 text-sm text-slate-500">
                   Staff marked the event completed. This releases the final 30% to each vendor.
@@ -603,12 +612,14 @@ export default function WarRoomPage() {
               <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
                 Stage 3 (30%) is released to every vendor
               </p>
-              {stageThreePayments.map((payment) => (
-                <div key={payment.vendor} className="flex items-center justify-between gap-4 text-sm">
-                  <span className="text-slate-600">{payment.vendor}</span>
-                  <span className="font-semibold text-slate-800">{payment.amount}</span>
-                </div>
-              ))}
+              {selectedEvent === 'perera-silva'
+                ? stageThreePayments.map((payment) => (
+                    <div key={payment.vendor} className="flex items-center justify-between gap-4 text-sm">
+                      <span className="text-slate-600">{payment.vendor}</span>
+                      <span className="font-semibold text-slate-800">{payment.amount}</span>
+                    </div>
+                  ))
+                : <p className="text-sm text-slate-600">The Stage 3 release for {eventNames[selectedEvent]} will be recorded in Finance.</p>}
             </div>
 
             <p className="mt-4 flex items-center gap-2 text-sm text-slate-600">
