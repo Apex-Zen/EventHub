@@ -43,7 +43,7 @@ function localDateString(date: Date): string {
   ).padStart(2, '0')}`;
 }
 
-function getPeriodRange(period: Period, customRange: DateRange, now = new Date()): DateRange {
+function getPeriodRange(period: Period, customRange: DateRange, now: Date): DateRange {
   if (period === 'Custom') return customRange;
 
   const firstDay =
@@ -243,15 +243,10 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
 }
 
 export default function FinancePage() {
-  const [payouts] = useState<FinancePayout[]>(() => createFinancePayouts());
+  const [payouts, setPayouts] = useState<FinancePayout[]>([]);
+  const [referenceDate, setReferenceDate] = useState<Date | null>(null);
   const [period, setPeriod] = useState<Period>('This month');
-  const [customRange, setCustomRange] = useState<DateRange>(() => {
-    const now = new Date();
-    return {
-      from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
-      to: localDateString(now),
-    };
-  });
+  const [customRange, setCustomRange] = useState<DateRange>({ from: '', to: '' });
   const [eventFilter, setEventFilter] = useState(FINANCE_EVENTS[0]);
   const [customerFilter, setCustomerFilter] = useState('All customers');
   const [vendorFilter, setVendorFilter] = useState('All vendors');
@@ -263,18 +258,14 @@ export default function FinancePage() {
   const [includeCategoryBreakdown, setIncludeCategoryBreakdown] = useState(true);
   const [includeStagePayouts, setIncludeStagePayouts] = useState(false);
   const [includeFailedPayouts, setIncludeFailedPayouts] = useState(true);
-  const [exportRange, setExportRange] = useState<DateRange>(() => {
-    const now = new Date();
-    return {
-      from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
-      to: localDateString(now),
-    };
-  });
+  const [exportRange, setExportRange] = useState<DateRange>({ from: '', to: '' });
   const [page, setPage] = useState(0);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const range = getPeriodRange(period, customRange);
+  const range = referenceDate
+    ? getPeriodRange(period, customRange, referenceDate)
+    : { from: '', to: '' };
   const invalidRange = !range.from || !range.to || range.from > range.to;
   const invalidExportRange =
     !exportRange.from || !exportRange.to || exportRange.from > exportRange.to;
@@ -516,7 +507,23 @@ export default function FinancePage() {
   const periodOptions: Period[] = ['This month', 'Quarter', 'Year', 'Custom'];
 
   useEffect(() => {
-    setPage(0);
+    const frame = window.requestAnimationFrame(() => {
+      const now = new Date();
+      const initialRange = {
+        from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
+        to: localDateString(now),
+      };
+      setReferenceDate(now);
+      setPayouts(createFinancePayouts(now));
+      setCustomRange(initialRange);
+      setExportRange(initialRange);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setPage(0));
+    return () => window.cancelAnimationFrame(frame);
   }, [range.from, range.to, eventFilter, customerFilter, vendorFilter, statusFilter, searchText]);
 
   return (
