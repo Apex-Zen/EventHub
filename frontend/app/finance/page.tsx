@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Sidebar } from '../../components/navigation/sidebar';
 import {
+  applyEventPayoutReleases,
   createFinancePayouts,
   FINANCE_EVENTS,
   FinancePayout,
@@ -511,15 +512,16 @@ export default function FinancePage() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const now = new Date();
+      const releases = managerApi.getEventPayoutReleases();
       const initialRange = {
         from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
         to: localDateString(now),
       };
       setReferenceDate(now);
-      setPayouts(createFinancePayouts(now));
+      setPayouts(applyEventPayoutReleases(createFinancePayouts(now), releases));
       setCustomRange(initialRange);
       setExportRange(initialRange);
-      setReleasedEvents(managerApi.getEventPayoutReleases().map((release) => release.eventName));
+      setReleasedEvents(releases.map((release) => release.eventName));
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);

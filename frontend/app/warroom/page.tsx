@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   CheckCircle2,
-  Copy,
   Info,
   Mail,
   MessageCircle,
@@ -18,7 +17,6 @@ import {
 import { Sidebar } from '../../components/navigation/sidebar';
 import { managerApi } from '../../services/managerApi';
 
-const CHECK_IN_CODE = '390 412';
 const eventNames: Record<string, string> = {
   'perera-silva': 'Perera–Silva wedding',
   'galle-jazz': 'Galle Fort Jazz Night',
@@ -55,7 +53,7 @@ const vendors = [
     category: 'Catering',
     status: 'Arrived',
     callTime: '3.30 pm',
-    detail: 'Checked in 3.18 pm with code 390 412 (location off).',
+    detail: 'Checked in at the gate at 3.18 pm. Stage 2 released.',
     initials: '🍲',
     phone: 'Not provided',
     email: 'Not provided',
@@ -91,7 +89,7 @@ const stageThreePayments = [
 
 type Toast = {
   message: string;
-  type: 'success' | 'info' | 'error';
+  type: 'success' | 'info';
 };
 
 type ChatMessage = {
@@ -102,8 +100,6 @@ type ChatMessage = {
 
 export default function WarRoomPage() {
   const router = useRouter();
-  const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
-  const [codeCopied, setCodeCopied] = useState(false);
   const [isCompletionModalOpen, setIsCompletionModalOpen] = useState(false);
   const [activeVendor, setActiveVendor] = useState<(typeof vendors)[number] | null>(null);
   const [chatDraft, setChatDraft] = useState('');
@@ -193,20 +189,6 @@ export default function WarRoomPage() {
     setChatDraft('');
   };
 
-  const copyCheckInCode = async () => {
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error('Clipboard access is unavailable');
-      }
-      await navigator.clipboard.writeText(CHECK_IN_CODE);
-      setCodeCopied(true);
-      window.setTimeout(() => setCodeCopied(false), 2000);
-      showToast('Check-in code copied. You’re all set!', 'success');
-    } catch {
-      showToast('Could not copy the code. Please select it and copy manually.', 'error');
-    }
-  };
-
   const handleCompleteEvent = () => {
     managerApi.completeEventAndReleasePayout(eventIds[selectedEvent], eventNames[selectedEvent]);
     setIsCompletionModalOpen(false);
@@ -252,16 +234,6 @@ export default function WarRoomPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setCodeCopied(false);
-                  setIsCodeModalOpen(true);
-                }}
-                className="rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-              >
-                Show check-in code
-              </button>
               <button
                 type="button"
                 onClick={() => setIsCompletionModalOpen(true)}
@@ -354,30 +326,6 @@ export default function WarRoomPage() {
 
             <aside className="space-y-5">
               <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="text-sm font-semibold text-slate-800">Check-in code for today</h2>
-                  <button
-                    type="button"
-                    onClick={copyCheckInCode}
-                    aria-label="Copy check-in code"
-                    className="rounded-md p-2 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <Copy size={16} />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={copyCheckInCode}
-                  className="w-full rounded-lg border border-emerald-100 bg-emerald-50 py-5 text-center text-3xl font-bold tracking-widest text-emerald-800 transition-colors hover:bg-emerald-100"
-                >
-                  {CHECK_IN_CODE}
-                </button>
-                <p className="mt-3 text-xs leading-relaxed text-slate-500">
-                  For vendors whose GPS fails. Or show the venue QR at the entrance.
-                </p>
-              </section>
-
-              <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
                 <h2 className="mb-4 font-serif text-lg font-semibold text-slate-900">Activity</h2>
                 <ul className="space-y-4 text-sm">
                   <li className="flex items-start gap-3">
@@ -398,7 +346,7 @@ export default function WarRoomPage() {
                     <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                     <p className="text-slate-700">
                       <span className="mb-0.5 block text-xs text-slate-400">3.18 pm</span>
-                      Ceylon Spice Caterers arrived by code. Stage 2 released.
+                      Ceylon Spice Caterers checked in at the gate. Stage 2 released.
                     </p>
                   </li>
                 </ul>
@@ -410,19 +358,15 @@ export default function WarRoomPage() {
 
       {toast && (
         <div
-          role={toast.type === 'error' ? 'alert' : 'status'}
+          role="status"
           aria-live="polite"
           className={`fixed bottom-5 right-5 z-[70] flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg animate-fade-in ${
-            toast.type === 'error'
-              ? 'border-rose-200 bg-white text-rose-800'
-              : toast.type === 'info'
-                ? 'border-slate-200 bg-white text-slate-700'
-                : 'border-emerald-200 bg-white text-emerald-800'
+            toast.type === 'info'
+              ? 'border-slate-200 bg-white text-slate-700'
+              : 'border-emerald-200 bg-white text-emerald-800'
           }`}
         >
-          {toast.type === 'error' ? (
-            <AlertCircle size={18} className="shrink-0 text-rose-600" />
-          ) : toast.type === 'info' ? (
+          {toast.type === 'info' ? (
             <Info size={18} className="shrink-0 text-emerald-600" />
           ) : (
             <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />
@@ -538,46 +482,6 @@ export default function WarRoomPage() {
               <p className="mt-2 text-xs text-slate-400">Messages are shown in this page only.</p>
             </form>
           </aside>
-        </div>
-      )}
-
-      {isCodeModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="checkin-code-title"
-            className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl sm:p-8 animate-scale-up"
-          >
-            <h2 id="checkin-code-title" className="font-serif text-2xl font-bold text-slate-900">
-              Today’s check-in code
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Read this to a vendor whose location is off. It changes at midnight.
-            </p>
-            <div className="my-5 rounded-xl border border-emerald-100 bg-emerald-50 py-5 text-center text-4xl font-bold tracking-widest text-emerald-800">
-              {CHECK_IN_CODE}
-            </div>
-            <p className="text-sm leading-relaxed text-slate-500">
-              Vendors enter it on their Check-in screen. Each use shows in the War Room feed.
-            </p>
-            <div className="mt-7 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsCodeModalOpen(false)}
-                className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={copyCheckInCode}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
-              >
-                <Copy size={15} /> {codeCopied ? 'Copied!' : 'Copy code'}
-              </button>
-            </div>
-          </section>
         </div>
       )}
 

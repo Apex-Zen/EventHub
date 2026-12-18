@@ -5,12 +5,15 @@ import { Search, X } from 'lucide-react';
 import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
 
 type UserStatus = 'Active' | 'Dispute open' | 'Suspended';
+type UserRole = 'Clients' | 'Vendors' | 'Staff';
 
 const users = [
-  { name: 'Nadeesha Perera', email: 'nadeesha.p@gmail.com', provider: 'Google sign-in', joined: '2 Sep 2026', bookings: 2, status: 'Active' as UserStatus },
-  { name: 'Roshan Fonseka', email: 'roshan.f@yahoo.com', provider: 'Email', joined: '11 Aug 2026', bookings: 1, status: 'Dispute open' as UserStatus },
-  { name: 'Dinuka Wickrama', email: 'dinukaw@gmail.com', provider: 'Google sign-in', joined: '3 Jun 2026', bookings: 3, status: 'Active' as UserStatus },
-  { name: 'Spam account', email: 'win-prize@mail.ru', provider: 'Email', joined: '20 Oct 2026', bookings: 0, status: 'Suspended' as UserStatus },
+  { name: 'Nadeesha Perera', email: 'nadeesha.p@gmail.com', provider: 'Google sign-in', joined: '2 Sep 2026', bookings: 2, status: 'Active' as UserStatus, role: 'Clients' as UserRole },
+  { name: 'Roshan Fonseka', email: 'roshan.f@yahoo.com', provider: 'Email', joined: '11 Aug 2026', bookings: 1, status: 'Dispute open' as UserStatus, role: 'Clients' as UserRole },
+  { name: 'Dinuka Wickrama', email: 'dinukaw@gmail.com', provider: 'Google sign-in', joined: '3 Jun 2026', bookings: 3, status: 'Active' as UserStatus, role: 'Clients' as UserRole },
+  { name: 'Spam account', email: 'win-prize@mail.ru', provider: 'Email', joined: '20 Oct 2026', bookings: 0, status: 'Suspended' as UserStatus, role: 'Clients' as UserRole },
+  { name: 'Ceylon Spice Caterers', email: 'contact@ceylonspice.lk', provider: 'Email', joined: '14 Oct 2026', bookings: 8, status: 'Active' as UserStatus, role: 'Vendors' as UserRole },
+  { name: 'Dilini Rajapaksa', email: 'dilini@eventhub.lk', provider: 'Email', joined: '21 Sep 2026', bookings: 0, status: 'Active' as UserStatus, role: 'Staff' as UserRole },
 ];
 
 export default function UsersPage() {
@@ -21,10 +24,18 @@ export default function UsersPage() {
   const [joined, setJoined] = useState('Any time');
   const [selected, setSelected] = useState<(typeof users)[number] | null>(null);
   const [feedback, setFeedback] = useState('');
-  const filtersApplied = search !== '' || status !== 'All' || joined !== 'Any time';
+  const filtersApplied = tab !== 'Clients' || search !== '' || status !== 'All' || joined !== 'Any time';
 
   const visibleUsers = userList.filter((user) =>
+    user.role === tab &&
     (status === 'All' || user.status === status) &&
+    (joined === 'Any time' || (() => {
+      const joinedDate = new Date(user.joined);
+      const cutoff = new Date();
+      if (joined === 'Last 30 days') cutoff.setDate(cutoff.getDate() - 30);
+      else cutoff.setMonth(cutoff.getMonth() - 6);
+      return !Number.isNaN(joinedDate.getTime()) && joinedDate >= cutoff && joinedDate <= new Date();
+    })()) &&
     `${user.name} ${user.email}`.toLowerCase().includes(search.toLowerCase())
   );
   const exportUsers = () => {
@@ -39,16 +50,18 @@ export default function UsersPage() {
     const link = document.createElement('a');
     link.href = url;
     link.download = 'eventhub-users.csv';
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const updateSelectedUserStatus = () => {
     if (!selected) return;
-    const status: UserStatus = selected.status === 'Suspended' ? 'Active' : 'Suspended';
-    const updatedUser = { ...selected, status };
+    const updatedStatus: UserStatus = selected.status === 'Suspended' ? 'Active' : 'Suspended';
+    const updatedUser = { ...selected, status: updatedStatus };
     setUserList((current) => current.map((user) => user.email === selected.email ? updatedUser : user));
     setSelected(updatedUser);
-    setFeedback(`${selected.name} is now ${status.toLowerCase()}.`);
+    setFeedback(`${selected.name} is now ${updatedStatus.toLowerCase()}.`);
   };
 
   return (
@@ -56,7 +69,7 @@ export default function UsersPage() {
       <div className="-mt-1 flex items-center justify-between gap-3">
         <div className="flex gap-5 border-b border-slate-200">
           {(['Clients', 'Vendors', 'Staff'] as const).map((item) => (
-            <button key={item} type="button" onClick={() => setTab(item)} className={`pb-2.5 text-sm ${tab === item ? 'border-b-2 border-[#047857] font-semibold text-[#065F46]' : 'text-slate-500'}`}>
+            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`pb-2.5 text-sm ${tab === item ? 'border-b-2 border-[#047857] font-semibold text-[#065F46]' : 'text-slate-500'}`}>
               {item} ({item === 'Clients' ? '1,284' : item === 'Vendors' ? '151' : '6'})
             </button>
           ))}
@@ -69,7 +82,7 @@ export default function UsersPage() {
         <label className="text-xs font-semibold text-slate-700">Search<div className="relative mt-1.5"><Search size={14} className="absolute left-3 top-2.5 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email or phone" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs font-normal text-slate-800 outline-none focus:border-[#047857]" /></div></label>
         <label className="text-xs font-semibold text-slate-700">Status<select value={status} onChange={(event) => setStatus(event.target.value as 'All' | UserStatus)} className="mt-1.5 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-normal text-slate-800 outline-none focus:border-[#047857]"><option>All</option><option>Active</option><option>Dispute open</option><option>Suspended</option></select></label>
         <label className="text-xs font-semibold text-slate-700">Joined<select value={joined} onChange={(event) => setJoined(event.target.value)} className="mt-1.5 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-normal text-slate-800 outline-none focus:border-[#047857]"><option>Any time</option><option>Last 30 days</option><option>Last 6 months</option></select></label>
-        {filtersApplied && <button type="button" onClick={() => { setSearch(''); setStatus('All'); setJoined('Any time'); }} className="mt-6 h-9 text-xs font-semibold text-[#047857] hover:text-[#064E3B]">Reset</button>}
+        {filtersApplied && <button type="button" onClick={() => { setTab('Clients'); setSearch(''); setStatus('All'); setJoined('Any time'); }} className="mt-6 h-9 text-xs font-semibold text-[#047857] hover:text-[#064E3B]">Reset</button>}
       </div>
 
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">

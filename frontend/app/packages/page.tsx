@@ -13,7 +13,7 @@ import { RejectPackageModal } from '../../components/packages/RejectPackageModal
 export default function PackageApprovalsPage() {
   const [packages, setPackages] = useState<PackageRecord[]>(INITIAL_PACKAGES);
   const [activeTab, setActiveTab] = useState<'waiting' | 'approved' | 'rejected'>('waiting');
-  const [selectedId, setSelectedId] = useState<string>('pkg-01');
+  const [selectedId, setSelectedId] = useState<string | null>('pkg-01');
 
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('Documents do not match the business name');
@@ -92,7 +92,7 @@ export default function PackageApprovalsPage() {
       : rejectedPackages;
 
   const selectedPackage =
-    packages.find((p) => p.id === selectedId) ||
+    currentTabPackages.find((p) => p.id === selectedId) ||
     currentTabPackages[0] ||
     null;
 
@@ -110,9 +110,7 @@ export default function PackageApprovalsPage() {
     setPackages(updated);
     showToast(`Package for "${target?.name || 'Event'}" approved! Vendors notified.`);
     const remainingWaiting = updated.filter((p) => p.status === 'waiting');
-    if (remainingWaiting.length > 0) {
-      setSelectedId(remainingWaiting[0].id);
-    }
+    setSelectedId(remainingWaiting[0]?.id ?? null);
   };
 
   const handleConfirmReject = () => {
@@ -137,9 +135,7 @@ export default function PackageApprovalsPage() {
     setIsRejectModalOpen(false);
     showToast(`Package for "${selectedPackage.name}" rejected. Logged to audit log.`);
     const remainingWaiting = updated.filter((p) => p.status === 'waiting');
-    if (remainingWaiting.length > 0) {
-      setSelectedId(remainingWaiting[0].id);
-    }
+    setSelectedId(remainingWaiting[0]?.id ?? null);
   };
 
   const handleReopen = (pkgId: string, pkgName: string) => {
@@ -161,7 +157,9 @@ export default function PackageApprovalsPage() {
     managerApi.removePackage(pkgId);
     const updated = packages.filter((pkg) => pkg.id !== pkgId);
     setPackages(updated);
-    if (selectedId === pkgId) setSelectedId(updated[0]?.id ?? '');
+    if (selectedId === pkgId) {
+      setSelectedId(updated.find((pkg) => pkg.status === activeTab)?.id ?? null);
+    }
     showToast(`Removed "${pkgName}" from package approvals.`);
   };
 
@@ -203,7 +201,7 @@ export default function PackageApprovalsPage() {
             type="button"
             onClick={() => {
               setActiveTab('waiting');
-              if (waitingPackages.length > 0) setSelectedId(waitingPackages[0].id);
+              setSelectedId(waitingPackages[0]?.id ?? null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'waiting'
@@ -217,7 +215,7 @@ export default function PackageApprovalsPage() {
             type="button"
             onClick={() => {
               setActiveTab('approved');
-              if (approvedPackages.length > 0) setSelectedId(approvedPackages[0].id);
+              setSelectedId(approvedPackages[0]?.id ?? null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'approved'
@@ -231,7 +229,7 @@ export default function PackageApprovalsPage() {
             type="button"
             onClick={() => {
               setActiveTab('rejected');
-              if (rejectedPackages.length > 0) setSelectedId(rejectedPackages[0].id);
+              setSelectedId(rejectedPackages[0]?.id ?? null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'rejected'

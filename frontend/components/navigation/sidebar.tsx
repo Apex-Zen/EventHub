@@ -25,7 +25,6 @@ import {
   ChevronDown,
   Menu,
   X,
-  ArrowDownToLine,
   type LucideIcon,
 } from 'lucide-react';
 import { EventHubLogoIcon } from '../icons/LocationIcons';
@@ -56,7 +55,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [localSelectedEvent, setLocalSelectedEvent] = useState('Perera–Silva wedding');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isReportsOpen, setIsReportsOpen] = useState(false);
   const selectedEvent = selectedEventProp ?? localSelectedEvent;
 
   const availableEvents = [
@@ -88,27 +86,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { label: 'Notifications', href: '/notifications', icon: Bell },
     { label: 'Profile', href: '/profile', icon: UserRound },
   ];
-
-  const quickReports = [
-    { name: 'Event performance', summary: 'Attendance and event activity', records: '18 events' },
-    { name: 'Vendor payouts', summary: 'Released and pending payments', records: '42 payouts' },
-    { name: 'Gate scan report', summary: 'Check-in and refused scans', records: '1,034 scans' },
-  ];
-
-  const downloadQuickReport = (name: string, summary: string, records: string) => {
-    const csv = [
-      ['Report', 'Summary', 'Records'],
-      [name, summary, records],
-    ].map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-summary.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
 
   return (
     <>
@@ -211,25 +188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             return (
               <div key={item.label} className="relative">
-                {item.href === '/reports' ? (
-                  <button
-                    aria-haspopup="dialog"
-                    aria-expanded={isReportsOpen}
-                    className={`w-full flex items-center gap-3 px-6 py-2.5 text-left transition-all hover:bg-emerald-50 hover:text-emerald-800 ${
-                      isActive
-                        ? 'border-l-4 border-emerald-700 bg-emerald-50 font-medium text-emerald-800'
-                        : 'border-l-4 border-transparent text-slate-600'
-                    }`}
-                    onClick={() => {
-                      setIsReportsOpen(true);
-                      setIsMobileOpen(false);
-                    }}
-                    type="button"
-                  >
-                    <Icon size={17} className={isActive ? 'text-emerald-800' : 'text-slate-400'} />
-                    <span>{item.label}</span>
-                  </button>
-                ) : item.href.startsWith('/') ? (
+                {item.href.startsWith('/') ? (
                   <Link
                     href={item.href}
                     onClick={() => setIsMobileOpen(false)}
@@ -274,54 +233,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </Link>
       </aside>
-      {isReportsOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[1px]"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setIsReportsOpen(false);
-          }}
-        >
-          <section
-            aria-labelledby="quick-reports-title"
-            aria-modal="true"
-            className="w-full max-w-xl rounded-xl border border-slate-100 bg-white p-5 shadow-2xl md:p-6"
-            role="dialog"
-          >
-            <header className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-2xl font-semibold text-slate-900" id="quick-reports-title">Reports</h2>
-                <p className="mt-1 text-sm text-slate-500">Quick summaries · sample data</p>
-              </div>
-              <button
-                aria-label="Close quick reports"
-                className="rounded-md p-2 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-800"
-                onClick={() => setIsReportsOpen(false)}
-                type="button"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-100 px-4">
-              {quickReports.map((report) => (
-                <article className="flex flex-wrap items-center justify-between gap-3 py-3" key={report.name}>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-800">{report.name}</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">{report.summary} · {report.records}</p>
-                  </div>
-                  <button
-                    className="inline-flex items-center gap-1.5 rounded-md bg-emerald-800 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-900"
-                    onClick={() => downloadQuickReport(report.name, report.summary, report.records)}
-                    type="button"
-                  >
-                    <ArrowDownToLine size={14} />
-                    CSV
-                  </button>
-                </article>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
     </>
   );
 };
