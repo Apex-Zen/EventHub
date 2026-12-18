@@ -1,3 +1,5 @@
+import type { EventPayoutRelease } from './managerApi';
+
 export type FinancePayoutStatus = 'Paid' | 'Processing' | 'On hold' | 'Failed';
 
 export interface FinancePayout {
@@ -107,6 +109,20 @@ export function createFinancePayouts(referenceDate = new Date()): FinancePayout[
   }
 
   return payouts.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function applyEventPayoutReleases(
+  payouts: FinancePayout[],
+  releases: EventPayoutRelease[]
+): FinancePayout[] {
+  const releasedEvents = new Set(releases.map((release) => release.eventName));
+  return payouts.map((payout) =>
+    releasedEvents.has(payout.eventName) &&
+    payout.stage === 'Stage 3' &&
+    payout.status !== 'Failed'
+      ? { ...payout, status: 'Paid' }
+      : payout
+  );
 }
 
 export function formatLkr(amount: number): string {

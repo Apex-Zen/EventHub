@@ -229,6 +229,35 @@ export const INITIAL_PACKAGES: PackageItem[] = [
       { name: 'Studio One Films', service: 'Cinematography', amountLkr: 100000 },
     ],
   },
+  {
+    id: 'pkg-04',
+    name: 'Office awards night',
+    dateStr: 'Fri 15 Jan · 3 vendors · LKR 455,000',
+    vendorsCount: 3,
+    amountLkr: 455000,
+    stageNote: 'stage 1 pending',
+    status: 'pending',
+    vendorDetails: [
+      { name: 'Shangri-La Ballroom', service: 'Venue', amountLkr: 280000 },
+      { name: 'AudioCraft LK', service: 'AV', amountLkr: 95000 },
+      { name: 'EventPlanners Co', service: 'Coordination', amountLkr: 80000 },
+    ],
+  },
+  {
+    id: 'pkg-05',
+    name: 'Wickrama 50th gala',
+    dateStr: 'Sat 23 Jan · 4 vendors · LKR 520,000',
+    vendorsCount: 4,
+    amountLkr: 520000,
+    stageNote: 'stage 1 pending',
+    status: 'pending',
+    vendorDetails: [
+      { name: 'Empire Ballroom', service: 'Venue', amountLkr: 240000 },
+      { name: 'Spice Kitchen', service: 'Buffet', amountLkr: 140000 },
+      { name: 'DJ Master LK', service: 'DJ', amountLkr: 60000 },
+      { name: 'Floral Wonders', service: 'Floral Decor', amountLkr: 80000 },
+    ],
+  },
 ];
 
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
@@ -648,7 +677,14 @@ export const managerApi = {
   },
 
   getNotifications(): NotificationItem[] {
-    return getStoredArray('notifications', INITIAL_NOTIFICATIONS, isNotificationItem);
+    const notifications = getStoredArray('notifications', INITIAL_NOTIFICATIONS, isNotificationItem);
+    const retained = notifications.filter(
+      (notification) => !notification.targetPath?.startsWith('/checkin/call')
+    );
+    if (retained.length !== notifications.length) {
+      this.saveNotifications(retained);
+    }
+    return retained;
   },
 
   saveNotifications(notifications: NotificationItem[]): void {
