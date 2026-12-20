@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { MoneyAmount } from "../components/money-amount";
 import { SiteHeader } from "../components/site-header";
@@ -28,10 +28,7 @@ const EMPTY_ATTENDEE: AttendeeDetails = {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const [demoFailure, setDemoFailure] = useState(false);
-  const [paymentFailed, setPaymentFailed] = useState(false);
   const [formError, setFormError] = useState("");
-  const formRef = useRef<HTMLFormElement>(null);
   const { isLoaded, order } = usePublicOrder();
   const quantities = order?.quantities ?? emptyTicketQuantities();
   const attendee = order?.attendee ?? EMPTY_ATTENDEE;
@@ -51,11 +48,6 @@ export default function CheckoutPage() {
 
   function handlePayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (demoFailure) {
-      setPaymentFailed(true);
-      return;
-    }
-
     completePayment();
   }
 
@@ -67,14 +59,6 @@ export default function CheckoutPage() {
     } catch {
       setFormError("We couldn't save this demo order. Please try again.");
     }
-  }
-
-  function retryPayment() {
-    if (!formRef.current?.reportValidity()) return;
-    setPaymentFailed(false);
-    setDemoFailure(false);
-    setFormError("");
-    completePayment();
   }
 
   if (!isLoaded) {
@@ -113,7 +97,7 @@ export default function CheckoutPage() {
         <div className="checkout-grid checkout-layout">
           <section className="content-card details-card" aria-labelledby="details-title">
             <h2 id="details-title">Your details</h2>
-            <form ref={formRef} id="checkout-form" className="attendee-form" onSubmit={handlePayment}>
+            <form id="checkout-form" className="attendee-form" onSubmit={handlePayment}>
               <div className="form-field-row">
                 <label className="form-field">
                   <span>First name</span>
@@ -224,21 +208,6 @@ export default function CheckoutPage() {
               </svg>
               <p>Tickets are held for 10 minutes while you pay.</p>
             </div>
-            {paymentFailed && (
-              <div className="payment-alert" role="alert">
-                <div>
-                  <strong>Payment didn’t go through</strong>
-                  <p>Your tickets are still selected. Please retry the card payment.</p>
-                </div>
-                <button
-                  className="retry-button"
-                  type="button"
-                  onClick={retryPayment}
-                >
-                  Retry payment
-                </button>
-              </div>
-            )}
             <button
               className="checkout-pay-button desktop-pay-button"
               type="submit"
@@ -247,19 +216,6 @@ export default function CheckoutPage() {
               <span>Pay</span>
               <MoneyAmount amount={total} />
               <span>by card</span>
-            </button>
-            <p className="demo-caption">Frontend demo only — no real card payment is processed.</p>
-            <button
-              className="demo-failure-toggle"
-              type="button"
-              aria-pressed={demoFailure}
-              onClick={() => {
-                const enabled = !demoFailure;
-                setDemoFailure(enabled);
-                setPaymentFailed(enabled);
-              }}
-            >
-              {demoFailure ? "Demo: turn off payment failure" : "Demo: payment fails"}
             </button>
           </aside>
         </div>
