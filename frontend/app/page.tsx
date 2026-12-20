@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
 import Image from "next/image";
 import VendorFields from "../component/auth/VendorFields";
 import Link from "next/link";
@@ -240,8 +240,326 @@ function updateProfilePhotoSnapshot(url: string) {
 }
 
 export default function Home() {
- const flow = useAuthFlow();
- const { showLanding, mode, step, role, activeAccount, switchMode, signOut, goHome, openAuth } = flow;
+  const flow = useAuthFlow();
+  const { showLanding, mode, step, role, activeAccount, switchMode, signOut, goHome, openAuth } = flow;
+  const [activeSection, setActiveSection] = useState("Dashboard");
+  const [selectedEventName, setSelectedEventName] = useState("Perera–Silva wedding");
+  const [guests, setGuests] = useState(initialGuests);
+  const [incidents, setIncidents] = useState(initialIncidents);
+  const [timelineTasks, setTimelineTasks] = useState(initialTimelineTasks);
+  const [warRoomActivity, setWarRoomActivity] = useState<WarRoomActivity[]>([]);
+  const [chatMessages, setChatMessages] = useState(initialChatMessages);
+  const [vendorChatMessages, setVendorChatMessages] = useState<Record<string, ChatMessage[]>>({});
+  const [activeChatVendor, setActiveChatVendor] = useState<string | null>(null);
+  const [chatChannel, setChatChannel] = useState<ChatChannel>("client");
+  const [newChatMessage, setNewChatMessage] = useState("");
+  const [notifications, setNotifications] = useState<StaffNotification[]>([]);
+  const [notificationNotice, setNotificationNotice] = useState("");
+  const [eventCompleted, setEventCompleted] = useState(false);
+  const [showCompletionConfirm, setShowCompletionConfirm] = useState(false);
+  const [completionNotice, setCompletionNotice] = useState("");
+  const [incidentNotice, setIncidentNotice] = useState("");
+  const [incidentType, setIncidentType] = useState("Vendor late or missing");
+  const [incidentVendor, setIncidentVendor] = useState<string>(warRoomVendors[0].name);
+  const [incidentUrgency, setIncidentUrgency] = useState("Medium");
+  const [incidentDetails, setIncidentDetails] = useState("");
+  const [incidentAttachment, setIncidentAttachment] = useState<File | null>(null);
+  const incidentAttachmentInput = useRef<HTMLInputElement>(null);
+  const [guestNotice, setGuestNotice] = useState("");
+  const [guestSearch, setGuestSearch] = useState("");
+  const [guestAnswerFilter, setGuestAnswerFilter] = useState("All answers");
+  const [showGuestForm, setShowGuestForm] = useState(false);
+  const [newGuestName, setNewGuestName] = useState("");
+  const [newGuestPhone, setNewGuestPhone] = useState("");
+  const [guestMessage, setGuestMessage] = useState(initialGuestMessage);
+  const [editingGuestMessage, setEditingGuestMessage] = useState(false);
+  const [invitationAudience, setInvitationAudience] = useState<InvitationAudience>("not-invited");
+  const [invitationChannel, setInvitationChannel] = useState<InvitationChannel>("whatsapp");
+  const [invitationTemplate, setInvitationTemplate] = useState("wedding-si");
+  const [personalNote, setPersonalNote] = useState("");
+  const [invitationNotice, setInvitationNotice] = useState("");
+  const [showTestInvitationPreview, setShowTestInvitationPreview] = useState(false);
+  const [showTimelineTaskForm, setShowTimelineTaskForm] = useState(false);
+  const [newTimelineTaskTime, setNewTimelineTaskTime] = useState("");
+  const [newTimelineTaskName, setNewTimelineTaskName] = useState("");
+  const [newTimelineTaskOwner, setNewTimelineTaskOwner] = useState("");
+  const [taskToComplete, setTaskToComplete] = useState<TimelineTask | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileToast, setProfileToast] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const profilePhoto = useSyncExternalStore(
+    subscribeToProfilePhoto,
+    getProfilePhotoSnapshot,
+    getServerProfilePhotoSnapshot,
+  );
+
+  const profilePhotoUrl = profilePhoto.url;
+  const displayedProfileName = profileName || activeAccount?.fullName || "Dilini Rajapaksa";
+  const displayedProfileEmail = profileEmail || activeAccount?.email || "dilini@eventhub.lk";
+  const displayedProfilePhone = profilePhone || activeAccount?.phoneNumber || activeAccount?.vendorProfile?.phoneNumber || "";
+  const displayedProfileNotice = profilePhoto.error;
+  const guestCounts = getGuestCounts(guests);
+  const vendorStatuses = getVendorStatuses(timelineTasks);
+  const openIncidentCount = incidents.filter((incident) => incident.status === "Open").length;
+  const resolvedIncidentCount = incidents.filter((incident) => incident.status === "Resolved").length;
+  const timelineProgress = getTimelineProgress(timelineTasks);
+  const dashboardCompletedTaskCount = timelineProgress.completed;
+  const completionTaskCount = timelineProgress.completed;
+  const dashboardTotalTaskCount = timelineProgress.total;
+  const dashboardPendingTask = timelineTasks.find((task) => task.statusType === "pending" || task.statusType === "late");
+  const dashboardUpNextTasks = timelineTasks
+    .filter((task) => task.statusType === "pending" || task.statusType === "late")
+    .slice(0, 3);
+  const arrivedVendorCount = vendorStatuses.filter((vendor) => vendor.statusType === "arrived").length;
+  const pendingVendorCount = vendorStatuses.filter((vendor) => vendor.statusType === "pending").length;
+  const lateVendorCount = vendorStatuses.filter((vendor) => vendor.statusType === "late").length;
+  const confirmedGuestCount = guestCounts.yes;
+  const invitedGuestCount = guestCounts.invited;
+  const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
+  const invitationRecipientCount = getInvitationRecipients(guests, invitationAudience).length;
+  const visibleGuests = guests.filter((guest) => {
+    const matchesSearch = `${guest.name} ${guest.phone}`.toLowerCase().includes(guestSearch.trim().toLowerCase());
+    const matchesAnswer = guestAnswerFilter === "All answers" || guest.answer === guestAnswerFilter;
+    return matchesSearch && matchesAnswer;
+  });
+
+  function recordWarRoomActivity(message: string) {
+    setWarRoomActivity((activities) => [
+      { id: Date.now(), occurredAt: Date.now(), message },
+      ...activities,
+    ]);
+  }
+
+  function submitIncident(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const attachment = incidentAttachment
+      ? {
+          name: incidentAttachment.name,
+          url: URL.createObjectURL(incidentAttachment),
+          type: incidentAttachment.type,
+        }
+      : undefined;
+    const incident: IncidentRecord = {
+      id: Date.now(),
+      title: `${incidentVendor} · ${incidentType}`,
+      detail: `${incidentUrgency} urgency · just now`,
+      status: "Open",
+      ...(attachment && { attachment }),
+    };
+    setIncidents((current) => [incident, ...current]);
+    recordWarRoomActivity(`Incident raised: ${incident.title}`);
+    setIncidentNotice("Incident sent to the Event Manager.");
+    setIncidentDetails("");
+    setIncidentAttachment(null);
+    if (incidentAttachmentInput.current) incidentAttachmentInput.current.value = "";
+  }
+
+  function openVendorChat(vendorName: string) {
+    setActiveChatVendor(vendorName);
+    setChatChannel("vendor");
+    setActiveSection("Chat");
+  }
+
+  function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = newChatMessage.trim();
+    if (!body) return;
+    const message: ChatMessage = {
+      id: Date.now(),
+      channel: activeChatVendor ? "vendor" : chatChannel,
+      sender: displayedProfileName,
+      role: "Staff",
+      body,
+      sentAt: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+      isOwn: true,
+    };
+    if (activeChatVendor) {
+      setVendorChatMessages((current) => ({
+        ...current,
+        [activeChatVendor]: [...(current[activeChatVendor] ?? []), message],
+      }));
+    } else {
+      setChatMessages((current) => [...current, message]);
+    }
+    setNewChatMessage("");
+  }
+
+  function completeEvent() {
+    setEventCompleted(true);
+    setShowCompletionConfirm(false);
+    setCompletionNotice("Event marked as completed for this session.");
+    recordWarRoomActivity("Event marked as completed.");
+  }
+
+  function markAllNotificationsRead() {
+    setNotifications((current) => current.map((notification) => ({ ...notification, read: true })));
+    setNotificationNotice("All notifications marked as read.");
+  }
+
+  function openNotification(notification: StaffNotification) {
+    setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+    const sectionByAction: Record<NonNullable<StaffNotification["action"]>, string> = {
+      dashboard: "Dashboard",
+      incidents: "Incidents",
+      invitations: "Invitations",
+      chat: "Chat",
+      "war-room": "War Room",
+    };
+    if (notification.action) setActiveSection(sectionByAction[notification.action]);
+  }
+
+  function changeProfilePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProfileToast("Choose an image file to update your photo.");
+      event.currentTarget.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setProfileToast("Could not read the selected image. Please try another file.");
+        return;
+      }
+      try {
+        window.localStorage.setItem(PROFILE_PHOTO_KEY, reader.result);
+        updateProfilePhotoSnapshot(reader.result);
+        setProfileToast("Profile photo updated.");
+      } catch {
+        setProfileToast("Profile photo could not be saved in this browser.");
+      }
+    };
+    reader.onerror = () => setProfileToast("Could not read the selected image. Please try another file.");
+    reader.readAsDataURL(file);
+  }
+
+  function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileToast("Profile changes saved for this session.");
+  }
+
+  function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentPassword || newPassword.length < 8) {
+      setPasswordNotice("Enter your current password and a new password with at least 8 characters.");
+      return;
+    }
+    setCurrentPassword("");
+    setNewPassword("");
+    setPasswordNotice("Password updated for this frontend session.");
+  }
+
+  function prepareInvitations() {
+    const recipients = getInvitationRecipients(guests, invitationAudience);
+    if (recipients.length === 0) {
+      setInvitationNotice("There are no guests in this audience.");
+      return;
+    }
+    const preparedAt = new Date().toISOString();
+    const inviteSent = new Date(preparedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const recipientIds = new Set(recipients.map((guest) => guest.id));
+    setGuests((current) => current.map((guest) => recipientIds.has(guest.id)
+      ? {
+          ...guest,
+          inviteSent,
+          invitationPrepared: {
+            preparedAt,
+            channel: invitationChannel,
+            message: guestMessage,
+          },
+        }
+      : guest));
+    setInvitationNotice(`Prepared ${formatGuestCount(recipients.length)} via ${invitationChannel === "whatsapp" ? "WhatsApp" : "SMS"}. No messages were sent.`);
+    setShowTestInvitationPreview(false);
+  }
+
+  function previewTestInvitation() {
+    setShowTestInvitationPreview(true);
+    setInvitationNotice("Test preview only. No message was sent.");
+  }
+
+  async function importGuestCsv(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const rows = parseCsvRows(await file.text());
+      const firstRow = rows[0]?.map((cell) => cell.trim().toLowerCase()) ?? [];
+      const nameColumn = firstRow.findIndex((cell) => cell === "name" || cell === "full name");
+      const phoneColumn = firstRow.findIndex((cell) => cell === "phone" || cell === "mobile" || cell === "whatsapp");
+      const hasHeader = nameColumn >= 0 || phoneColumn >= 0;
+      const startIndex = hasHeader ? 1 : 0;
+      const nameIndex = nameColumn >= 0 ? nameColumn : 0;
+      const phoneIndex = phoneColumn >= 0 ? phoneColumn : 1;
+      const imported = rows.slice(startIndex).flatMap((row, index) => {
+        const name = row[nameIndex]?.trim();
+        const phone = row[phoneIndex]?.trim();
+        return name && phone
+          ? [{ id: Date.now() + index, name, phone, inviteSent: "Not sent", answer: "Not sent" as const }]
+          : [];
+      });
+      if (imported.length === 0) {
+        setGuestNotice("No guests were imported. Include a name and phone number for each row.");
+      } else {
+        setGuests((current) => [...current, ...imported]);
+        setGuestNotice(`Imported ${formatGuestCount(imported.length)}.`);
+      }
+    } catch (error) {
+      setGuestNotice(error instanceof Error ? `Could not import CSV: ${error.message}` : "Could not import the selected CSV file.");
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function addGuest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newGuestName.trim();
+    const phone = newGuestPhone.trim();
+    if (!name || !phone) return;
+    setGuests((current) => [
+      ...current,
+      { id: Date.now(), name, phone, inviteSent: "Not sent", answer: "Not sent" },
+    ]);
+    setNewGuestName("");
+    setNewGuestPhone("");
+    setShowGuestForm(false);
+    setGuestNotice(`${name} added to the guest list.`);
+  }
+
+  function addTimelineTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const task = newTimelineTaskName.trim();
+    const who = newTimelineTaskOwner.trim();
+    if (!newTimelineTaskTime || !task || !who) return;
+    const newTask: TimelineTask = {
+      id: Date.now(),
+      time: newTimelineTaskTime,
+      task,
+      who,
+      status: "Pending",
+      statusType: "pending",
+    };
+    setTimelineTasks((current) => [...current, newTask].sort((a, b) => a.time.localeCompare(b.time)));
+    setNewTimelineTaskTime("");
+    setNewTimelineTaskName("");
+    setNewTimelineTaskOwner("");
+    setShowTimelineTaskForm(false);
+  }
+
+  function completeTimelineTask() {
+    if (!taskToComplete) return;
+    setTimelineTasks((current) => current.map((task) => task.id === taskToComplete.id
+      ? { ...task, status: "Done", statusType: "done" }
+      : task));
+    recordWarRoomActivity(`Timeline task completed: ${taskToComplete.task}`);
+    setTaskToComplete(null);
+  }
+
   const isRecovery = step === "forgot" || step === "reset" || step === "google";
   const isSignup = mode === "signup" && step === "form";
   const isLogin = mode === "login" && step === "form";
@@ -1125,17 +1443,4 @@ export default function Home() {
       </footer>
     </main>
   );
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="detail-row">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-export default function Home() {
-  return <GateScannerPage />;
 }

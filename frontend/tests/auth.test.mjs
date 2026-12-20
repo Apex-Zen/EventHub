@@ -103,6 +103,14 @@ function prepareVendorSignup(h, email = "vendor@example.com") {
   flow.accountForm.actions.setAcceptedVendorTerms(true);
   return flow;
 }
+test("opens on the landing page and returns there from authentication", () => {
+  const h = harness();
+  assert.equal(h.render().showLanding, true);
+  h.render().openAuth("signup");
+  assert.equal(h.render().showLanding, false);
+  h.render().goHome();
+  assert.equal(h.render().showLanding, true);
+});
 test("rejects malformed JSON, malformed entries, vendor profiles, duplicate accounts, and empty saved data", () => {
   const h = harness();
   for (const raw of ["", "{", "{}", "[null]", "[{}]", JSON.stringify([account("vendor@example.com", { role: "Vendor" })]), JSON.stringify([account(), account()])]) {
