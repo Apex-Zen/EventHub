@@ -149,7 +149,7 @@ export default function IncidentsPage() {
                 {selected.clientNotified && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-[#065F46]">Client notified</span>}
                 <Link
                   href={{
-                    pathname: '/warroom',
+                    pathname: '/admin/warroom',
                     query: {
                       incidentId: selected.id,
                       eventId: selected.event === 'Galle Fort Jazz Night' ? 'galle-jazz' : 'perera-silva',

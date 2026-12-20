@@ -39,7 +39,7 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
           return (
             <Link
               key={evt.id}
-              href={isLive ? '/warroom' : '/packages'}
+              href={isLive ? '/admin/warroom' : '/admin/packages'}
               className="py-4 flex items-center justify-between gap-3 group hover:bg-slate-50/60 -mx-2 px-2 rounded-md transition-colors"
             >
               <div>

@@ -20,7 +20,7 @@ import {
   TodayEventItem,
   AlertItem,
   CommissionStats,
-} from '../../services/managerApi';
+} from '@/services/managerApi';
 
 export default function EventManagerDashboardPage() {
   const [metrics, setMetrics] = useState<KpiMetrics>(INITIAL_KPIS);

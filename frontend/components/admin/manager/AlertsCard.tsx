@@ -22,9 +22,9 @@ export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
     : [];
 
   const getHref = (badgeType: AlertItem['badgeType']) => {
-    if (badgeType === 'incident') return '/warroom';
-    if (badgeType === 'check') return '/vendors';
-    return '/disputes';
+    if (badgeType === 'incident') return '/admin/warroom';
+    if (badgeType === 'check') return '/admin/vendors';
+    return '/admin/disputes';
   };
 
   return (

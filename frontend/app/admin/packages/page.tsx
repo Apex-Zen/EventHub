@@ -4,8 +4,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sidebar } from '@/components/admin/navigation/sidebar';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { INITIAL_PACKAGES, PackageRecord } from '../../services/packagesApi';
-import { managerApi } from '../../services/managerApi';
+import { INITIAL_PACKAGES, PackageRecord } from '@/services/packagesApi';
+import { managerApi } from '@/services/managerApi';
 import { PackageListTable } from '@/components/admin/packages/PackageListTable';
 import { PackageDetailPanel } from '@/components/admin/packages/PackageDetailPanel';
 import { RejectPackageModal } from '@/components/admin/packages/RejectPackageModal';

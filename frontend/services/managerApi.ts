@@ -263,10 +263,10 @@ export const INITIAL_PACKAGES: PackageItem[] = [
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   { id: 'package', title: 'New package to approve', detail: 'Perera–Silva wedding · stage 1 · LKR 122,400', time: '12 min ago', category: 'Approvals', action: 'Review', targetPath: '/packages?review=pkg-01', isRead: false },
   { id: 'incident', title: 'High incident raised by Dilini R.', detail: 'Petal & Frame Decor is 2.5 h late', time: '24 min ago', category: 'Event day', action: 'Open', targetPath: '/incidents?incident=inc-01', isRead: false },
-  { id: 'completed', title: 'Event marked completed', detail: 'Wickrama birthday · stage 3 ready', time: '1 h ago', category: 'Money', action: 'Release', targetPath: '/finance', isRead: false },
-  { id: 'documents', title: 'Vendor documents submitted', detail: 'Ceylon Spice Caterers', time: '2 h ago', category: 'Approvals', action: 'Check', targetPath: '/vendors', isRead: true },
-  { id: 'dispute', title: 'Dispute overdue', detail: 'Fonseka anniversary · opened 2 days ago', time: 'Yesterday', category: 'Money', badge: 'Overdue', action: 'View', targetPath: '/disputes', isRead: true },
-  { id: 'payout', title: 'Payout failed', detail: 'SoundWave LK · bank rejected the transfer', time: 'Yesterday', category: 'Money', action: 'View', targetPath: '/finance', isRead: false },
+  { id: 'completed', title: 'Event marked completed', detail: 'Wickrama birthday · stage 3 ready', time: '1 h ago', category: 'Money', action: 'Release', targetPath: '/admin/finance', isRead: false },
+  { id: 'documents', title: 'Vendor documents submitted', detail: 'Ceylon Spice Caterers', time: '2 h ago', category: 'Approvals', action: 'Check', targetPath: '/admin/vendors', isRead: true },
+  { id: 'dispute', title: 'Dispute overdue', detail: 'Fonseka anniversary · opened 2 days ago', time: 'Yesterday', category: 'Money', badge: 'Overdue', action: 'View', targetPath: '/admin/disputes', isRead: true },
+  { id: 'payout', title: 'Payout failed', detail: 'SoundWave LK · bank rejected the transfer', time: 'Yesterday', category: 'Money', action: 'View', targetPath: '/admin/finance', isRead: false },
 ];
 
 export const INITIAL_TODAY_EVENTS: TodayEventItem[] = [

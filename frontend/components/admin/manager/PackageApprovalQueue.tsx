@@ -31,7 +31,7 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
           Package approval queue
         </h2>
         <Link
-          href="/packages"
+          href="/admin/packages"
           className="text-xs font-medium text-slate-700 hover:text-emerald-700 transition-colors"
         >
           Open queue
@@ -78,7 +78,7 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
                   </span>
                 ) : (
                   <Link
-                    href={`/packages?review=${encodeURIComponent(pkg.id)}`}
+                    href={`/admin/packages?review=${encodeURIComponent(pkg.id)}`}
                     className={`inline-block text-center w-full sm:w-auto px-5 py-2 rounded text-xs font-medium transition-all ${
                       isPrimary
                         ? 'bg-emerald-800 text-white hover:bg-emerald-900 shadow-2xs'

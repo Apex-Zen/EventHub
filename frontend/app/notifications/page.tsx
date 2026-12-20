@@ -33,7 +33,7 @@ export default function NotificationsPage() {
       ? {
           ...item,
           isRead: true,
-          ...(item.action === 'Review' ? { action: 'Release' as const, targetPath: '/finance' } : {}),
+          ...(item.action === 'Review' ? { action: 'Release' as const, targetPath: '/admin/finance' } : {}),
         }
       : item);
     setNotifications(updated);
