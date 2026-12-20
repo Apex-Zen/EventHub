@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 const monthlyValues = [
   { month: 'May', value: 4.8 },

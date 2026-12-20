@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowDownToLine, FileBarChart2 } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 const reports = [
   { name: 'Event performance', period: 'October 2026', rows: '18 events', status: 'Ready' },

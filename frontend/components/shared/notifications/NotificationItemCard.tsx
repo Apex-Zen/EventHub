@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { NotificationItem } from './types';
-import NotificationIcon from './NotificationIcon';
+import { NotificationItem } from '@/components/shared/notifications/types';
+import NotificationIcon from '@/components/shared/notifications/NotificationIcon';
 
 interface NotificationItemCardProps {
   notification: NotificationItem;

@@ -10,8 +10,8 @@ import {
   WaitingDepositCard,
   WaitingStatusLegend,
   WaitingVendorItem,
-} from '@/components/events/waiting';
-import { defaultMockVendors } from '@/components/vendors';
+} from '@/components/client/events/waiting';
+import { defaultMockVendors } from '@/components/client/vendors';
 
 function parsePositiveNumber(value: string | null, fallback: number): number {
   if (value === null || value.trim() === '') return fallback;

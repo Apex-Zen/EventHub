@@ -1,5 +1,5 @@
 import React from 'react';
-import { PackageDetails } from './types';
+import { PackageDetails } from '@/components/client/messages/types';
 
 interface PackageSidebarProps {
   packageDetails: PackageDetails;

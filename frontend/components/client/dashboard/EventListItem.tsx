@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import StatusBadge from './StatusBadge';
-import { EventListItemProps } from './types';
+import StatusBadge from '@/components/client/dashboard/StatusBadge';
+import { EventListItemProps } from '@/components/client/dashboard/types';
 
 export default function EventListItem({
   event,

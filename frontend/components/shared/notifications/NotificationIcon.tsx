@@ -1,5 +1,5 @@
 import React from 'react';
-import { NotificationType } from './types';
+import { NotificationType } from '@/components/shared/notifications/types';
 
 interface NotificationIconProps {
   type: NotificationType;

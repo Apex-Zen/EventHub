@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import type { ResetMethod } from "../../lib/auth";
-import TextField from "../TextField";
-import FormAlert from "../FormAlert";
+import type { ResetMethod } from "@/lib/auth";
+import TextField from "@/components/auth-landing/TextField";
+import FormAlert from "@/components/auth-landing/FormAlert";
 export type ForgotPasswordFormProps = {
   values: { resetMethod: ResetMethod; resetIdentifier: string; error: string };
   actions: { setResetIdentifier: (value: string) => void; changeResetMethod: (method: ResetMethod) => void; returnToLogin: () => void; handleForgotPassword: (event: FormEvent<HTMLFormElement>) => void };

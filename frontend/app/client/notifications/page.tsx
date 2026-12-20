@@ -8,7 +8,7 @@ import {
   NotificationEventSidebar,
   NotificationItem,
   NotificationFilter,
-} from '@/components/notifications';
+} from '@/components/shared/notifications';
 
 const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {

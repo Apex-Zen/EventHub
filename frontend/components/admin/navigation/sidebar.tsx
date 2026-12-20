@@ -27,7 +27,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { EventHubLogoIcon } from '../icons/LocationIcons';
+import { EventHubLogoIcon } from '@/components/shared/icons/LocationIcons';
 
 interface SidebarNavItem {
   label: string;

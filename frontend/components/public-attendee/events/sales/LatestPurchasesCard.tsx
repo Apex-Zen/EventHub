@@ -1,5 +1,5 @@
 import React from 'react';
-import { PurchaseRow } from './types';
+import { PurchaseRow } from '@/components/public-attendee/events/sales/types';
 
 interface LatestPurchasesCardProps {
   purchases: PurchaseRow[];

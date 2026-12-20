@@ -8,7 +8,7 @@ import {
   type PaymentFieldErrors,
 } from "@/lib/payment-validation";
 import { checkoutDepositAmount, formatLkr } from "@/lib/payment-data";
-import { TextField } from "@/components/ui/text-field";
+import { TextField } from "@/components/shared/ui/text-field";
 
 export type PaymentSubmission = {
   cardBrand: string;

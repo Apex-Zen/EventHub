@@ -1,5 +1,5 @@
 import React from 'react';
-import { TierSalesRow } from './types';
+import { TierSalesRow } from '@/components/public-attendee/events/sales/types';
 
 interface SalesByTierCardProps {
   rows: TierSalesRow[];

@@ -1,6 +1,6 @@
 import React from 'react';
-import VendorCard from './VendorCard';
-import { VendorItem } from './types';
+import VendorCard from '@/components/client/vendors/VendorCard';
+import { VendorItem } from '@/components/client/vendors/types';
 
 interface VendorListProps {
   vendors?: VendorItem[];

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { VendorToRate } from './types';
+import { VendorToRate } from '@/components/client/events/completed/types';
 
 interface VendorReviewCardProps {
   vendor: VendorToRate;

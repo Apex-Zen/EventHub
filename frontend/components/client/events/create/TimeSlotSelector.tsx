@@ -1,5 +1,5 @@
 import React from 'react';
-import { TimeSlot } from './types';
+import { TimeSlot } from '@/components/client/events/create/types';
 
 interface TimeSlotSelectorProps {
   selectedSlot?: TimeSlot;

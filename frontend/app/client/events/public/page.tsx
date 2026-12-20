@@ -8,7 +8,7 @@ import {
   BeforeYouPublishCard,
   PublicEventFormData,
   TicketTier,
-} from '@/components/events/public';
+} from '@/components/public-attendee/events';
 
 const INITIAL_FORM_DATA: PublicEventFormData = {
   eventName: 'Galle Face Jazz Night',

@@ -7,7 +7,7 @@ import {
   EventDetailsForm,
   HowMatchingWorksCard,
   EventDetailsFormData,
-} from '@/components/events/create';
+} from '@/components/client/events/create';
 
 export default function CreatePrivateEventPage() {
   const router = useRouter();

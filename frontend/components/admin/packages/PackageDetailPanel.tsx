@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
-import { PackageRecord } from '../../services/packagesApi';
+import { PackageRecord } from '@/services/packagesApi';
 
 interface PackageDetailPanelProps {
   selectedPackage: PackageRecord | null;

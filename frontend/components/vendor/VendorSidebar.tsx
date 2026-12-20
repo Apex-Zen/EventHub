@@ -3,9 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import LocationIcon from '../components/icons/locationicon'; // 
-import { removeLegacyVendorDemoData, resetVendorDemoSession } from '../vendor/browser-store';
-import { profileStore } from '../vendor/profile/store';
+import LocationIcon from '@/components/shared/icons/LocationIcon';
+import { removeLegacyVendorDemoData, resetVendorDemoSession } from '@/app/vendor/browser-store';
+import { profileStore } from '@/app/vendor/profile/store';
 
 const menuItems = [
   { name: 'Dashboard', path: '/vendor/dashboard' },

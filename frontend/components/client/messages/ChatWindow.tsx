@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { ConversationItem, MessageItem } from './types';
+import { ConversationItem, MessageItem } from '@/components/client/messages/types';
 
 interface ChatWindowProps {
   conversation: ConversationItem;

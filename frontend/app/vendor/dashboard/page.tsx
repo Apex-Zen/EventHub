@@ -1,11 +1,11 @@
 import React from 'react';
-import VendorStatCards from '../../components/VendorStatCards';
-import VendorPackageRequest from '../../components/VendorPackageRequest';
-import VendorProfileCard from '../../components/VendorProfileCard';
-import VendorServicesCard from '../../components/VendorServicesCard';
-import VendorReviewsCard from '../../components/VendorReviewsCard';
-import VendorPortfolioCard from '../../components/VendorPortfolioCard';
-import VendorDiaryCard from '../../components/VendorDiaryCard';
+import VendorStatCards from '@/components/vendor/VendorStatCards';
+import VendorPackageRequest from '@/components/vendor/VendorPackageRequest';
+import VendorProfileCard from '@/components/vendor/VendorProfileCard';
+import VendorServicesCard from '@/components/vendor/VendorServicesCard';
+import VendorReviewsCard from '@/components/vendor/VendorReviewsCard';
+import VendorPortfolioCard from '@/components/vendor/VendorPortfolioCard';
+import VendorDiaryCard from '@/components/vendor/VendorDiaryCard';
 
 export default function DashboardPage() {
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { InboxFilter } from './types';
+import { InboxFilter } from '@/components/client/messages/types';
 
 interface InboxTabsProps {
   activeTab: InboxFilter;

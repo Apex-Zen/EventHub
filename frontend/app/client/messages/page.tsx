@@ -7,7 +7,7 @@ import {
   ChatWindow,
   PackageSidebar,
   ConversationItem,
-} from '@/components/messages';
+} from '@/components/client/messages';
 
 const INITIAL_CONVERSATIONS: ConversationItem[] = [
   {

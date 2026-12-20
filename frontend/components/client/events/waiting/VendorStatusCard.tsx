@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { WaitingVendorItem, VendorStatus } from './types';
+import { WaitingVendorItem, VendorStatus } from '@/components/client/events/waiting/types';
 
 interface VendorStatusCardProps {
   vendor: WaitingVendorItem;

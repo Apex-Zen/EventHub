@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { PackageItem } from '../../services/managerApi';
+import { PackageItem } from '@/services/managerApi';
 import { CheckCircle2 } from 'lucide-react';
 
 interface PackageApprovalQueueProps {

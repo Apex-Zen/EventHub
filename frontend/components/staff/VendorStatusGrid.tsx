@@ -1,4 +1,4 @@
-import VendorActions from "./VendorActions";
+import VendorActions from "@/components/staff/VendorActions";
 
 type VendorStatus = {
   category: string;

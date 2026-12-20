@@ -1,5 +1,5 @@
-import type { LastScanSummary } from "./scanner-types";
-import { ClockHistoryIcon } from "./ui";
+import type { LastScanSummary } from "@/components/gate-staff/scanner-types";
+import { ClockHistoryIcon } from "@/components/shared/ui";
 
 export interface ScanStatusBarProps {
   busy: boolean;

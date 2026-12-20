@@ -1,8 +1,8 @@
 import type { FormEvent } from "react";
-import { ManualCodeForm } from "./manual-code-form";
-import { ScanStatusBar } from "./scan-status-bar";
-import type { LastScanSummary, ScanResult } from "./scanner-types";
-import { ActionButton } from "./ui";
+import { ManualCodeForm } from "@/components/gate-staff/manual-code-form";
+import { ScanStatusBar } from "@/components/gate-staff/scan-status-bar";
+import type { LastScanSummary, ScanResult } from "@/components/gate-staff/scanner-types";
+import { ActionButton } from "@/components/shared/ui";
 
 interface ScannerFooterProps {
   result: ScanResult | null;

@@ -8,7 +8,7 @@ import {
   TimelineOnTheDayCard,
   BeforeTheDayItem,
   TimelineItem,
-} from '@/components/events/confirmed';
+} from '@/components/client/events/confirmed';
 
 const BEFORE_THE_DAY_ITEMS: BeforeTheDayItem[] = [
   {

@@ -2,7 +2,7 @@
 'use client';
 
 import React from 'react';
-import { PackageRecord } from '../../services/packagesApi';
+import { PackageRecord } from '@/services/packagesApi';
 
 interface PackageListTableProps {
   packages: PackageRecord[];

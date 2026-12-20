@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { PlanningCardProps } from './types';
+import { PlanningCardProps } from '@/components/client/dashboard/types';
 
 export default function PlanningCard({ card }: PlanningCardProps) {
   return (

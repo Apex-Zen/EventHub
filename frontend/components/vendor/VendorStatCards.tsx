@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { formatLkr, useDemoPayoutSummary } from '../vendor/payouts/data';
-import { usePackageRequests } from '../vendor/package-requests/use-package-requests';
+import { formatLkr, useDemoPayoutSummary } from '@/app/vendor/payouts/data';
+import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
 
 export default function VendorStatCards() {
   const pendingRequestCount = usePackageRequests().filter((request) => request.status === 'pending').length;

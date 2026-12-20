@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import EventListItem from './EventListItem';
-import { EventItemData, EventTabCategory, YourEventsSectionProps } from './types';
+import EventListItem from '@/components/client/dashboard/EventListItem';
+import { EventItemData, EventTabCategory, YourEventsSectionProps } from '@/components/client/dashboard/types';
 
 const defaultEvents: EventItemData[] = [
   {

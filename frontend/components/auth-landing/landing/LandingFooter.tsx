@@ -1,4 +1,4 @@
-import Brand from "../Brand";
+import Brand from "@/components/auth-landing/Brand";
 
 export default function LandingFooter() {
   return (

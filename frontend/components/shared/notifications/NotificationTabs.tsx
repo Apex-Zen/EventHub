@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { NotificationFilter } from './types';
+import { NotificationFilter } from '@/components/shared/notifications/types';
 
 interface NotificationTabsProps {
   activeTab: NotificationFilter;

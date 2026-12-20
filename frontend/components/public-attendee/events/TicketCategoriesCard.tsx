@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { TicketTier } from './types';
+import { TicketTier } from '@/components/public-attendee/events/types';
 
 interface TicketCategoriesCardProps {
   tiers: TicketTier[];

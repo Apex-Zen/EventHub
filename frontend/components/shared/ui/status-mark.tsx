@@ -1,4 +1,4 @@
-import { CheckIcon, CrossIcon } from "./icons";
+import { CheckIcon, CrossIcon } from "@/components/shared/ui/icons";
 
 export interface StatusMarkProps {
   allowed: boolean;

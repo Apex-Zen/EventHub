@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DashboardHeader } from "./dashboard-header";
+import { DashboardHeader } from "@/components/shared/layout/dashboard-header";
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   return (

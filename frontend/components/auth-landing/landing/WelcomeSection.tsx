@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import LandingContent from "./LandingContent";
-import type { AccountRole, LandingAuthAction } from "./types";
+import LandingContent from "@/components/auth-landing/landing/LandingContent";
+import type { AccountRole, LandingAuthAction } from "@/components/auth-landing/landing/types";
 
 type WelcomeRole = {
   role: AccountRole;

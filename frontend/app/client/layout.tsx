@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Navbar from '@/components/Navbar';
+import Navbar from '@/components/client/Navbar';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (

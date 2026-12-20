@@ -1,5 +1,5 @@
 import React from 'react';
-import { VendorReviewItem } from './types';
+import { VendorReviewItem } from '@/components/client/vendors/profile/types';
 
 interface VendorReviewListProps {
   reviews: VendorReviewItem[];

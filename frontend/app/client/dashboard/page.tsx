@@ -2,7 +2,7 @@ import {
   WelcomeHero,
   PlanningSection,
   YourEventsSection,
-} from '@/components/dashboard';
+} from '@/components/client/dashboard';
 
 export default function ClientDashboard() {
   return (

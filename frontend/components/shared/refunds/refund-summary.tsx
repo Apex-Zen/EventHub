@@ -1,5 +1,5 @@
 import { refundDetails, refundSteps } from "@/lib/refund-data";
-import { DetailList } from "@/components/ui/detail-list";
+import { DetailList } from "@/components/shared/ui/detail-list";
 
 export function RefundSummary() {
   const firstIncompleteIndex = refundSteps.findIndex((step) => !step.complete);

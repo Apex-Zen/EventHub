@@ -1,5 +1,5 @@
 import React from 'react';
-import { PackageItem } from './types';
+import { PackageItem } from '@/components/client/vendors/types';
 
 interface PackageSummaryCardProps {
   title?: string;

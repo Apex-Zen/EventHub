@@ -1,6 +1,6 @@
 import React from 'react';
-import { InboxItem } from './types';
-import InboxCardItem from './InboxCardItem';
+import { InboxItem } from '@/components/client/messages/types';
+import InboxCardItem from '@/components/client/messages/InboxCardItem';
 
 interface InboxListProps {
   items: InboxItem[];

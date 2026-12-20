@@ -1,6 +1,6 @@
-import PasswordFields from "../PasswordFields";
-import CodeInput from "../CodeInput";
-import FormAlert from "../FormAlert";
+import PasswordFields from "@/components/auth-landing/PasswordFields";
+import CodeInput from "@/components/auth-landing/CodeInput";
+import FormAlert from "@/components/auth-landing/FormAlert";
 
 import type { FormEvent } from "react";
 

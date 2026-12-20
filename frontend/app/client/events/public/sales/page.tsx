@@ -11,7 +11,7 @@ import {
   TierSalesRow,
   DailyTicketSale,
   PurchaseRow,
-} from '@/components/events/public/sales';
+} from '@/components/public-attendee/events/sales';
 
 const KPI_ITEMS: SalesKpiItem[] = [
   {

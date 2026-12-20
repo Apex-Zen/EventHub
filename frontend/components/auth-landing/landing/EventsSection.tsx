@@ -1,5 +1,5 @@
-import LocationIcon from "../icon/LocationIcon";
-import LandingContent from "./LandingContent";
+import LocationIcon from "@/components/auth-landing/icon/LocationIcon";
+import LandingContent from "@/components/auth-landing/landing/LandingContent";
 
 const events = [
   {

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { INITIAL_KPIS, KpiMetrics } from '../../services/managerApi';
+import { INITIAL_KPIS, KpiMetrics } from '@/services/managerApi';
 
 interface KpiSummaryGridProps {
   metrics: KpiMetrics;

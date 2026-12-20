@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { PackageVendor } from './types';
-import ServiceDropdown from './ServiceDropdown';
+import { PackageVendor } from '@/components/client/events/package/types';
+import ServiceDropdown from '@/components/client/events/package/ServiceDropdown';
 
 interface PackageVendorsTableProps {
   vendors: PackageVendor[];

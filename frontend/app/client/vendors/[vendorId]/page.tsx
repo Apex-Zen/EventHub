@@ -10,8 +10,8 @@ import {
   VendorAboutSection,
   VendorServicesSection,
   VendorProfileDetail,
-} from '@/components/vendors/profile';
-import { defaultMockVendors } from '@/components/vendors';
+} from '@/components/client/vendors/profile';
+import { defaultMockVendors } from '@/components/client/vendors';
 
 /* ─────────────────────────────────────────────────────────────
    Mock data repository

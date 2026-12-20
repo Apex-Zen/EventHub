@@ -1,6 +1,6 @@
-import { getResultPresentation } from "../lib/scanner";
-import type { ScanResult } from "./scanner-types";
-import { DetailList, MessageCard, StatusMark } from "./ui";
+import { getResultPresentation } from "@/lib/scanner";
+import type { ScanResult } from "@/components/gate-staff/scanner-types";
+import { DetailList, MessageCard, StatusMark } from "@/components/shared/ui";
 
 export function TicketResult({ result }: { result: ScanResult }) {
   const presentation = getResultPresentation(result);

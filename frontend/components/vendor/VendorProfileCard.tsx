@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React from 'react';
-import { profileStore } from '../vendor/profile/store';
+import { profileStore } from '@/app/vendor/profile/store';
 
 export default function VendorProfileCard() {
   const { form, photoUrl } = profileStore.useValue();

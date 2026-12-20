@@ -6,7 +6,7 @@ import {
   CancelHeroBanner,
   CancelReasonCard,
   CancelPenaltyCard,
-} from '@/components/events/cancel';
+} from '@/components/client/events/cancel';
 
 export default function CancelEventPage() {
   const params = useParams();

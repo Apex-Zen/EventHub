@@ -6,7 +6,7 @@ import {
   SlotLockCountdownCard,
   HoldVendorsSidebar,
   HoldVendorItem,
-} from '@/components/events/hold';
+} from '@/components/client/events/hold';
 
 const HOLD_VENDORS: HoldVendorItem[] = [
   {

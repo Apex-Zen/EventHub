@@ -1,4 +1,4 @@
-import { BadgeVariant } from '@/components/dashboard/types';
+import { BadgeVariant } from '@/components/client/dashboard/types';
 
 export interface HoldVendorItem {
   id: string;

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { EventSummary } from './types';
+import { EventSummary } from '@/components/shared/notifications/types';
 
 interface NotificationEventSidebarProps {
   event?: EventSummary;

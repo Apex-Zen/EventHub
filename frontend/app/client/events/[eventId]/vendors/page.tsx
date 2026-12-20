@@ -10,7 +10,7 @@ import {
   defaultMockVendors,
   VendorItem,
   PackageItem,
-} from '@/components/vendors';
+} from '@/components/client/vendors';
 
 // Category id → display name mapping
 const CATEGORY_MAP: Record<string, string> = {

@@ -1,14 +1,14 @@
 "use client";
 
-import { DashboardPanel } from "@/components/ui/dashboard-panel";
+import { DashboardPanel } from "@/components/shared/ui/dashboard-panel";
 import {
   paymentEvents,
   type PaymentEntry,
   type PaymentEventId,
   type PaymentType,
 } from "@/lib/payment-data";
-import { PaymentHistoryTable } from "./payment-history-table";
-import { VendorMilestoneList } from "./vendor-milestone-list";
+import { PaymentHistoryTable } from "@/components/shared/payments/payment-history-table";
+import { VendorMilestoneList } from "@/components/shared/payments/vendor-milestone-list";
 
 export function PaymentProgress({
   activeEvent,

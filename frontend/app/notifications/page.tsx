@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 import { managerApi, NotificationItem } from '../../services/managerApi';
 
 type NotificationFilter = 'All' | 'Approvals' | 'Event day' | 'Money';

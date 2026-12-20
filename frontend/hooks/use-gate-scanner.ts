@@ -10,7 +10,7 @@ import type {
   EventStats,
   LastScanSummary,
   ScanResult,
-} from "../components/scanner-types";
+} from "@/components/gate-staff/scanner-types";
 import {
   DEFAULT_EVENT_ID,
   extractTicketCode,

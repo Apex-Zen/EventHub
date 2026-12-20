@@ -1,4 +1,4 @@
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { ImagePlaceholder } from "@/components/shared/ui/image-placeholder";
 import {
   checkoutEvent,
   formatLkr,
