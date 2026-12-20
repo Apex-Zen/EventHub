@@ -12,6 +12,7 @@ import {
   WaitingVendorItem,
 } from '@/components/client/events/waiting';
 import { defaultMockVendors } from '@/components/client/vendors';
+import { isPaymentEventId } from '@/lib/payment-data';
 
 function parsePositiveNumber(value: string | null, fallback: number): number {
   if (value === null || value.trim() === '') return fallback;
@@ -105,8 +106,15 @@ function WaitingForVendorsPageContent() {
   // Handle pay deposit action
   const handlePayDeposit = () => {
     const currentParams = new URLSearchParams(searchParams.toString());
-    const query = currentParams.toString();
-    router.push(`/client/events/${encodeURIComponent(eventId)}/deposit${query ? `?${query}` : ''}`);
+    const paymentEvent = eventType.trim().toLowerCase();
+    if (!currentParams.has('event') && isPaymentEventId(paymentEvent)) {
+      currentParams.set('event', paymentEvent);
+    }
+    if (!currentParams.has('eventId')) {
+      currentParams.set('eventId', eventId);
+    }
+    currentParams.set('type', 'deposit');
+    router.push(`/card-payment?${currentParams.toString()}`);
   };
 
   // Stepper navigation handler
