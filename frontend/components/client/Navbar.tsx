@@ -10,7 +10,7 @@ export default function Navbar() {
 
   const isHomeActive = pathname === '/client/dashboard' || pathname === '/';
   const isEventsActive = pathname.startsWith('/client/events');
-  const isPaymentsActive = pathname.startsWith('/client/payments');
+  const isPaymentsActive = pathname.startsWith('/payment-progress');
   const isMessagesActive = pathname.startsWith('/client/messages');
 
   return (
@@ -37,7 +37,7 @@ export default function Navbar() {
             My events
           </Link>
           <Link
-            href="/client/payments"
+            href="/payment-progress"
             className={isPaymentsActive ? 'text-[#266665] font-semibold' : 'text-gray-600 hover:text-[#266665]'}
           >
             Payments

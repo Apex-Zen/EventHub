@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ProfileAvatar from "@/components/client/profile/ProfileAvatar";
 
 const paymentRoutes = new Set([
   "/card-payment",
@@ -9,16 +11,17 @@ const paymentRoutes = new Set([
 ]);
 
 const navigationItems = [
-  { label: "Home", href: "/" },
-  { label: "My events", href: "/" },
+  { label: "Home", href: "/client/dashboard" },
+  { label: "My events", href: "/client/events" },
   { label: "Payments", href: "/payment-progress" },
   { label: "Receipts", href: "/receipts" },
   { label: "Refund status", href: "/refund-status" },
-  { label: "Messages", href: "/" },
+  { label: "Messages", href: "/client/messages" },
 ];
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
     <header className="dashboard-header">
@@ -29,16 +32,20 @@ export function DashboardHeader() {
         </svg>
         <span>EventHub</span>
       </Link>
-      <nav className="dashboard-nav" aria-label="Main navigation">
+      <nav
+        className={`dashboard-nav${isMenuOpen ? " is-open" : ""}`}
+        id="main-navigation"
+        aria-label="Main navigation"
+      >
         {navigationItems.map((item) => {
           const isPaymentsItem = item.href === "/payment-progress";
           const isActive = isPaymentsItem
             ? paymentRoutes.has(pathname)
-            : (item.href === "/receipts" || item.href === "/refund-status") &&
-              pathname === item.href;
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               href={item.href}
+              onClick={() => setIsMenuOpen(false)}
               className={isActive ? "active" : ""}
               aria-current={pathname === item.href ? "page" : undefined}
               key={item.label}
@@ -49,17 +56,49 @@ export function DashboardHeader() {
         })}
       </nav>
       <div className="dashboard-user">
-        <span className="notification-icon" aria-label="3 notifications">
+        <Link
+          href="/client/notifications"
+          className="notification-icon"
+          aria-label="Notifications"
+          aria-current={pathname === "/client/notifications" ? "page" : undefined}
+          onClick={() => setIsMenuOpen(false)}
+        >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
             <path d="M10 21h4" />
           </svg>
-          <b>3</b>
-        </span>
-        <span className="user-avatar" aria-hidden="true">
-          NP
-        </span>
-        <span className="user-name">Nadeesha P.</span>
+          <b aria-hidden="true">3</b>
+        </Link>
+        <Link
+          href="/client/profile"
+          className="dashboard-profile-link"
+          aria-label="Nadeesha P. profile"
+          aria-current={pathname === "/client/profile" ? "page" : undefined}
+          onClick={() => setIsMenuOpen(false)}
+        >
+          <ProfileAvatar
+            alt=""
+            className="user-avatar h-8 w-8"
+            fallbackText="NP"
+          />
+          <span className="user-name">Nadeesha P.</span>
+        </Link>
+        <button
+          type="button"
+          className="dashboard-menu-toggle"
+          aria-label={isMenuOpen ? "Close navigation" : "Open navigation"}
+          aria-controls="main-navigation"
+          aria-expanded={isMenuOpen}
+          onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            {isMenuOpen ? (
+              <path d="m6 6 12 12M18 6 6 18" />
+            ) : (
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            )}
+          </svg>
+        </button>
       </div>
     </header>
   );
