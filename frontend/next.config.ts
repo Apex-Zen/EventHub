@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
     root: process.cwd(),
     rules: {
       "*.css": {
+        condition: {
+          all: [
+            { not: "foreign" },
+            { path: /(^|\/)app\/globals\.css$/ },
+          ],
+        },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
