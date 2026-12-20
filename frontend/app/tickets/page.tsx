@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MoneyAmount } from "../components/money-amount";
 import { QrCode } from "../components/qr-code";
 import { SiteHeader } from "../components/site-header";
@@ -13,6 +13,9 @@ import {
 } from "../lib/public-ticketing";
 
 function formatPaymentTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unavailable";
+
   return new Intl.DateTimeFormat("en-GB", {
     weekday: "short",
     day: "numeric",
@@ -20,25 +23,61 @@ function formatPaymentTime(value: string) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export default function TicketsPage() {
   const [printNotice, setPrintNotice] = useState("");
+  const printCleanupTimerRef = useRef<number | null>(null);
+  const afterPrintCleanupRef = useRef<(() => void) | null>(null);
   const { isLoaded, order } = usePublicOrder();
   const purchasedTickets = order?.tickets;
 
   function printOrder(target: "tickets" | "receipt") {
+    if (afterPrintCleanupRef.current) afterPrintCleanupRef.current();
+
     const clearPrintMode = () => {
+      if (afterPrintCleanupRef.current === clearPrintMode) {
+        afterPrintCleanupRef.current = null;
+      }
+      window.removeEventListener("afterprint", clearPrintMode);
+      if (printCleanupTimerRef.current !== null) {
+        window.clearTimeout(printCleanupTimerRef.current);
+        printCleanupTimerRef.current = null;
+      }
       delete document.body.dataset.printTarget;
       setPrintNotice("Print dialog closed. Choose Save as PDF in the dialog to download.");
     };
 
+    afterPrintCleanupRef.current = clearPrintMode;
+
+    delete document.body.dataset.printTarget;
     document.body.dataset.printTarget = target;
     setPrintNotice("Print dialog opened. Choose Save as PDF to download.");
     window.addEventListener("afterprint", clearPrintMode, { once: true });
-    window.print();
+
+    try {
+      window.print();
+    } catch {
+      clearPrintMode();
+      setPrintNotice("Could not open the print dialog. Please try again.");
+    }
+
+    printCleanupTimerRef.current = window.setTimeout(clearPrintMode, 1500);
   }
+
+  useEffect(() => {
+    return () => {
+      if (afterPrintCleanupRef.current) {
+        const cleanup = afterPrintCleanupRef.current;
+        window.removeEventListener("afterprint", cleanup);
+      }
+      if (printCleanupTimerRef.current !== null) {
+        window.clearTimeout(printCleanupTimerRef.current);
+      }
+      delete document.body.dataset.printTarget;
+    };
+  }, []);
 
   if (!isLoaded) {
     return (
@@ -82,7 +121,6 @@ export default function TicketsPage() {
             <p>
               Sent to {order.attendee.email}. Each QR code lets one person in, once.
             </p>
-            <span className="demo-receipt-note">Demo confirmation — no real payment was processed.</span>
           </div>
         </section>
 
@@ -125,25 +163,58 @@ export default function TicketsPage() {
           </section>
 
           <aside className="content-card receipt-card" aria-labelledby="receipt-title">
-            <h2 id="receipt-title">Receipt</h2>
-            <dl className="receipt-details">
+            <header className="receipt-header">
+              <div>
+                <p className="receipt-kicker">Official payment receipt</p>
+                <h2 id="receipt-title">EventHub</h2>
+              </div>
+              <span className="receipt-status">Paid</span>
+            </header>
+
+            <dl className="receipt-details receipt-meta">
               <div>
                 <dt>Receipt no.</dt>
                 <dd className="numeric-text">{order.receipt.receiptNumber}</dd>
               </div>
               <div>
-                <dt>Paid</dt>
-                <dd><MoneyAmount amount={order.receipt.amount} /></dd>
-              </div>
-              <div>
-                <dt>Card</dt>
-                <dd>{order.receipt.card}</dd>
-              </div>
-              <div>
-                <dt>Time</dt>
+                <dt>Payment date</dt>
                 <dd>{formatPaymentTime(order.receipt.paidAt)}</dd>
               </div>
+              <div>
+                <dt>Payment method</dt>
+                <dd>{order.receipt.card}</dd>
+              </div>
             </dl>
+
+            <section className="receipt-order" aria-label="Receipt order details">
+              <h3>Event and order</h3>
+              <p className="receipt-event-name">{EVENT_DETAILS.title}</p>
+              <p className="receipt-event-meta">
+                {EVENT_DETAILS.shortDate} · {EVENT_DETAILS.time}<br />
+                {EVENT_DETAILS.location}
+              </p>
+
+              <div className="receipt-items" role="table" aria-label="Itemized tickets">
+                <div className="receipt-item receipt-item-heading" role="row">
+                  <span role="columnheader">Item</span>
+                  <span role="columnheader">Qty</span>
+                  <span role="columnheader">Amount</span>
+                </div>
+                {TICKET_TIERS.filter((tier) => order.quantities[tier.id] > 0).map((tier) => (
+                  <div className="receipt-item" role="row" key={tier.id}>
+                    <span role="cell">{tier.name}</span>
+                    <span role="cell">{order.quantities[tier.id]}</span>
+                    <MoneyAmount amount={tier.price * order.quantities[tier.id]} />
+                  </div>
+                ))}
+              </div>
+
+              <div className="receipt-total">
+                <span>Total paid</span>
+                <MoneyAmount amount={order.receipt.amount} />
+              </div>
+            </section>
+
             <div className="receipt-actions">
               <button
                 className="receipt-download-primary"
