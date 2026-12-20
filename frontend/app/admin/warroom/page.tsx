@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Sidebar } from '@/components/admin/navigation/sidebar';
-import { managerApi } from '../../services/managerApi';
+import { managerApi } from '@/services/managerApi';
 
 const eventNames: Record<string, string> = {
   'perera-silva': 'Perera–Silva wedding',
@@ -193,7 +193,7 @@ export default function WarRoomPage() {
     managerApi.completeEventAndReleasePayout(eventIds[selectedEvent], eventNames[selectedEvent]);
     setIsCompletionModalOpen(false);
     showToast(`${eventNames[selectedEvent]} completed — stage 3 released. Opening Finance…`, 'success');
-    navigationTimer.current = setTimeout(() => router.push('/finance'), 1100);
+    navigationTimer.current = setTimeout(() => router.push('/admin/finance'), 1100);
   };
 
   const statusStyles = {

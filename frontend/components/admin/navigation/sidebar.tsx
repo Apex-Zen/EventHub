@@ -67,20 +67,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const navItems: SidebarNavItem[] = [
-    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-    { label: 'Vendors', href: '/vendors', icon: Store },
-    { label: 'Blacklist', href: '/blacklist', icon: ShieldBan },
-    { label: 'Staff', href: '/staff', icon: Users2 },
-    { label: 'Users', href: '/users', icon: UserCheck },
-    { label: 'Packages', href: '/packages', icon: PackageCheck },
-    { label: 'War Room', href: '/warroom', icon: Radio },
+    { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
+    { label: 'Vendors', href: '/admin/vendors', icon: Store },
+    { label: 'Blacklist', href: '/admin/blacklist', icon: ShieldBan },
+    { label: 'Staff', href: '/admin/staff', icon: Users2 },
+    { label: 'Users', href: '/admin/users', icon: UserCheck },
+    { label: 'Packages', href: '/admin/packages', icon: PackageCheck },
+    { label: 'War Room', href: '/admin/warroom', icon: Radio },
     { label: 'Check-in', href: '/checkin', icon: QrCode },
-    { label: 'Incidents', href: '/incidents', icon: AlertTriangle },
-    { label: 'Disputes', href: '/disputes', icon: Scale },
-    { label: 'Audit logs', href: '/audit-logs', icon: FileText },
-    { label: 'Finance', href: '/finance', icon: Wallet },
-    { label: 'Reports', href: '/reports', icon: FileBarChart2 },
+    { label: 'Incidents', href: '/admin/incidents', icon: AlertTriangle },
+    { label: 'Disputes', href: '/admin/disputes', icon: Scale },
+    { label: 'Audit logs', href: '/admin/audit-logs', icon: FileText },
+    { label: 'Finance', href: '/admin/finance', icon: Wallet },
+    { label: 'Reports', href: '/admin/reports', icon: FileBarChart2 },
     { label: 'Gate scans', href: '/gates', icon: ScanLine },
     { label: 'Chat', href: '/chats', icon: MessagesSquare },
     { label: 'Notifications', href: '/notifications', icon: Bell },
@@ -180,8 +180,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <nav className="flex-1 overflow-y-auto px-0 py-2 space-y-0.5 text-[14px]">
           {navItems.map((item) => {
             const isActive =
-              item.href === '/dashboard'
-                ? pathname === '/dashboard' || pathname === '/'
+              item.href === '/admin/dashboard'
+                ? pathname === '/admin/dashboard'
                 : pathname === item.href;
 
             const Icon = item.icon;

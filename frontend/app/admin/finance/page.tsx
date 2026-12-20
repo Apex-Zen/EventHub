@@ -19,8 +19,8 @@ import {
   FinancePayout,
   FinancePayoutStatus,
   formatLkr,
-} from '../../services/financeApi';
-import { managerApi } from '../../services/managerApi';
+} from '@/services/financeApi';
+import { managerApi } from '@/services/managerApi';
 
 type Period = 'This month' | 'Quarter' | 'Year' | 'Custom';
 type ExportFormat = 'csv' | 'pdf';

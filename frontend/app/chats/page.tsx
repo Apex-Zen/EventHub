@@ -183,7 +183,7 @@ export default function ChatsPage() {
               <header className="border-b border-slate-100 pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-xl font-semibold text-slate-900">{activeEvent.name}</h2>
-                  <Link className="text-sm font-medium text-emerald-700 hover:text-emerald-800" href="/dashboard">
+                  <Link className="text-sm font-medium text-emerald-700 hover:text-emerald-800" href="/admin/dashboard">
                     Event details
                   </Link>
                 </div>
