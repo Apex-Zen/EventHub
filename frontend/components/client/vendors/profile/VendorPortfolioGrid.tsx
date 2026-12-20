@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { VendorPortfolioImage } from './types';
+import { VendorPortfolioImage } from '@/components/client/vendors/profile/types';
 
 interface VendorPortfolioGridProps {
   images: VendorPortfolioImage[];

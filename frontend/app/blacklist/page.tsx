@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Search, X } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 type BlacklistStatus = 'Blacklisted' | 'Ban lifted';
 

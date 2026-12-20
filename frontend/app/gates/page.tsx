@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDownToLine } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 const scansByTime = [
   { time: '5 pm', scans: 78 },

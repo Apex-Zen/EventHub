@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { PublicEventFormData } from './types';
-import CustomDropdown from '../create/CustomDropdown';
-import MiniCalendar from '../create/MiniCalendar';
-import { DISTRICT_OPTIONS } from '../create/types';
+import { PublicEventFormData } from '@/components/public-attendee/events/types';
+import CustomDropdown from '@/components/client/events/create/CustomDropdown';
+import MiniCalendar from '@/components/client/events/create/MiniCalendar';
+import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 
 interface PublicEventDetailsCardProps {
   data: PublicEventFormData;

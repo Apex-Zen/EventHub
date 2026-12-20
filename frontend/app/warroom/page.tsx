@@ -14,7 +14,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { Sidebar } from '../../components/navigation/sidebar';
+import { Sidebar } from '@/components/admin/navigation/sidebar';
 import { managerApi } from '../../services/managerApi';
 
 const eventNames: Record<string, string> = {

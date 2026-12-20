@@ -1,5 +1,5 @@
-import { vendorCategories, validateIdentityDocument } from "../../lib/auth";
-import TextField from "../TextField";
+import { vendorCategories, validateIdentityDocument } from "@/lib/auth";
+import TextField from "@/components/auth-landing/TextField";
 
 
 export type VendorFieldsProps = {

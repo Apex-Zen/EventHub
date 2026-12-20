@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { receipts, receiptYears } from "@/lib/receipt-data";
-import { PrintButton } from "@/components/ui/print-button";
-import { downloadReceiptsZip } from "./receipt-download";
-import { ReceiptFilters } from "./receipt-filters";
-import { ReceiptTable } from "./receipt-table";
+import { PrintButton } from "@/components/shared/ui/print-button";
+import { downloadReceiptsZip } from "@/components/shared/receipts/receipt-download";
+import { ReceiptFilters } from "@/components/shared/receipts/receipt-filters";
+import { ReceiptTable } from "@/components/shared/receipts/receipt-table";
 
 const receiptEvents = [...new Set(receipts.map((receipt) => receipt.event))];
 

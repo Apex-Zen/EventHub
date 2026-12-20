@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import StatusBadge from '@/components/dashboard/StatusBadge';
-import { BeforeTheDayItem } from './types';
+import StatusBadge from '@/components/client/dashboard/StatusBadge';
+import { BeforeTheDayItem } from '@/components/client/events/confirmed/types';
 
 interface BeforeTheDayCardProps {
   items: BeforeTheDayItem[];

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 interface AuditLog {
   time: string;

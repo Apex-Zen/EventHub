@@ -1,4 +1,4 @@
-import { YourEventsSection } from '@/components/dashboard';
+import { YourEventsSection } from '@/components/client/dashboard';
 
 export default function MyEventsPage() {
   return (

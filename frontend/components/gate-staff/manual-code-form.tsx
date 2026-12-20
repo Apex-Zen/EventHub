@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { ActionButton } from "./ui";
+import { ActionButton } from "@/components/shared/ui";
 
 export interface ManualCodeFormProps {
   value: string;

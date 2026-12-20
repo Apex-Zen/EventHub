@@ -1,7 +1,7 @@
 import type { Receipt } from "@/lib/receipt-data";
-import { PrintButton } from "@/components/ui/print-button";
-import { downloadReceiptPdf } from "./receipt-download";
-import { TableFrame } from "@/components/ui/table-frame";
+import { PrintButton } from "@/components/shared/ui/print-button";
+import { downloadReceiptPdf } from "@/components/shared/receipts/receipt-download";
+import { TableFrame } from "@/components/shared/ui/table-frame";
 
 export function ReceiptTable({ receipts }: { receipts: Receipt[] }) {
   return (

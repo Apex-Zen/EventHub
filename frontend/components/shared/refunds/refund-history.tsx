@@ -1,5 +1,5 @@
 import { refundHistory } from "@/lib/refund-data";
-import { TableFrame } from "@/components/ui/table-frame";
+import { TableFrame } from "@/components/shared/ui/table-frame";
 
 export function RefundHistory() {
   return (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { TimelineItem } from './types';
+import { TimelineItem } from '@/components/client/events/confirmed/types';
 
 interface TimelineOnTheDayCardProps {
   items: TimelineItem[];

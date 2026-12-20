@@ -1,5 +1,5 @@
 import React from 'react';
-import { VendorServiceItem } from './types';
+import { VendorServiceItem } from '@/components/client/vendors/profile/types';
 
 interface VendorServicesSectionProps {
   services: VendorServiceItem[];

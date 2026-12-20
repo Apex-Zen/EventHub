@@ -1,5 +1,5 @@
 import React from 'react';
-import { StatusBadgeProps, BadgeVariant } from './types';
+import { StatusBadgeProps, BadgeVariant } from '@/components/client/dashboard/types';
 
 export default function StatusBadge({
   text,

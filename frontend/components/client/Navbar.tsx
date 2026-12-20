@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import LocationIcon from './icons/LocationIcon';
-import ProfileAvatar from './profile/ProfileAvatar';
+import LocationIcon from '@/components/shared/icons/LocationIcon';
+import ProfileAvatar from '@/components/client/profile/ProfileAvatar';
 
 export default function Navbar() {
   const pathname = usePathname();

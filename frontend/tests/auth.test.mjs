@@ -18,6 +18,13 @@ function compile(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
 }
+function resolveSourceImport(file, specifier) {
+  const base = specifier.startsWith("@/")
+    ? new URL(specifier.slice(2), new URL("../", import.meta.url))
+    : new URL(specifier, new URL(file, new URL("../", import.meta.url)));
+  if (!/\.(?:[cm]?[jt]sx?)$/.test(base.pathname)) base.pathname += ".tsx";
+  return fileURLToPath(base).slice(root.length);
+}
 function harness(initial = [], verificationOptions = {}) {
   const storage = new Map([["eventhub.demo.accounts", JSON.stringify(initial)]]);
   const localStorage = {
@@ -390,13 +397,12 @@ test("recovery tabs support keyboard navigation, roving focus, and linked panels
       require(name) {
         if (name === "react/jsx-runtime") return runtime;
         if (name === "react") return { useRef: value => ({ current: value }) };
-        const target = new URL(name + ".tsx", new URL(file, new URL("../", import.meta.url)));
-        return load(fileURLToPath(target).slice(root.length));
+        return load(resolveSourceImport(file, name));
       },
     });
     return exports;
   }
-  const Form = load("component/auth/ForgotPasswordForm.tsx").default;
+  const Form = load("components/auth-landing/auth/ForgotPasswordForm.tsx").default;
   const selected = [];
   const focused = [];
   const tree = Form({
@@ -443,8 +449,7 @@ test("authentication components render login, both signups, recovery, reset, ver
         if (name === "react/jsx-runtime") return runtime;
         if (name === "react") return React;
         if (name.endsWith("/lib/auth")) return harness().service;
-        const target = new URL(name + ".tsx", new URL(file, new URL("../", import.meta.url)));
-        return load(fileURLToPath(target).slice(root.length));
+        return load(resolveSourceImport(file, name));
       },
     });
     return exports;
@@ -453,8 +458,8 @@ test("authentication components render login, both signups, recovery, reset, ver
   for (const [mode, role] of [["login", "Client"], ["signup", "Client"], ["signup", "Vendor"]]) {
     h.render().openAuth(mode, role);
     const flow = h.render();
-    const vendorFields = React.createElement(load("component/auth/VendorFields.tsx").default, flow.vendorFields);
-    const html = renderToStaticMarkup(React.createElement(load("component/auth/AccountForm.tsx").default, { ...flow.accountForm, vendorFields }));
+    const vendorFields = React.createElement(load("components/auth-landing/auth/VendorFields.tsx").default, flow.vendorFields);
+    const html = renderToStaticMarkup(React.createElement(load("components/auth-landing/auth/AccountForm.tsx").default, { ...flow.accountForm, vendorFields }));
     assert.match(html, /<form/);
     if (mode === "signup" && role === "Vendor") {
       assert.doesNotMatch(html, /Username|Sign up with Google|class="auth-divider"/);
@@ -480,11 +485,11 @@ test("authentication components render login, both signups, recovery, reset, ver
     }
   }
   for (const [name, group] of [["ForgotPasswordForm", "forgotPasswordForm"], ["ResetPasswordForm", "resetPasswordForm"]]) {
-    const html = renderToStaticMarkup(React.createElement(load("component/auth/" + name + ".tsx").default, h.render()[group]));
+    const html = renderToStaticMarkup(React.createElement(load("components/auth-landing/auth/" + name + ".tsx").default, h.render()[group]));
     assert.match(html, /<form/);
   }
   const verificationHtml = renderToStaticMarkup(React.createElement(
-    load("component/auth/VerifyEmailForm.tsx").default,
+    load("components/auth-landing/auth/VerifyEmailForm.tsx").default,
     h.render().verifyEmailForm
   ));
   assert.match(verificationHtml, /Check your email/);
@@ -493,7 +498,7 @@ test("authentication components render login, both signups, recovery, reset, ver
   assert.equal((verificationHtml.match(/<input/g) ?? []).length, 6);
   assert.match(verificationHtml, /Verify email/);
   assert.doesNotMatch(verificationHtml, /No code has been sent|verification isn&#x27;t connected/);
-  const html = renderToStaticMarkup(React.createElement(load("component/auth/GoogleStatus.tsx").default, { actions: { goHome() {}, returnToLogin() {} } }));
+  const html = renderToStaticMarkup(React.createElement(load("components/auth-landing/auth/GoogleStatus.tsx").default, { actions: { goHome() {}, returnToLogin() {} } }));
   assert.match(html, /Google/);
 });
 
@@ -620,12 +625,12 @@ test("changed credentials invalidate an in-flight verification", async () => {
 test("verification form submits its six digits to the verification action", async () => {
   const runtime = await import("react/jsx-runtime");
   const formModule = {};
-  vm.runInNewContext(compile("component/auth/VerifyEmailForm.tsx"), {
+  vm.runInNewContext(compile("components/auth-landing/auth/VerifyEmailForm.tsx"), {
     exports: formModule,
     require(name) {
       if (name === "react/jsx-runtime") return runtime;
       if (name === "react") return { useState: () => ["123456".split(""), () => {}], useRef: value => ({ current: value }) };
-      if (name === "../FormAlert") return { default: () => null };
+      if (name === "@/components/auth-landing/FormAlert") return { default: () => null };
       throw new Error("Unexpected import: " + name);
     },
   });

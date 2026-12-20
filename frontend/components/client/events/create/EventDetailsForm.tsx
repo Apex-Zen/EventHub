@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import MiniCalendar from './MiniCalendar';
-import TimeSlotSelector from './TimeSlotSelector';
-import RangeSliderField from './RangeSliderField';
-import CustomDropdown from './CustomDropdown';
+import MiniCalendar from '@/components/client/events/create/MiniCalendar';
+import TimeSlotSelector from '@/components/client/events/create/TimeSlotSelector';
+import RangeSliderField from '@/components/client/events/create/RangeSliderField';
+import CustomDropdown from '@/components/client/events/create/CustomDropdown';
 import {
   EventDetailsFormData,
   TimeSlot,
   EVENT_TYPE_OPTIONS,
   DISTRICT_OPTIONS,
-} from './types';
+} from '@/components/client/events/create/types';
 
 interface EventDetailsFormProps {
   initialData?: Partial<EventDetailsFormData>;

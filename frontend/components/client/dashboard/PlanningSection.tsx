@@ -1,6 +1,6 @@
 import React from 'react';
-import PlanningCard from './PlanningCard';
-import { PlanningCardData, PlanningSectionProps } from './types';
+import PlanningCard from '@/components/client/dashboard/PlanningCard';
+import { PlanningCardData, PlanningSectionProps } from '@/components/client/dashboard/types';
 
 const defaultPlanningCards: PlanningCardData[] = [
   {

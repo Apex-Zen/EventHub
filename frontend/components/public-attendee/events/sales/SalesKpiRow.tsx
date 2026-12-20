@@ -1,5 +1,5 @@
 import React from 'react';
-import { SalesKpiItem } from './types';
+import { SalesKpiItem } from '@/components/public-attendee/events/sales/types';
 
 interface SalesKpiRowProps {
   items: SalesKpiItem[];

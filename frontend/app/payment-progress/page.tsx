@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { PaymentProgressPage } from "@/components/payments/payment-progress-page";
+import { DashboardLayout } from "@/components/shared/layout/dashboard-layout";
+import { PaymentProgressPage } from "@/components/shared/payments/payment-progress-page";
 
 function PaymentProgressFallback() {
   return (

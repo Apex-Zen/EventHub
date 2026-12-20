@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import StatusBadge from '@/components/dashboard/StatusBadge';
-import { HoldVendorItem } from './types';
+import StatusBadge from '@/components/client/dashboard/StatusBadge';
+import { HoldVendorItem } from '@/components/client/events/hold/types';
 
 interface HoldVendorsSidebarProps {
   vendors: HoldVendorItem[];

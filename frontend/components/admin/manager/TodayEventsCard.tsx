@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { TodayEventItem } from '../../services/managerApi';
+import { TodayEventItem } from '@/services/managerApi';
 
 interface TodayEventsCardProps {
   events: TodayEventItem[];

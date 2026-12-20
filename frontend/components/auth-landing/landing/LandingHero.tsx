@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Brand from "../Brand";
-import type { LandingAuthAction } from "./types";
+import Brand from "@/components/auth-landing/Brand";
+import type { LandingAuthAction } from "@/components/auth-landing/landing/types";
 
 type Props = {
   onAuth: LandingAuthAction;

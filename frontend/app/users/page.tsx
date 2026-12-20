@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 type UserStatus = 'Active' | 'Dispute open' | 'Suspended';
 type UserRole = 'Clients' | 'Vendors' | 'Staff';

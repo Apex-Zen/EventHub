@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import BookingStepper from '@/components/events/BookingStepper';
+import BookingStepper from '@/components/client/events/BookingStepper';
 
 interface WaitingPageHeaderProps {
   eventTitle?: string;

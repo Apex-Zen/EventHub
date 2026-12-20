@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
-import { getResultTone } from "../lib/scanner";
-import { CameraErrorBanner } from "./camera-error-banner";
-import { ScanFrame } from "./scan-frame";
-import type { CameraState, ScanResult } from "./scanner-types";
-import { TicketResult } from "./ticket-result";
+import { getResultTone } from "@/lib/scanner";
+import { CameraErrorBanner } from "@/components/gate-staff/camera-error-banner";
+import { ScanFrame } from "@/components/gate-staff/scan-frame";
+import type { CameraState, ScanResult } from "@/components/gate-staff/scanner-types";
+import { TicketResult } from "@/components/gate-staff/ticket-result";
 
 interface ScannerCameraProps {
   videoRef: RefObject<HTMLVideoElement | null>;

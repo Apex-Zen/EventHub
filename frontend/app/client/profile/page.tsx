@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import PrimaryButton from '@/components/ui/PrimaryButton';
-import ProfileAvatar, { PROFILE_PHOTO_SRC } from '@/components/profile/ProfileAvatar';
-import { DISTRICT_OPTIONS } from '@/components/events/create/types';
+import PrimaryButton from '@/components/shared/ui/PrimaryButton';
+import ProfileAvatar, { PROFILE_PHOTO_SRC } from '@/components/client/profile/ProfileAvatar';
+import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 
 const CURRENCY_OPTIONS = [
   'LKR, Sri Lankan rupee',

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { DashboardLayout } from "@/components/shared/layout/dashboard-layout";
 import {
   isPaymentEventId,
   isPaymentType,
   type PaymentEntry,
   type PaymentEventId,
 } from "@/lib/payment-data";
-import { PaymentProgress } from "./payment-progress";
+import { PaymentProgress } from "@/components/shared/payments/payment-progress";
 
 export function PaymentProgressPage() {
   const router = useRouter();

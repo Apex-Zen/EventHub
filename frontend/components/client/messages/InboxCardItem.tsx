@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { InboxItem } from './types';
+import { InboxItem } from '@/components/client/messages/types';
 
 interface InboxCardItemProps {
   item: InboxItem;

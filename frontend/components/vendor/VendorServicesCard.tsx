@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 
-import { servicesStore } from '../vendor/services/store';
+import { servicesStore } from '@/app/vendor/services/store';
 
 export default function VendorServicesCard() {
   const services = servicesStore.useValue();

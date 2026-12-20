@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sidebar } from './sidebar';
+import { Sidebar } from '@/components/admin/navigation/sidebar';
 
 interface WorkspacePageLayoutProps {
   title: string;

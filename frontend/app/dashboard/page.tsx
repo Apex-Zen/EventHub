@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Sidebar } from '../../components/navigation/sidebar';
-import { DashboardHeader } from '../../components/manager/DashboardHeader';
-import { KpiSummaryGrid } from '../../components/manager/KpiSummaryGrid';
-import { PackageApprovalQueue } from '../../components/manager/PackageApprovalQueue';
-import { TodayEventsCard } from '../../components/manager/TodayEventsCard';
-import { AlertsCard } from '../../components/manager/AlertsCard';
-import { CommissionCard } from '../../components/manager/CommissionCard';
+import { Sidebar } from '@/components/admin/navigation/sidebar';
+import { DashboardHeader } from '@/components/admin/manager/DashboardHeader';
+import { KpiSummaryGrid } from '@/components/admin/manager/KpiSummaryGrid';
+import { PackageApprovalQueue } from '@/components/admin/manager/PackageApprovalQueue';
+import { TodayEventsCard } from '@/components/admin/manager/TodayEventsCard';
+import { AlertsCard } from '@/components/admin/manager/AlertsCard';
+import { CommissionCard } from '@/components/admin/manager/CommissionCard';
 import {
   managerApi,
   INITIAL_ALERTS,

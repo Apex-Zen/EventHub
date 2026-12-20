@@ -1,7 +1,7 @@
 import { formatLkr, type PaymentEntry } from "@/lib/payment-data";
-import { PrintButton } from "@/components/ui/print-button";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { TableFrame } from "@/components/ui/table-frame";
+import { PrintButton } from "@/components/shared/ui/print-button";
+import { StatusBadge } from "@/components/shared/ui/status-badge";
+import { TableFrame } from "@/components/shared/ui/table-frame";
 
 export function PaymentHistoryTable({
   entries,

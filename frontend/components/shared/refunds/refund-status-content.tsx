@@ -1,5 +1,5 @@
-import { RefundHistory } from "./refund-history";
-import { RefundSummary } from "./refund-summary";
+import { RefundHistory } from "@/components/shared/refunds/refund-history";
+import { RefundSummary } from "@/components/shared/refunds/refund-summary";
 
 export function RefundStatusContent() {
   return (

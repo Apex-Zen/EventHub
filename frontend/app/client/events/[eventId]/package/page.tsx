@@ -6,9 +6,9 @@ import {
   PackageVendorsTable,
   PackageSummaryCard,
   PackageVendor,
-} from '@/components/events/package';
-import BookingStepper from '@/components/events/BookingStepper';
-import { defaultMockVendors } from '@/components/vendors';
+} from '@/components/client/events/package';
+import BookingStepper from '@/components/client/events/BookingStepper';
+import { defaultMockVendors } from '@/components/client/vendors';
 
 // Default service options & initial services by category
 const CATEGORY_SERVICES: Record<string, { defaultService: string; options: string[] }> = {

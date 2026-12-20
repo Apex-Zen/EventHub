@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { featuredRequestId, packageRequestHref, requestStatus } from '../vendor/package-requests/request-data';
-import { usePackageRequests } from '../vendor/package-requests/use-package-requests';
+import { featuredRequestId, packageRequestHref, requestStatus } from '@/app/vendor/package-requests/request-data';
+import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
 
 export default function VendorPackageRequest() {
   const requests = usePackageRequests();

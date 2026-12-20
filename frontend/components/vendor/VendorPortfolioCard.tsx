@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 
-import { portfolioStore } from '../vendor/portfolio/store';
+import { portfolioStore } from '@/app/vendor/portfolio/store';
 
 export default function VendorPortfolioCard() {
   const photos = portfolioStore.useValue();

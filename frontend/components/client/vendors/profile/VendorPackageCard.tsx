@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { VendorPackageOption } from './types';
+import { VendorPackageOption } from '@/components/client/vendors/profile/types';
 
 interface VendorPackageCardProps {
   pkg: VendorPackageOption;

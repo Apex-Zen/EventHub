@@ -1,6 +1,6 @@
-import FormAlert from "../FormAlert";
+import FormAlert from "@/components/auth-landing/FormAlert";
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
-import type { Role } from "../../lib/auth";
+import type { Role } from "@/lib/auth";
 
 export type VerifyEmailFormProps = {
   values: {

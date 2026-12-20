@@ -1,4 +1,4 @@
-import { ActionButton } from "./ui";
+import { ActionButton } from "@/components/shared/ui";
 
 export interface CameraErrorBannerProps {
   message: string;

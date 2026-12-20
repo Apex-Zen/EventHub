@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { DashboardLayout } from "@/components/shared/layout/dashboard-layout";
 import {
   formatPaymentTime,
   getCheckoutAmount,
   isPaymentEventId,
   isPaymentType,
 } from "@/lib/payment-data";
-import { PaymentCheckout } from "./payment-checkout";
-import { PaymentDeclined } from "./payment-declined";
-import type { PaymentSubmission } from "./payment-form";
+import { PaymentCheckout } from "@/components/shared/payments/payment-checkout";
+import { PaymentDeclined } from "@/components/shared/payments/payment-declined";
+import type { PaymentSubmission } from "@/components/shared/payments/payment-form";
 
 type PaymentScreen = "checkout" | "declined";
 

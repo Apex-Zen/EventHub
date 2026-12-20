@@ -4,7 +4,7 @@ import {
   checkoutDepositAmount,
   formatLkr,
 } from "@/lib/payment-data";
-import { DetailList } from "@/components/ui/detail-list";
+import { DetailList } from "@/components/shared/ui/detail-list";
 
 const pretaxAmount = Math.round(checkoutDepositAmount / 1.18);
 const vatAmount = checkoutDepositAmount - pretaxAmount;

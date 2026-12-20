@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 import { CheckInVendor, getCheckInVendors, INITIAL_CHECKIN_VENDORS } from '../../services/checkinApi';
 
 export default function CheckInPage() {

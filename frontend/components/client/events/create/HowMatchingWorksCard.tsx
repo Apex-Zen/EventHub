@@ -1,5 +1,5 @@
 import React from 'react';
-import { MatchingRule } from './types';
+import { MatchingRule } from '@/components/client/events/create/types';
 
 interface HowMatchingWorksCardProps {
   imageSrc?: string;

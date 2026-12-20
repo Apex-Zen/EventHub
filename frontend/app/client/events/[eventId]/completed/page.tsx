@@ -6,7 +6,7 @@ import {
   VendorReviewCard,
   VendorsToRateSidebar,
   VendorToRate,
-} from '@/components/events/completed';
+} from '@/components/client/events/completed';
 
 const VENDORS_TO_RATE: VendorToRate[] = [
   {

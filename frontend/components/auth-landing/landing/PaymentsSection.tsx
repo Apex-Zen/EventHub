@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import LandingContent from "./LandingContent";
+import LandingContent from "@/components/auth-landing/landing/LandingContent";
 
 const paymentStages = [
   {

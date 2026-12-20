@@ -7,7 +7,7 @@ import {
   InboxList,
   InboxItem,
   InboxFilter,
-} from '@/components/messages';
+} from '@/components/client/messages';
 
 const INITIAL_INBOX_ITEMS: InboxItem[] = [
   {

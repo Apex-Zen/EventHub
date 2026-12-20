@@ -1,6 +1,6 @@
-import { PaymentForm, type PaymentSubmission } from "./payment-form";
-import { PaymentStatusPanel } from "./payment-status-panel";
-import { PaymentSecurityHeader } from "./payment-security-header";
+import { PaymentForm, type PaymentSubmission } from "@/components/shared/payments/payment-form";
+import { PaymentStatusPanel } from "@/components/shared/payments/payment-status-panel";
+import { PaymentSecurityHeader } from "@/components/shared/payments/payment-security-header";
 
 type PaymentCheckoutProps = {
   amount: number;

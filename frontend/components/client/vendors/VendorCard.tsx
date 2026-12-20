@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { VendorItem } from './types';
+import { VendorItem } from '@/components/client/vendors/types';
 
 interface VendorCardProps {
   vendor: VendorItem;

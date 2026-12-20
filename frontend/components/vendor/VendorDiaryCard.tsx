@@ -3,8 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 
-import { blockedDatesStore, calendarDays, calendarWeekdays, dateInMonth, initialMonth, useDiarySlots } from '../vendor/diary/store';
-import { usePackageRequests } from '../vendor/package-requests/use-package-requests';
+import { blockedDatesStore, calendarDays, calendarWeekdays, dateInMonth, initialMonth, useDiarySlots } from '@/app/vendor/diary/store';
+import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
 
 export default function VendorDiaryCard() {
   const requests = usePackageRequests();

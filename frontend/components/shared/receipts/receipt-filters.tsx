@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { SelectField } from "@/components/ui/select-field";
+import { SelectField } from "@/components/shared/ui/select-field";
 
 export function ReceiptFilters({
   events,

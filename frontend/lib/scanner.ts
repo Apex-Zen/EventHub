@@ -4,7 +4,7 @@ import type {
   ResultTone,
   ScanReply,
   ScanResult,
-} from "../components/scanner-types";
+} from "@/components/gate-staff/scanner-types";
 
 const CODE_KEYS = ["ticket", "ticketCode", "code", "token"] as const;
 

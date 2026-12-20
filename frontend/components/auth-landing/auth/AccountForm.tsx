@@ -1,11 +1,11 @@
-import PasswordFields from "../PasswordFields";
-import { roles } from "../../lib/auth";
-import TextField from "../TextField";
-import PasswordField from "../PasswordField";
-import FormAlert from "../FormAlert";
+import PasswordFields from "@/components/auth-landing/PasswordFields";
+import { roles } from "@/lib/auth";
+import TextField from "@/components/auth-landing/TextField";
+import PasswordField from "@/components/auth-landing/PasswordField";
+import FormAlert from "@/components/auth-landing/FormAlert";
 
 
-import type { Role, Mode } from "../../lib/auth";
+import type { Role, Mode } from "@/lib/auth";
 import type { FormEvent, ReactNode } from "react";
 
 export type AccountFormProps = {

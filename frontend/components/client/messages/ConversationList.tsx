@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ConversationItem } from './types';
+import { ConversationItem } from '@/components/client/messages/types';
 
 interface ConversationListProps {
   conversations: ConversationItem[];

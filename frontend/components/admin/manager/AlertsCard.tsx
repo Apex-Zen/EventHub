@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { AlertItem } from '../../services/managerApi';
+import { AlertItem } from '@/services/managerApi';
 
 interface AlertsCardProps {
   alerts: AlertItem[];

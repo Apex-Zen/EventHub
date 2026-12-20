@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Search, X } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 type StaffStatus = 'On duty' | 'Off duty' | 'Invite sent' | 'Deactivated';
 type StaffRole = 'Event manager' | 'Gate staff' | 'Vendor coordinator' | 'Event staff';

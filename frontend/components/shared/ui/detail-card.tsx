@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { DetailItem } from "../scanner-types";
+import type { DetailItem } from "@/components/gate-staff/scanner-types";
 
 export function DetailRow({ label, value }: DetailItem) {
   return (

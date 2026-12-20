@@ -1,5 +1,5 @@
 import React from 'react';
-import { DailyTicketSale } from './types';
+import { DailyTicketSale } from '@/components/public-attendee/events/sales/types';
 
 interface TicketsPerDayChartProps {
   data: DailyTicketSale[];

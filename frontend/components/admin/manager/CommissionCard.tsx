@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CommissionStats, INITIAL_COMMISSION } from '../../services/managerApi';
+import { CommissionStats, INITIAL_COMMISSION } from '@/services/managerApi';
 
 interface CommissionCardProps {
   stats: CommissionStats;

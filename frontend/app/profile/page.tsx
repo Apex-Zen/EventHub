@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, useRef, useState } from 'react';
 import { Check, Upload, UserRound } from 'lucide-react';
-import { WorkspacePageLayout } from '../../components/navigation/WorkspacePageLayout';
+import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
 const initialAlerts = [
   { label: 'New package to approve', value: 'Email and push' },

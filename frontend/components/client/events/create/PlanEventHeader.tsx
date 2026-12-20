@@ -1,5 +1,5 @@
 import React from 'react';
-import BookingStepper from '../BookingStepper';
+import BookingStepper from '@/components/client/events/BookingStepper';
 
 interface PlanEventHeaderProps {
   title?: string;

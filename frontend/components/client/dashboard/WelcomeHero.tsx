@@ -1,5 +1,5 @@
 import React from 'react';
-import { WelcomeHeroProps } from './types';
+import { WelcomeHeroProps } from '@/components/client/dashboard/types';
 
 export default function WelcomeHero({
   userName = 'Nadeesha',

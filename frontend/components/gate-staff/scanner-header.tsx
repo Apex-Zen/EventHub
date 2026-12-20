@@ -1,6 +1,6 @@
-import type { EventRecord, EventStats } from "./scanner-types";
-import { DeviceStatusBar, StatGrid } from "./ui";
-import type { StatItem } from "./ui";
+import type { EventRecord, EventStats } from "@/components/gate-staff/scanner-types";
+import { DeviceStatusBar, StatGrid } from "@/components/shared/ui";
+import type { StatItem } from "@/components/shared/ui";
 
 interface ScannerHeaderProps {
   clock: string;
