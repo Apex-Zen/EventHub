@@ -50,3 +50,4 @@ ehthumbs.db
 # local repo leftovers
 frontend-files.txt
 backend/
+frontend/node_modules/
