@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteHeader } from "./components/site-header";
+import { SiteHeader } from "@/components/vendor/site-header";
+
 import{
   TICKET_TIERS,
   calculateTicketTotal,
@@ -12,7 +13,8 @@ import{
   usePublicOrder,
   writePublicOrder,
   type TicketId,
-} from "./lib/public-ticketing";
+} from "../frontend/app/lib/public-ticketing";
+
 
 function MoneyAmount({ amount }: { amount: number }) {
   return (
