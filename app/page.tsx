@@ -1,23 +1,18 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-
-const ticketTiers = [
-  { id: "general", name: "General admission", price: 2500, available: 130 },
-  { id: "vip", name: "VIP front area", price: 6000, available: 50 },
-  { id: "student", name: "Student", price: 1500, available: 8 },
-] as const;
-
-type TicketId = (typeof ticketTiers)[number]["id"];
+import { SiteHeader } from "./components/site-header";
+import{
+  TICKET_TIERS,
+  calculateTicketTotal,
+  countTickets,
+  emptyTicketQuantities,
+  usePublicOrder,
+  writePublicOrder,
+  type TicketId,
+} from "./lib/public-ticketing";
 
 function MoneyAmount({ amount }: { amount: number }) {
   return (

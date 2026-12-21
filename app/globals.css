@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 :root {
-<<<<<<< HEAD
   color-scheme: light;
   --color-primary: #266665;
   --color-primary-pressed: #123b3a;
@@ -24,7 +23,6 @@
   --mint: var(--color-primary-tint);
   --font-sans: var(--font-poppins), sans-serif;
   --font-heading: var(--font-playfair-display), serif;
-=======
   --background: #f3f7f4;
   --foreground: #17241d;
   --muted: #748078;
@@ -33,7 +31,6 @@
   --green-light: #e8f3ec;
   --border: #e3ebe5;
   --card-shadow: 0 12px 30px rgb(23 54 37 / 7%);
->>>>>>> 8de6a27 (feat(public-attendance): refine UI, ticket quantity/price, and typography)
 }
 
 @theme inline {
@@ -92,7 +89,6 @@
   box-sizing: border-box;
 }
 
-<<<<<<< HEAD
 html,
 body {
   min-height: 100%;
@@ -4543,17 +4539,14 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-=======
 html {
   scroll-behavior: smooth;
->>>>>>> 8de6a27 (feat(public-attendance): refine UI, ticket quantity/price, and typography)
 }
 
 body {
   min-height: 100%;
   margin: 0;
   background: var(--background);
-<<<<<<< HEAD
   font-family: var(--font-poppins), sans-serif;
 }
 
@@ -5355,7 +5348,6 @@ body {
 .landing-header {
   width: 100%;
   min-height: 78px;
-=======
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -5378,14 +5370,12 @@ a {
   width: min(1240px, calc(100% - 64px));
   height: 100%;
   margin: 0 auto;
->>>>>>> 8de6a27 (feat(public-attendance): refine UI, ticket quantity/price, and typography)
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 30px;
 }
 
-<<<<<<< HEAD
 .landing-brand {
   display: inline-flex;
   align-items: center;
@@ -6651,8 +6641,7 @@ a {
 
   .auth-page-login .auth-shell-login > .form-panel {
     min-height: 0;
-    padding: 38px 24px;
-=======
+    padding: 38px 24px;} }
 .brand {
   display: inline-flex;
   align-items: center;
@@ -6663,7 +6652,7 @@ a {
   font-weight: 700;
   letter-spacing: -0.8px;
   white-space: nowrap;
-}
+}}
 
 .brand-mark,
 .brand-mark svg {
@@ -7546,12 +7535,10 @@ a {
   .ticket-card {
     position: static;
     grid-row: 1;
->>>>>>> 8de6a27 (feat(public-attendance): refine UI, ticket quantity/price, and typography)
   }
 }
 
 @media (max-width: 420px) {
-<<<<<<< HEAD
   .auth-page-login .topbar {
     width: calc(100vw - 30px);
     height: 68px;
@@ -9711,13 +9698,12 @@ a {
   .receipts-table th:last-child,
   .receipts-table td:last-child {
     display: none;
-  }
+  }}
 
   .success-card {
     width: 100%;
     margin: 0;
     box-shadow: none;
-=======
   .header-inner,
   .hero-content,
   .event-content {
@@ -9805,7 +9791,6 @@ a {
 
   .tier-price .money-figure {
     font-size: 19px;
->>>>>>> 8de6a27 (feat(public-attendance): refine UI, ticket quantity/price, and typography)
   }
 }
 
