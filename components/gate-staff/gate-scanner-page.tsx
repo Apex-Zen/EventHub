@@ -24,6 +24,7 @@ export function GateScannerPage({ defaultEventId = DEFAULT_EVENT_ID }: GateScann
         eventId={scanner.eventId}
         event={scanner.event}
         stats={scanner.stats}
+        eventError={scanner.eventError}
       />
       <ScannerCamera
         videoRef={scanner.videoRef}
