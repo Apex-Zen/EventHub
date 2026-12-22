@@ -17,7 +17,7 @@ import {
   usePublicOrder,
   writePublicOrder,
   type AttendeeDetails,
-} from "../../frontend/app/lib/public-ticketing";
+} from "../lib/public-ticketing";
 
 const EMPTY_ATTENDEE: AttendeeDetails = {
   firstName: "",
