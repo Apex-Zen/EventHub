@@ -7,6 +7,7 @@ interface ScannerHeaderProps {
   eventId: string;
   event: EventRecord | null;
   stats: EventStats | null;
+  eventError: string | null;
 }
 
 export function ScannerHeader({
@@ -14,6 +15,7 @@ export function ScannerHeader({
   eventId,
   event,
   stats,
+  eventError,
 }: ScannerHeaderProps) {
   const statItems: StatItem[] = [
     { label: "Let in", value: stats?.letIn },
@@ -26,12 +28,20 @@ export function ScannerHeader({
       <DeviceStatusBar clock={clock} />
 
       <div className="event-heading">
+        <p className="scanner-eyebrow">EVENTHUB GATE STAFF</p>
         <h1>Gate scanner</h1>
-        <p>{event ? `${event.name}  ·  ${event.gate}` : "Connecting to event…"}</p>
-        <p className="scan-url">{`/scan?event=${encodeURIComponent(eventId)}&token=...`}</p>
+        <p className="scanner-event-name">{event ? event.name : "Connecting to event…"}</p>
+        <p className="scanner-event-meta">
+          {event ? `${event.date} · ${event.gate}` : `/scan?event=${encodeURIComponent(eventId)}`}
+        </p>
       </div>
 
       <StatGrid items={statItems} ariaLabel="Live event check-in statistics" />
+      {eventError && (
+        <p className="scanner-connection-note" role="status">
+          Live event data unavailable · manual demo codes are ready
+        </p>
+      )}
     </header>
   );
 }

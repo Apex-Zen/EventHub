@@ -12,6 +12,8 @@ import type {
   ScanResult,
 } from "@/components/gate-staff/scanner-types";
 import {
+  createDemoScanReply,
+  createFallbackEvent,
   DEFAULT_EVENT_ID,
   extractTicketCode,
   fetchEventSnapshot,
@@ -19,6 +21,7 @@ import {
   getApiBase,
   getCameraErrorMessage,
   resolveEventIdFromLocation,
+  resolveScannerTokenFromLocation,
   submitTicketScan,
 } from "../lib/scanner";
 
@@ -55,8 +58,12 @@ export function usePageVisibility(): boolean {
 export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   const [eventId, setEventId] = useState(initialEventId);
   const [eventIdResolved, setEventIdResolved] = useState(false);
-  const [event, setEvent] = useState<EventRecord | null>(null);
-  const [stats, setStats] = useState<EventStats | null>(null);
+  const [scannerToken, setScannerToken] = useState("");
+  const [event, setEvent] = useState<EventRecord>(() => createFallbackEvent(initialEventId));
+  const [stats, setStats] = useState<EventStats>(
+    () => createFallbackEvent(initialEventId).stats,
+  );
+  const [eventError, setEventError] = useState<string | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [lastScan, setLastScan] = useState<LastScanSummary | null>(null);
   const [cameraState, setCameraState] = useState<CameraState>("starting");
@@ -75,55 +82,83 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   const scanInFlight = useRef(false);
 
   useEffect(() => {
-    setEventId(resolveEventIdFromLocation(initialEventId));
+    const requestedEventId = resolveEventIdFromLocation(initialEventId);
+    setScannerToken(resolveScannerTokenFromLocation());
+    if (requestedEventId !== eventId) {
+      const fallbackEvent = createFallbackEvent(requestedEventId);
+      setEventId(requestedEventId);
+      setEvent(fallbackEvent);
+      setStats(fallbackEvent.stats);
+      setEventError(null);
+    }
     setEventIdResolved(true);
-  }, [initialEventId]);
+  }, [eventId, initialEventId]);
 
-  const loadEvent = useCallback(async () => {
+  const loadEvent = useCallback(async (): Promise<boolean> => {
     try {
-      const snapshot = await fetchEventSnapshot(eventId);
+      const snapshot = await fetchEventSnapshot(eventId, scannerToken);
       setEvent(snapshot.event);
       setStats(snapshot.event.stats);
-    } catch {
-      // Offline preview keeps the layout usable when the scanner API is unreachable.
+      setEventError(null);
+      return true;
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Live event details are unavailable.",
+      );
+      return false;
     }
-  }, [eventId]);
+  }, [eventId, scannerToken]);
 
   useEffect(() => {
     if (!eventIdResolved) return;
 
-    const initialLoad = window.setTimeout(() => {
-      void loadEvent();
-    }, 0);
+    let cancelled = false;
+    let retryTimer: number | undefined;
+    let source: EventSource | null = null;
 
-    const source = new EventSource(
-      `${getApiBase()}/api/scanner/events/${encodeURIComponent(eventId)}/stream`,
-    );
-    source.addEventListener("stats", (eventMessage) => {
-      try {
-        const payload = JSON.parse((eventMessage as MessageEvent<string>).data) as EventSnapshot;
-        if (!payload.event || !payload.event.stats) return;
-        setEvent(payload.event);
-        setStats(payload.event.stats);
-        setIsLive(true);
-      } catch {
-        // Ignore malformed SSE payloads and wait for the next update.
+    const connect = async () => {
+      const eventAvailable = await loadEvent();
+      if (cancelled) return;
+
+      if (!eventAvailable) {
+        retryTimer = window.setTimeout(() => void connect(), 15_000);
+        return;
       }
-    });
-    source.onopen = () => {
-      setIsLive(true);
-      void loadEvent();
+
+      const streamUrl = new URL(
+        `${getApiBase()}/api/scanner/events/${encodeURIComponent(eventId)}/stream`,
+      );
+      if (scannerToken) streamUrl.searchParams.set("token", scannerToken);
+      source = new EventSource(streamUrl.toString());
+      source.addEventListener("stats", (eventMessage) => {
+        try {
+          const payload = JSON.parse(
+            (eventMessage as MessageEvent<string>).data,
+          ) as EventSnapshot;
+          if (!payload.event || !payload.event.stats) return;
+          setEvent(payload.event);
+          setStats(payload.event.stats);
+          setEventError(null);
+          setIsLive(true);
+        } catch {
+          // Ignore malformed SSE payloads and wait for the next update.
+        }
+      });
+      source.onopen = () => setIsLive(true);
+      source.onerror = () => setIsLive(false);
     };
-    source.onerror = () => setIsLive(false);
+
+    void connect();
 
     return () => {
-      window.clearTimeout(initialLoad);
-      source.close();
+      cancelled = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      source?.close();
     };
-  }, [eventId, eventIdResolved, loadEvent]);
+  }, [eventId, eventIdResolved, loadEvent, scannerToken]);
 
   const submitCode = useCallback(
-    async (rawValue: string) => {
+    async (rawValue: string, allowDemoCode = false) => {
       const code = extractTicketCode(rawValue);
       if (!code || scanInFlight.current) return;
 
@@ -134,7 +169,9 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
       setCameraMessage("");
 
       try {
-        const payload = await submitTicketScan(eventId, code);
+        const demoReply = allowDemoCode ? createDemoScanReply(event, code) : null;
+        const payload =
+          demoReply ?? (await submitTicketScan(eventId, code, scannerToken));
         setResult(payload);
         setEvent(payload.event);
         setStats(payload.event.stats);
@@ -159,7 +196,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
         setBusy(false);
       }
     },
-    [eventId],
+    [event, eventId, scannerToken],
   );
 
   const startCamera = useCallback(async () => {
@@ -215,7 +252,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   }, [submitCode]);
 
   useEffect(() => {
-    if (result || manualEntry || busy || !isPageVisible) {
+    if (!eventIdResolved || result || manualEntry || busy || !isPageVisible) {
       controlsRef.current?.stop();
       controlsRef.current = null;
       return;
@@ -228,12 +265,12 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
       controlsRef.current?.stop();
       controlsRef.current = null;
     };
-  }, [busy, isPageVisible, manualEntry, result, startCamera]);
+  }, [busy, eventIdResolved, isPageVisible, manualEntry, result, startCamera]);
 
   const handleManualSubmit = useCallback(
     (formEvent: FormEvent<HTMLFormElement>) => {
       formEvent.preventDefault();
-      void submitCode(ticketCode);
+      void submitCode(ticketCode, true);
     },
     [submitCode, ticketCode],
   );
@@ -260,6 +297,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
     eventId,
     event,
     stats,
+    eventError,
     isLive,
     lastScan,
     cameraState,
