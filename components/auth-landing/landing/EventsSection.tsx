@@ -1,5 +1,6 @@
 import LocationIcon from "@/components/auth-landing/icon/LocationIcon";
 import LandingContent from "@/components/auth-landing/landing/LandingContent";
+import Link from "next/link";
 
 const events = [
   {
@@ -41,7 +42,7 @@ function EventCard({ event }: { event: Event }) {
         <p className="landing-event-location"><LocationIcon className="landing-small-pin" />{event.location}<span>·</span>{event.time}</p>
         <div className="landing-event-bottom">
           <span>From {event.price}</span>
-          <span className="landing-ticket-label">Get tickets</span>
+          <Link className="landing-ticket-label" href="/public-events">Get tickets</Link>
         </div>
       </div>
     </article>
@@ -57,7 +58,7 @@ export default function EventsSection() {
             <h2>Public events on sale</h2>
             <p>Buy without an account. Every ticket comes with its own QR code.</p>
           </div>
-          <a className="landing-secondary-button" href="#public-events">See all events</a>
+          <Link className="landing-secondary-button" href="/public-events">See all events</Link>
         </div>
         <div className="landing-event-grid">
           {events.map((event) => <EventCard key={event.title} event={event} />)}

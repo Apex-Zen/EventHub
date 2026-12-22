@@ -4539,6 +4539,7 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
 html {
   scroll-behavior: smooth;
 }
@@ -5348,7 +5349,11 @@ body {
 .landing-header {
   width: 100%;
   min-height: 78px;
-  color: var(--foreground);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  color: #fff;
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -5379,8 +5384,9 @@ a {
 .landing-brand {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 8px;
-  color: inherit;
+  color: #fff;
   font-size: 22px;
   font-weight: 700;
   text-decoration: none;
@@ -5400,14 +5406,15 @@ a {
 }
 
 .landing-nav {
-  gap: clamp(18px, 2.6vw, 40px);
+  justify-self: center;
+  gap: clamp(9px, 0.8vw, 16px);
 }
 
 .landing-nav a {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 8px;
+  padding: 0 4px;
   border-radius: 2px;
   background: transparent;
   color: #fff;
@@ -5421,7 +5428,7 @@ a {
 .landing-nav a:focus-visible,
 .landing-nav a:active {
   background: transparent;
-  color: #123b3a;
+  color: var(--color-primary-tint);
   font-weight: 700;
   text-decoration: none;
 }
@@ -5433,6 +5440,9 @@ a {
 }
 
 .landing-actions {
+  justify-self: end;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: 10px;
 }
 
@@ -5451,6 +5461,12 @@ a {
   font-weight: 600;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.landing-header .landing-login,
+.landing-header .landing-signup {
+  padding-right: 12px;
+  padding-left: 12px;
 }
 
 .landing-login {
@@ -6036,11 +6052,13 @@ a {
   }
 
   .landing-nav {
-    gap: 16px;
+    gap: 12px;
   }
 
   .landing-nav a {
     font-size: 11px;
+    padding-right: 4px;
+    padding-left: 4px;
   }
 
   .landing-actions {
@@ -6064,6 +6082,24 @@ a {
 
   .landing-welcome-image {
     min-height: 440px;
+  }
+}
+
+@media (max-width: 800px) {
+  .landing-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 18px;
+  }
+
+  .landing-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 20px;
+    padding-bottom: 13px;
   }
 }
 
@@ -6117,6 +6153,8 @@ a {
   }
 
   .landing-header {
+    display: flex;
+    align-items: center;
     min-height: 68px;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -6150,6 +6188,12 @@ a {
     min-height: 36px;
     padding: 0 12px;
     font-size: 11px;
+  }
+
+  .landing-header .landing-login,
+  .landing-header .landing-signup {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .landing-hero-copy {
@@ -6260,6 +6304,12 @@ a {
     min-height: 33px;
     padding: 0 9px;
     font-size: 10px;
+  }
+
+  .landing-header .landing-login,
+  .landing-header .landing-signup {
+    padding-right: 9px;
+    padding-left: 9px;
   }
 
   .landing-nav {
@@ -6641,7 +6691,10 @@ a {
 
   .auth-page-login .auth-shell-login > .form-panel {
     min-height: 0;
-    padding: 38px 24px;} }
+    padding: 38px 24px;
+  }
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -6652,7 +6705,7 @@ a {
   font-weight: 700;
   letter-spacing: -0.8px;
   white-space: nowrap;
-}}
+}
 
 .brand-mark,
 .brand-mark svg {
@@ -7835,7 +7888,6 @@ a {
 .pay-again-button:focus-visible,
 .deposit-pay-button:focus-visible,
 .dashboard-nav a:focus-visible,
-.event-tabs button:focus-visible,
 .table-link:focus-visible,
 .table-pay-button:focus-visible,
 .download-all-button:focus-visible,
@@ -8365,16 +8417,6 @@ a {
   min-width: 0;
 }
 
-.success-page .event-tabs {
-  gap: clamp(16px, 2vw, 24px);
-  overflow-x: auto;
-}
-
-.success-page .event-tabs button {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
 .dashboard-title,
 .dashboard-panel h2 {
   margin: 0;
@@ -8388,27 +8430,65 @@ a {
   font-size: 32px;
 }
 
-.event-tabs {
+.payment-section-nav {
   display: flex;
-  gap: 24px;
+  gap: clamp(16px, 2vw, 24px);
+  overflow-x: auto;
   border-bottom: 1px solid #d5e4e4;
+  margin-bottom: 18px;
 }
 
-.event-tabs button {
+.payment-section-nav a {
+  display: flex;
   min-height: 40px;
-  border: 0;
+  flex: 0 0 auto;
+  align-items: center;
   border-bottom: 2px solid transparent;
-  background: none;
   color: #5f6b7b;
-  cursor: pointer;
-  font: inherit;
   font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.event-tabs button.selected {
+.payment-section-nav a:hover,
+.payment-section-nav a.active {
   border-bottom-color: var(--primary);
   color: var(--primary);
+}
+
+.payment-event-selector {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: #68778a;
+  font-size: 12px;
   font-weight: 600;
+}
+
+.payment-event-selector select {
+  width: min(390px, calc(100vw - 120px));
+  min-width: 0;
+  height: 42px;
+  border: 1px solid #dce4ee;
+  border-radius: 0;
+  background: #fff;
+  padding: 0 14px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.payment-event-selector select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(38 102 101 / 12%);
+}
+
+.payments-dashboard > .payment-event-selector,
+.refund-page > .payment-event-selector {
+  margin-bottom: 20px;
 }
 
 .dashboard-panel {
@@ -8705,26 +8785,23 @@ a {
   background: #edf4f4;
 }
 
-.receipts-filters {
+.payment-page-filters {
   display: flex;
+  align-items: flex-end;
   gap: 16px;
   margin-bottom: 10px;
 }
 
-.receipts-filters label {
+.receipt-year-filter label {
   display: grid;
-  width: 284px;
+  width: 180px;
   gap: 7px;
   color: #68778a;
   font-size: 11px;
   font-weight: 600;
 }
 
-.receipts-filters label:last-child {
-  width: 284px;
-}
-
-.receipts-filters select {
+.receipt-year-filter select {
   height: 43px;
   border: 1px solid #dce4ee;
   border-radius: 0;
@@ -8736,7 +8813,7 @@ a {
   outline: none;
 }
 
-.receipts-filters select:focus {
+.receipt-year-filter select:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgb(38 102 101 / 12%);
 }
@@ -8829,6 +8906,15 @@ a {
   margin: 5px 0 0;
   color: #788596;
   font-size: 12px;
+}
+
+.refund-empty-state {
+  margin: 0;
+  border: 1px solid #e6ecef;
+  background: #fff;
+  padding: 20px;
+  color: #68778a;
+  font-size: 13px;
 }
 
 .refund-summary,
@@ -9469,13 +9555,22 @@ a {
     flex-direction: column;
   }
 
-  .receipts-filters {
+  .payment-page-filters {
     flex-direction: column;
+    align-items: stretch;
     gap: 14px;
   }
 
-  .receipts-filters label,
-  .receipts-filters label:last-child {
+  .payment-event-selector {
+    width: 100%;
+  }
+
+  .payment-event-selector select {
+    width: auto;
+    flex: 1;
+  }
+
+  .receipt-year-filter label {
     width: 100%;
   }
 
@@ -9690,20 +9785,27 @@ a {
   }
 
   .dashboard-header,
+  .payment-section-nav,
+  .payment-event-selector,
+  .receipt-year-filter,
+  .payment-page-filters,
   .success-actions,
-  .receipts-filters,
   .download-all-button,
   .table-link,
   .table-pay-button,
   .receipts-table th:last-child,
   .receipts-table td:last-child {
     display: none;
-  }}
+  }
 
   .success-card {
     width: 100%;
     margin: 0;
     box-shadow: none;
+  }
+}
+
+@media (max-width: 420px) {
   .header-inner,
   .hero-content,
   .event-content {

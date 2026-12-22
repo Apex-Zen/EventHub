@@ -7,6 +7,8 @@ import {
   type PaymentEventId,
   type PaymentType,
 } from "@/lib/payment-data";
+import { PaymentEventSelector } from "@/components/shared/payments/payment-event-selector";
+import { PaymentSectionNav } from "@/components/shared/payments/payment-section-nav";
 import { PaymentHistoryTable } from "@/components/shared/payments/payment-history-table";
 import { VendorMilestoneList } from "@/components/shared/payments/vendor-milestone-list";
 
@@ -65,31 +67,25 @@ export function PaymentProgress({
   return (
     <div className="payments-dashboard">
       <h1 className="dashboard-title">Payments</h1>
-      <div className="event-tabs" role="tablist" aria-label="Events">
-        {paymentEvents.map((item) => (
-          <button
-            type="button"
-            role="tab"
-            id={`${item.id}-tab`}
-            aria-controls="payments-content"
-            aria-selected={activeEvent === item.id}
-            className={activeEvent === item.id ? "selected" : ""}
-            onClick={() => onEventChange(item.id)}
-            key={item.id}
-          >
-            {item.name}
-          </button>
-        ))}
-      </div>
+      <PaymentSectionNav />
+      <PaymentEventSelector
+        events={paymentEvents.map(({ id, name }) => ({
+          value: id,
+          label: name,
+        }))}
+        value={activeEvent}
+        onChange={(eventId) => {
+          if (eventId === "wedding" || eventId === "party") {
+            onEventChange(eventId);
+          }
+        }}
+      />
 
       <DashboardPanel
-        id="payments-content"
-        role="tabpanel"
-        aria-labelledby={`${event.id}-tab`}
         headingId="event-payments-title"
         title="Payments for this event"
       >
-          <PaymentHistoryTable entries={entries} onPayNow={onPayNow} />
+        <PaymentHistoryTable entries={entries} onPayNow={onPayNow} />
       </DashboardPanel>
 
       <DashboardPanel

@@ -13,7 +13,17 @@ async function encodeIdentityDocument(file: File) {
     return window.btoa(binary);
 }
 
-export function useAuthFlow() {
+type AuthFlowOptions = {
+    initialMode?: Mode;
+    initialRole?: Role;
+    initialShowLanding?: boolean;
+};
+
+export function useAuthFlow({
+    initialMode = "signup",
+    initialRole = "Client",
+    initialShowLanding = true,
+}: AuthFlowOptions = {}) {
     const operation = useRef(0);
     const pending = useRef(false);
     const verification = useRef<{ id: string; email: string; role: Role; passwordHash: string; passwordSalt: string } | null>(null);
@@ -21,10 +31,10 @@ export function useAuthFlow() {
         operation.current += 1;
         pending.current = false;
     }, []);
-    const [showLanding, setShowLanding] = useState(true);
-    const [mode, setMode] = useState<Mode>("signup");
+    const [showLanding, setShowLanding] = useState(initialShowLanding);
+    const [mode, setMode] = useState<Mode>(initialMode);
     const [step, setStep] = useState<Step>("form");
-    const [role, setRole] = useState<Role>("Client");
+    const [role, setRole] = useState<Role>(initialRole);
     const [fullName, setFullName] = useState("");
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
@@ -51,6 +61,12 @@ export function useAuthFlow() {
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        if (initialMode !== "login") return;
+        const savedEmail = window.localStorage.getItem("eventhub.demo.remembered-email") ?? "";
+        setEmail(savedEmail);
+        setRememberEmail(Boolean(savedEmail));
+    }, [initialMode]);
     function resetMessages() {
         setError("");
         setNotice("");

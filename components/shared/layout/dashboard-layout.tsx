@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { DashboardHeader } from "@/components/shared/layout/dashboard-header";
+import Navbar from "@/components/client/Navbar";
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <main className="success-page">
-      <DashboardHeader />
+      <Navbar />
       {children}
     </main>
   );

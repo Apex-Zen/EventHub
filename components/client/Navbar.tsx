@@ -10,7 +10,10 @@ export default function Navbar() {
 
   const isHomeActive = pathname === '/client/dashboard' || pathname === '/';
   const isEventsActive = pathname.startsWith('/client/events');
-  const isPaymentsActive = pathname.startsWith('/payment-progress');
+  const isPaymentsActive =
+    pathname.startsWith('/payment-progress') ||
+    pathname === '/receipts' ||
+    pathname === '/refund-status';
   const isMessagesActive = pathname.startsWith('/client/messages');
 
   return (
