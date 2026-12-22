@@ -13,7 +13,7 @@ import{
   usePublicOrder,
   writePublicOrder,
   type TicketId,
-} from "../frontend/app/lib/public-ticketing";
+} from "./lib/public-ticketing";
 
 
 function MoneyAmount({ amount }: { amount: number }) {

@@ -1,4 +1,4 @@
-import { formatLkr } from "../../frontend/app/lib/public-ticketing";
+import { formatLkr } from "../../app/lib/public-ticketing";
 
 export function MoneyAmount({ amount }: { amount: number }) {
   const formattedAmount = new Intl.NumberFormat("en-US").format(amount);

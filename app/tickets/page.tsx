@@ -10,7 +10,7 @@ import {
   EVENT_DETAILS,
   TICKET_TIERS,
   usePublicOrder,
-} from "../../frontend/app/lib/public-ticketing";
+} from "../lib/public-ticketing";
 
 function formatPaymentTime(value: string) {
   const date = new Date(value);
