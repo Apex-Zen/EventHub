@@ -142,8 +142,8 @@ export default function ServiceDropdown({
         aria-controls={listboxId}
         aria-activedescendant={activeOptionId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between border bg-white px-3 py-1.5 text-xs text-[var(--color-ink)] transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
-          isOpen ? 'border-green-500' : 'border-gray-300 hover:border-green-500'
+        className={`flex w-full items-center justify-between rounded-lg border bg-white px-3 py-1.5 text-xs text-[var(--color-ink)] transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
+          isOpen ? 'border-green-500' : 'border-line hover:border-green-500'
         }`}
       >
         <span className="truncate pr-1.5 text-left">{value}</span>
@@ -166,7 +166,7 @@ export default function ServiceDropdown({
           role="listbox"
           tabIndex={-1}
           aria-activedescendant={activeOptionId}
-          className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto border border-gray-200 bg-white py-1 text-left shadow-lg focus:outline-none"
+          className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 text-left shadow-lg focus:outline-none"
         >
           {options.map((option, index) => {
             const isSelected = option === value;
@@ -180,7 +180,7 @@ export default function ServiceDropdown({
                 aria-selected={isSelected}
                 onClick={() => handleSelect(option)}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                className={`flex cursor-pointer items-center justify-between px-3 py-1.5 text-xs transition-colors ${
+                className={`flex cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-xs transition-colors ${
                   isHighlighted || isSelected
                     ? 'bg-green-100 font-medium text-ink-900'
                     : 'text-ink-900 hover:bg-green-100'

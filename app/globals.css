@@ -8673,7 +8673,7 @@ a {
 .payment-event-option:focus-visible,
 .payment-event-option[aria-selected="true"] {
   background: var(--color-primary-tint);
-  color: var(--color-primary-pressed);
+  color: var(--color-ink);
 }
 
 .payment-event-option[aria-selected="true"] {
@@ -11238,14 +11238,28 @@ input[type="radio"] {
   accent-color: var(--color-primary);
 }
 
-select {
+select:not([multiple]) {
+  color-scheme: light;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--color-ink);
   accent-color: var(--color-primary);
 }
 
-select:not([aria-invalid="true"]):focus-visible {
+select:not([multiple]):hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+select:not([multiple]):focus-visible {
   border-color: var(--color-primary);
   outline: none;
   box-shadow: none;
+}
+
+select:not([multiple]) option {
+  background-color: #fff;
+  color: var(--color-ink);
 }
 
 select option:checked {
@@ -11914,4 +11928,732 @@ select option:hover {
 ::placeholder {
   color: var(--ink-subtle);
   opacity: 1;
+}
+
+.event-dashboard.staff-workspace {
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.staff-workspace .dashboard-sidebar {
+  z-index: 1;
+  min-width: 0;
+  padding: 22px 14px 18px;
+  background: #fff;
+}
+
+.staff-workspace .event-select-control {
+  width: 100%;
+}
+
+.staff-workspace .event-select-control select {
+  width: 100%;
+  height: 44px;
+  padding-right: 36px;
+  padding-left: 12px;
+  text-align: left;
+}
+
+.staff-workspace .dashboard-nav {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  margin-top: 12px;
+  overflow: visible;
+  padding: 0;
+}
+
+.staff-workspace .dashboard-nav button {
+  width: 100%;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.staff-workspace .dashboard-nav button:not(.active):hover,
+.staff-workspace .dashboard-nav button:not(.active):focus-visible {
+  background: transparent;
+  color: var(--color-primary-pressed);
+  transform: translateY(-0.5px);
+}
+
+.staff-workspace .dashboard-nav button:focus-visible,
+.staff-workspace .dashboard-profile button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.staff-workspace .dashboard-profile {
+  right: 14px;
+  left: 14px;
+  bottom: 14px;
+}
+
+.staff-workspace button:not(.task-checkbox),
+.staff-workspace a.guest-action-button,
+.staff-workspace a.send-whatsapp-button,
+.staff-workspace a.edit-message-button {
+  border-radius: 9px;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.staff-workspace button:not(.task-checkbox):hover:not(:disabled),
+.staff-workspace a.guest-action-button:hover,
+.staff-workspace a.send-whatsapp-button:hover,
+.staff-workspace a.edit-message-button:hover {
+  transform: translateY(-0.5px);
+}
+
+.staff-workspace button:focus-visible,
+.staff-workspace a:focus-visible,
+.staff-workspace input:focus-visible,
+.staff-workspace select:focus-visible,
+.staff-workspace textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 38%, transparent);
+  outline-offset: 2px;
+}
+
+.staff-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.staff-workspace select,
+.staff-workspace textarea {
+  border-radius: 8px;
+}
+
+.staff-workspace .staff-main-content {
+  min-width: 0;
+  padding: 26px 30px 42px;
+}
+
+.staff-workspace .dashboard-header {
+  display: flex;
+  min-height: 76px;
+  height: auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.staff-workspace .dashboard-header > div {
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.staff-workspace .dashboard-header p {
+  max-width: 640px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.staff-workspace .dashboard-header .timeline-button {
+  min-width: 138px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: 4px 0 0;
+  white-space: nowrap;
+}
+
+.staff-workspace .event-summary {
+  margin-top: 24px;
+}
+
+.staff-workspace .metric-grid {
+  margin-top: 24px;
+}
+
+.staff-status-badge {
+  display: inline-flex;
+  min-height: 23px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.staff-status-badge.success {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.staff-status-badge.warning {
+  background: var(--color-pending-tint);
+  color: var(--color-pending);
+}
+
+.staff-status-badge.error {
+  background: var(--color-error-tint);
+  color: var(--color-error);
+}
+
+.staff-status-badge.info {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.staff-status-badge.neutral {
+  background: var(--background);
+  color: var(--ink-muted);
+}
+
+.staff-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.staff-button.primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.staff-button.primary:hover:not(:disabled) {
+  border-color: var(--color-primary-pressed);
+  background: var(--color-primary-pressed);
+}
+
+.staff-button.outline {
+  background: #fff;
+  color: var(--color-primary);
+}
+
+.staff-button.outline:hover:not(:disabled) {
+  background: var(--color-primary-tint);
+}
+
+.staff-button.text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.staff-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--card-shadow);
+}
+
+.staff-notice {
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border: 1px solid var(--color-primary-tint);
+  border-radius: 8px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-pressed);
+  font-size: 12px;
+}
+
+.staff-notice-error {
+  border-color: var(--color-error-tint);
+  background: var(--color-error-tint);
+  color: var(--color-error);
+}
+
+.staff-empty {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.staff-access-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+}
+
+.staff-access-loading span {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--color-primary-tint);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: staff-loading-spin 750ms linear infinite;
+}
+
+@keyframes staff-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+.staff-access-error {
+  max-width: 520px;
+  margin: 15vh auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: var(--card-shadow);
+}
+
+.staff-access-error h1 {
+  font-size: 26px;
+}
+
+.staff-access-error p {
+  color: var(--ink-muted);
+}
+
+.staff-access-error a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.completion-title-row,
+.completion-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.staff-live-tag {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.staff-live-tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-error);
+}
+
+.staff-live-tag.completed i {
+  background: var(--color-success);
+}
+
+.completion-code-toggle {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-primary);
+  background: #fff;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.completion-code-toggle:hover {
+  background: var(--color-primary-tint);
+}
+
+.completion-header-actions .completion-open-button {
+  margin-top: 0;
+}
+
+.guest-stat-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.whatsapp-preview > img {
+  width: 100%;
+  height: 126px;
+  display: block;
+  border-radius: 4px 4px 0 0;
+  object-fit: cover;
+}
+
+.whatsapp-link,
+.guest-resend {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.guest-resend {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+}
+
+.guest-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.guest-modal form .send-whatsapp-button {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.invitation-header {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.invitation-preview-footnote,
+.profile-demo-note,
+.profile-event-note {
+  margin: 12px 0 0;
+  color: var(--ink-subtle);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .event-dashboard.staff-workspace {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .staff-workspace .staff-main-content {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .staff-workspace .guest-stat-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .event-dashboard.staff-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .staff-workspace .dashboard-sidebar {
+    min-height: 0;
+    padding: 15px 16px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .staff-workspace .dashboard-brand {
+    height: auto;
+  }
+
+  .staff-workspace .dashboard-event-select {
+    margin-top: 12px;
+  }
+
+  .staff-workspace .event-select-control {
+    width: min(100%, 320px);
+  }
+
+  .staff-workspace .event-select-control select {
+    height: 42px;
+    text-align: left;
+  }
+
+  .staff-workspace .dashboard-nav {
+    flex-direction: row;
+    gap: 5px;
+    overflow-x: auto;
+    margin: 12px -4px 0;
+    padding: 0 4px 4px;
+    scrollbar-width: thin;
+  }
+
+  .staff-workspace .dashboard-nav button {
+    width: auto;
+    height: 36px;
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .staff-workspace .dashboard-nav button.active::before {
+    display: none;
+  }
+
+  .staff-workspace .dashboard-profile {
+    position: static;
+    height: auto;
+    margin-top: 8px;
+    padding: 10px 0 0;
+  }
+
+  .staff-workspace .staff-main-content {
+    padding: 22px 18px 34px;
+  }
+
+  .staff-workspace .dashboard-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-workspace .up-next-card,
+  .staff-workspace .quick-actions {
+    height: auto;
+    min-height: 0;
+  }
+
+  .staff-workspace .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .staff-workspace .quick-actions h2 {
+    grid-column: 1 / -1;
+    margin-bottom: 4px;
+  }
+
+  .staff-workspace .quick-actions button {
+    margin: 0;
+  }
+
+  .staff-workspace .guests-header {
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .staff-workspace .dashboard-header {
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .staff-workspace .dashboard-header > div {
+    flex-basis: 260px;
+  }
+
+  .staff-workspace .dashboard-header .timeline-button {
+    margin: 0 0 0 auto;
+  }
+
+  .staff-workspace .dashboard-header h1,
+  .staff-workspace .timeline-page-header h1,
+  .staff-workspace .guests-header h1,
+  .staff-workspace .war-room-header h1,
+  .staff-workspace .incidents-header h1,
+  .staff-workspace .completion-header h1,
+  .staff-workspace .chat-page-header h1,
+  .staff-workspace .notifications-header h1,
+  .staff-workspace .profile-header h1 {
+    font-size: 30px;
+    line-height: 1.15;
+  }
+
+  .staff-workspace .event-summary {
+    height: auto;
+    min-height: 180px;
+    padding: 20px 18px 16px;
+  }
+
+  .staff-workspace .summary-copy {
+    max-width: calc(100% - 70px);
+  }
+
+  .staff-workspace .summary-copy span {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .staff-workspace .live-badge {
+    top: 20px;
+    right: 16px;
+  }
+
+  .staff-workspace .checklist {
+    position: static;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .staff-workspace .metric-grid {
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-workspace .metric-grid article {
+    min-height: 104px;
+    padding: 14px 16px;
+  }
+
+  .staff-workspace .metric-grid article + article::before {
+    display: none;
+  }
+
+  .staff-workspace .up-next-card {
+    padding: 18px 16px 8px;
+  }
+
+  .staff-workspace .quick-actions {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px;
+  }
+
+  .staff-workspace .quick-actions h2 {
+    grid-column: auto;
+  }
+
+  .staff-workspace .timeline-page-header,
+  .staff-workspace .completion-header,
+  .staff-workspace .war-room-header {
+    min-height: 0;
+    height: auto;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .staff-workspace .timeline-page-header .add-task-button,
+  .staff-workspace .war-room-raise-button {
+    margin-top: 0;
+    align-self: flex-start;
+  }
+
+  .staff-workspace .timeline-progress {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+
+  .staff-workspace .timeline-table {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .staff-workspace .guest-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .staff-workspace .guest-stat-grid article {
+    height: 72px;
+  }
+
+  .staff-workspace .guests-header-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .staff-workspace .guests-header-actions > * {
+    flex: 1 1 44%;
+  }
+
+  .staff-workspace .send-whatsapp-button {
+    min-width: 0;
+    padding: 0 10px;
+    text-align: center;
+  }
+
+  .staff-workspace .guest-list-card {
+    padding: 16px 12px;
+  }
+
+  .staff-workspace .guest-list-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-workspace .war-room-vendor-grid,
+  .staff-workspace .completion-vendor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-workspace .incident-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-workspace .completion-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .staff-workspace .completion-header-actions > button {
+    flex: 1 1 auto;
+  }
+
+  .staff-workspace .completion-title-row {
+    flex-wrap: wrap;
+  }
+
+  .staff-workspace .completion-summary-grid {
+    gap: 8px;
+  }
+
+  .staff-workspace .completion-summary-card {
+    min-height: 72px;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .staff-workspace .completion-summary-card span {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+
+  .staff-workspace .completion-summary-card strong {
+    font-size: 13px;
+  }
+
+  .staff-workspace .completion-modal {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 22px 18px;
+    border-radius: 12px;
+  }
+
+  .staff-workspace .completion-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .staff-workspace .completion-modal-actions button {
+    flex: 1 1 120px;
+  }
+
+  .staff-workspace .profile-details-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-workspace .notifications-header {
+    gap: 10px;
+  }
+
+  .staff-workspace .notification-row {
+    align-items: flex-start;
+    padding: 12px 0;
+  }
+
+  .staff-workspace .notification-copy strong,
+  .staff-workspace .notification-copy span {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-workspace .dashboard-nav button,
+  .staff-workspace button,
+  .staff-workspace a,
+  .staff-access-loading span {
+    animation: none;
+    transition: none;
+  }
+
+  .staff-workspace .dashboard-nav button:not(.active):hover,
+  .staff-workspace .dashboard-nav button:not(.active):focus-visible,
+  .staff-workspace button:not(.task-checkbox):hover:not(:disabled),
+  .staff-workspace a.guest-action-button:hover,
+  .staff-workspace a.send-whatsapp-button:hover,
+  .staff-workspace a.edit-message-button:hover {
+    transform: none;
+  }
 }

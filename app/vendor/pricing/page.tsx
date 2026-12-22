@@ -156,14 +156,16 @@ function PricingDropdown<Value extends string>({ id, value, options, onChange, e
           else showOptions();
         }}
         onKeyDown={handleKeyDown}
-        className="flex w-full min-w-0 items-center justify-between gap-2 border border-line bg-white p-3 text-left text-sm text-ink-900 transition-colors hover:border-green-500 focus:border-green-500 focus:outline-none focus-visible:border-green-600 aria-expanded:border-green-600"
+        className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-white p-3 text-left text-sm text-ink-900 transition-colors focus:outline-none focus-visible:border-green-600 ${
+          open ? 'border-green-600' : 'border-line hover:border-green-500'
+        }`}
       >
         <span className="truncate">{options[selectedIndex]?.label}</span>
         <svg aria-hidden="true" className="size-4 shrink-0 text-green-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <ul id={listId} role="listbox" aria-labelledby={`${id}-label`} hidden={!open} className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto border border-line bg-white p-1 text-sm shadow-sm">
+      <ul id={listId} role="listbox" aria-labelledby={`${id}-label`} hidden={!open} className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-line bg-white p-1 text-sm shadow-sm">
         {options.map((option, index) => (
           <li
             id={`${listId}-${index}`}
@@ -173,7 +175,7 @@ function PricingDropdown<Value extends string>({ id, value, options, onChange, e
             onMouseDown={(event) => event.preventDefault()}
             onMouseMove={() => setActiveIndex(index)}
             onClick={() => choose(index)}
-            className={`cursor-pointer px-3 py-2 ${index === activeIndex ? 'bg-green-100 text-ink-900' : 'text-ink-900 hover:bg-green-100'} ${index === selectedIndex ? 'font-semibold text-green-500' : ''}`}
+            className={`cursor-pointer rounded-md px-3 py-2 ${index === activeIndex ? 'bg-green-100 text-ink-900' : 'text-ink-900 hover:bg-green-100'} ${index === selectedIndex ? 'font-semibold text-ink-900' : ''}`}
           >
             {option.label}
           </li>

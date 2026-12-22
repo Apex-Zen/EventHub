@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import PrimaryButton from '@/components/shared/ui/PrimaryButton';
+import ThemedSelect from '@/components/shared/ui/ThemedSelect';
 import ProfileAvatar, { PROFILE_PHOTO_SRC } from '@/components/client/profile/ProfileAvatar';
 import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 
@@ -40,10 +41,10 @@ function ProfileSelect({
         {label}
       </label>
       <div className="relative">
-        <select
+        <ThemedSelect
           id={id}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onValueChange={onChange}
           className="h-[49px] w-full appearance-none border border-[var(--line)] bg-white px-4 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
         >
           {options.map((option) => (
@@ -51,7 +52,7 @@ function ProfileSelect({
               {option}
             </option>
           ))}
-        </select>
+        </ThemedSelect>
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
