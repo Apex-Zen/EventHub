@@ -292,7 +292,7 @@ export default function VendorNotifications() {
               <Link
                 href={item.trailing.href ?? '#'}
                 onClick={() => handleMarkAsRead(item.id)}
-                className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[#14532d] transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[var(--color-primary-pressed)] transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 {item.trailing.label}
               </Link>

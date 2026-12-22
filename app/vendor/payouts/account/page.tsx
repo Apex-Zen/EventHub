@@ -178,7 +178,7 @@ export default function PayoutAccountPage() {
               <Link href="/vendor/payouts" className={`px-5 py-2.5 border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm text-center ${focusClass}`}>
                 Cancel
               </Link>
-              <button type="button" onClick={saveAccount} className={`px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm ${focusClass}`}>
+              <button type="button" onClick={saveAccount} className={`px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm ${focusClass}`}>
                 Save account
               </button>
             </div>

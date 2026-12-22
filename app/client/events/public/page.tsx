@@ -101,11 +101,11 @@ export default function PlanPublicEventPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFA] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--background)] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Header Area */}
         <div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
             Plan a public event
           </h1>
         </div>
@@ -115,8 +115,8 @@ export default function PlanPublicEventPage() {
           <div
             className={`rounded-lg border px-4 py-3 text-sm font-medium ${
               feedback.type === 'success'
-                ? 'border-[#266665]/30 bg-[#DBECEC] text-[#123B3A]'
-                : 'border-amber-200 bg-[#FFF8E7] text-[#1B2430]'
+                ? 'border-[var(--color-primary)]/30 bg-[var(--color-primary-tint)] text-[var(--color-primary-pressed)]'
+                : 'border-amber-200 bg-[var(--color-pending-tint)] text-[var(--color-ink)]'
             }`}
           >
             {feedback.message}

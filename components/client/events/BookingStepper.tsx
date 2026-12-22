@@ -38,7 +38,7 @@ export default function BookingStepper({
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors flex-shrink-0 ${
                 isDone || isCurrent
-                  ? `bg-[#266665] text-white ${isClickable ? 'group-hover:bg-[#123B3A]' : ''}`
+                  ? `bg-[var(--color-primary)] text-white ${isClickable ? 'group-hover:bg-[var(--color-primary-pressed)]' : ''}`
                   : 'border border-gray-300 bg-white text-gray-500'
               }`}
             >
@@ -47,7 +47,7 @@ export default function BookingStepper({
             <span
               className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                 isCurrent || isDone
-                  ? `font-semibold text-[#1B2430] ${isClickable ? 'group-hover:text-[#266665]' : ''}`
+                  ? `font-semibold text-[var(--color-ink)] ${isClickable ? 'group-hover:text-[var(--color-primary)]' : ''}`
                   : 'text-gray-400'
               }`}
             >
@@ -62,7 +62,7 @@ export default function BookingStepper({
               <button
                 type="button"
                 onClick={() => onStepClick?.(step.number)}
-                className="group flex cursor-pointer items-center gap-2 rounded-sm text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#266665] focus-visible:ring-offset-2"
+                className="group flex cursor-pointer items-center gap-2 rounded-sm text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
               >
                 {stepContent}
               </button>

@@ -13,7 +13,7 @@ export function WorkspacePageLayout({
   children,
 }: WorkspacePageLayoutProps) {
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] font-sans text-slate-800">
+    <div className="flex min-h-screen bg-[var(--background)] font-sans text-slate-800">
       <Sidebar />
       <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
         <div className="mx-auto max-w-[1380px] space-y-5">

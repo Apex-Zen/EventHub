@@ -24,10 +24,10 @@ export default function EventListItem({
           />
         </div>
         <div className="min-w-0">
-          <h4 className="font-serif font-bold text-lg sm:text-xl text-[#1B2430] leading-snug truncate">
+          <h4 className="font-serif font-bold text-lg sm:text-xl text-[var(--color-ink)] leading-snug truncate">
             {event.title}
           </h4>
-          <p className="text-xs sm:text-sm text-[#4B5563] mt-1 leading-normal truncate">
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1 leading-normal truncate">
             {event.subtitle}
             {event.lastEdited && (
               <span className="text-gray-400"> · Edited {event.lastEdited}</span>
@@ -49,7 +49,7 @@ export default function EventListItem({
             </button>
             <Link
               href={event.href || '#'}
-              className="text-sm font-medium text-[#1B2430] hover:text-[#266665] no-underline hover:no-underline transition-colors"
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline hover:no-underline transition-colors"
             >
               Resume
             </Link>
@@ -62,14 +62,14 @@ export default function EventListItem({
             />
             <Link
               href={event.href || `/client/events/${event.id}/completed`}
-              className="text-sm font-medium text-[#266665] hover:text-[#123B3A] no-underline hover:no-underline transition-colors"
+              className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] no-underline hover:no-underline transition-colors"
             >
               Rate vendors
             </Link>
             <button
               type="button"
               onClick={() => onDownloadReceipt && onDownloadReceipt(event)}
-              className="text-sm font-medium text-[#1B2430] hover:text-[#266665] transition-colors cursor-pointer"
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
             >
               Receipt
             </button>
@@ -87,7 +87,7 @@ export default function EventListItem({
             />
             <Link
               href={event.href || '#'}
-              className="text-sm font-medium text-[#1B2430] hover:text-[#266665] no-underline hover:no-underline transition-colors"
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline hover:no-underline transition-colors"
             >
               Open
             </Link>

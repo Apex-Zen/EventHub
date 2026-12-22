@@ -24,7 +24,7 @@ export default function TimeSlotSelector({
 
   return (
     <div>
-      <label className="block text-sm font-medium text-[#1B2430] mb-2">
+      <label className="block text-sm font-medium text-[var(--color-ink)] mb-2">
         Time slot
       </label>
       <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden bg-white p-0.5">
@@ -37,7 +37,7 @@ export default function TimeSlotSelector({
               onClick={() => onChange && onChange(slot)}
               className={`px-5 py-2 text-sm font-medium transition-colors ${
                 isSelected
-                  ? 'bg-[#266665] text-white shadow-xs rounded-md'
+                  ? 'bg-[var(--color-primary)] text-white shadow-xs rounded-md'
                   : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
               }`}
             >
@@ -48,9 +48,9 @@ export default function TimeSlotSelector({
       </div>
 
       {/* Read-only time slot range display */}
-      <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#4B5563]">
+      <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
         <svg
-          className="w-3.5 h-3.5 text-[#266665] flex-shrink-0"
+          className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -63,7 +63,7 @@ export default function TimeSlotSelector({
           />
         </svg>
         <span>
-          Duration: <strong className="font-semibold text-[#1B2430]">{currentDuration}</strong>
+          Duration: <strong className="font-semibold text-[var(--color-ink)]">{currentDuration}</strong>
         </span>
       </div>
     </div>

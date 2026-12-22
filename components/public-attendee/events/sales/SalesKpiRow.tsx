@@ -13,11 +13,11 @@ export default function SalesKpiRow({ items }: SalesKpiRowProps) {
           key={item.id}
           className="rounded-xl border border-gray-200/80 bg-white p-5 sm:p-6 shadow-xs space-y-1.5"
         >
-          <p className="text-xs font-medium text-[#4B5563]">{item.label}</p>
-          <p className="font-serif text-2xl sm:text-[26px] font-bold text-[#1B2430] tabular-nums leading-tight">
+          <p className="text-xs font-medium text-[var(--ink-muted)]">{item.label}</p>
+          <p className="font-serif text-2xl sm:text-[26px] font-bold text-[var(--color-ink)] tabular-nums leading-tight">
             {item.value}
           </p>
-          <p className="text-xs text-[#4B5563]">{item.subtext}</p>
+          <p className="text-xs text-[var(--ink-muted)]">{item.subtext}</p>
         </div>
       ))}
     </div>

@@ -167,7 +167,7 @@ function WaitingForVendorsPageContent() {
           ))}
 
           {vendors.length === 0 && (
-            <div className="bg-white rounded-lg border border-gray-200/80 p-8 text-center text-sm text-[#4B5563]">
+            <div className="bg-white rounded-lg border border-gray-200/80 p-8 text-center text-sm text-[var(--ink-muted)]">
               No vendors currently pending for this event.
             </div>
           )}
@@ -197,7 +197,7 @@ export default function WaitingForVendorsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 md:p-8 max-w-7xl mx-auto text-sm text-[#4B5563]">
+        <div className="p-6 md:p-8 max-w-7xl mx-auto text-sm text-[var(--ink-muted)]">
           Loading waiting status...
         </div>
       }

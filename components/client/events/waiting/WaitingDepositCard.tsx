@@ -23,24 +23,24 @@ export default function WaitingDepositCard({
 
   return (
     <div className="bg-white rounded-lg border border-gray-200/80 shadow-xs p-6 space-y-6">
-      <h2 className="font-serif text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-2xl font-bold text-[var(--color-ink)]">
         Deposit
       </h2>
 
       {/* Figures */}
       <div className="space-y-3.5">
         <div className="flex items-center justify-between text-xs sm:text-sm">
-          <span className="text-[#4B5563]">Accepted so far</span>
-          <span className="font-medium text-[#1B2430]">
+          <span className="text-[var(--ink-muted)]">Accepted so far</span>
+          <span className="font-medium text-[var(--color-ink)]">
             LKR {acceptedTotal.toLocaleString()}
           </span>
         </div>
 
         <div className="flex items-center justify-between text-xs sm:text-sm pt-2 border-t border-gray-100">
-          <span className="text-[#4B5563]">
+          <span className="text-[var(--ink-muted)]">
             Deposit due now ({depositPercentage}%)
           </span>
-          <span className="font-serif font-bold text-lg text-[#266665]">
+          <span className="font-serif font-bold text-lg text-[var(--color-primary)]">
             LKR {depositDue.toLocaleString()}
           </span>
         </div>
@@ -48,7 +48,7 @@ export default function WaitingDepositCard({
 
       {/* Explanatory note */}
       {note && (
-        <p className="text-xs text-[#4B5563] leading-relaxed">
+        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
           {note}
         </p>
       )}
@@ -58,7 +58,7 @@ export default function WaitingDepositCard({
         type="button"
         disabled={isActionDisabled || acceptedTotal === 0}
         onClick={onPayDeposit}
-        className="w-full py-3 bg-[#266665] hover:bg-[#123B3A] active:bg-[#123B3A] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium rounded transition-colors"
+        className="w-full py-3 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium rounded transition-colors"
       >
         {ctaText}
       </button>

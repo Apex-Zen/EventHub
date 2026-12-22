@@ -12,7 +12,7 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
 export const EventHubLogoIcon: React.FC<IconProps> = ({
   size = 28,
   className = '',
-  color = '#059669',
+  color = 'var(--color-primary)',
   ...props
 }) => (
   <svg
@@ -50,7 +50,7 @@ export const EventHubLogoIcon: React.FC<IconProps> = ({
 export const GeofenceRadarIcon: React.FC<IconProps> = ({
   size = 24,
   className = '',
-  color = '#059669',
+  color = 'var(--color-primary)',
   ...props
 }) => (
   <svg

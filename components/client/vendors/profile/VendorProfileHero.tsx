@@ -49,7 +49,7 @@ export default function VendorProfileHero({
       />
 
       {/* Dark gradient — heavier at the bottom where text lives */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
 
       {/* ── Bottom-left: profile pic + text stack ──────────────── */}
       <div className="absolute bottom-6 left-6 sm:bottom-8 sm:left-8 flex items-end gap-5">
@@ -98,13 +98,13 @@ export default function VendorProfileHero({
           <button
             type="button"
             onClick={onToggleAdd}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-[#266665] px-6 text-sm font-semibold text-white shadow transition-colors hover:bg-[#123B3A]"
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-[var(--color-primary)] px-6 text-sm font-semibold text-white shadow transition-colors hover:bg-[var(--color-primary-pressed)]"
           >
             {isAdded ? 'Added to package ✓' : 'Add to package'}
           </button>
           <Link
             href={messageHref || (vendorId ? `/client/messages?vendorId=${vendorId}` : '/client/messages')}
-            className="inline-flex h-10 items-center justify-center rounded-md border border-white bg-transparent px-6 text-sm font-medium text-white shadow backdrop-blur-sm transition-colors hover:bg-white/15 no-underline"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-white bg-black/25 px-6 text-sm font-semibold text-white shadow backdrop-blur-sm transition-colors hover:bg-black/40 no-underline"
           >
             Message
           </Link>

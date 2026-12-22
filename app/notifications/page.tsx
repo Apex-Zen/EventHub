@@ -60,7 +60,7 @@ export default function NotificationsPage() {
             aria-pressed={filter === item}
             className={`rounded-full px-4 py-2 text-sm transition ${
               filter === item
-                ? 'bg-emerald-800 font-medium text-white shadow-sm'
+                ? 'bg-green-500 font-medium text-white shadow-sm'
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-800'
             }`}
             key={item}
@@ -77,7 +77,7 @@ export default function NotificationsPage() {
           {visibleNotifications.map((notification) => (
             <article className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between" key={notification.id}>
               <div className="flex min-w-0 items-start gap-3">
-                {!notification.isRead && <span aria-label="Unread" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600" />}
+                {!notification.isRead && <span aria-label="Unread" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-green-500" />}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-slate-800">{notification.title}</h2>
@@ -98,7 +98,7 @@ export default function NotificationsPage() {
                 {notification.action ? (
                   <button
                     className={notification.action === 'Review'
-                      ? 'min-w-[88px] rounded-md bg-emerald-800 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-emerald-900'
+                      ? 'min-w-[88px] rounded-md bg-green-500 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-green-600'
                       : 'px-1 text-sm font-medium text-emerald-700 transition hover:text-emerald-800'}
                     onClick={() => handleAction(notification)}
                     type="button"

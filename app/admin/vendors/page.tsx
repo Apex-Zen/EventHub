@@ -62,7 +62,7 @@ export default function VendorsPage() {
             key={tab}
             type="button"
             onClick={() => selectTab(tab)}
-            className={`pb-2.5 text-sm transition-colors ${activeTab === tab ? 'border-b-2 border-[#047857] font-semibold text-[#065F46]' : 'text-slate-500 hover:text-[#334155]'}`}
+            className={`pb-2.5 text-sm transition-colors ${activeTab === tab ? 'border-b-2 border-[var(--color-primary)] font-semibold text-[var(--color-primary-pressed)]' : 'text-slate-500 hover:text-[var(--ink-muted)]'}`}
           >
             {tab[0].toUpperCase() + tab.slice(1)} ({tabCount(tab)})
           </button>
@@ -76,7 +76,7 @@ export default function VendorsPage() {
               key={vendor.id}
               type="button"
               onClick={() => setSelectedId(vendor.id)}
-              className={`flex w-full items-center gap-3 border-b border-slate-100 px-3 py-3 text-left transition-colors last:border-b-0 ${selected?.id === vendor.id ? 'border-l-4 border-l-[#047857] bg-[#ECFDF5]' : 'border-l-4 border-l-transparent hover:bg-slate-50'}`}
+              className={`flex w-full items-center gap-3 border-b border-slate-100 px-3 py-3 text-left transition-colors last:border-b-0 ${selected?.id === vendor.id ? 'border-l-4 border-l-[var(--color-primary)] bg-[var(--color-primary-tint)]' : 'border-l-4 border-l-transparent hover:bg-slate-50'}`}
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
                 {vendor.name.split(' ').map((word) => word[0]).slice(0, 2).join('')}
@@ -85,7 +85,7 @@ export default function VendorsPage() {
                 <span className="block truncate text-sm font-semibold text-slate-800">{vendor.name}</span>
                 <span className="mt-0.5 block truncate text-xs text-slate-500">{vendor.category} · {vendor.submitted}</span>
               </span>
-              {selected?.id === vendor.id && <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-[#065F46]">Selected</span>}
+              {selected?.id === vendor.id && <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-primary-pressed)]">Selected</span>}
             </button>
           ))}
           {queue.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">No vendors in this queue.</p>}
@@ -97,7 +97,7 @@ export default function VendorsPage() {
               <div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900">{selected.name}</h2>
                 {selected.moreDocumentsRequested && (
-                  <span className="mt-2 inline-flex rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[10px] font-semibold text-[#065F46]">
+                  <span className="mt-2 inline-flex rounded-full bg-[var(--color-primary-tint)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-primary-pressed)]">
                     More documents requested
                   </span>
                 )}
@@ -162,12 +162,12 @@ export default function VendorsPage() {
                     );
                     setActiveTab('waiting');
                   }}
-                  className="rounded-md bg-[#065F46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#047857]"
+                  className="rounded-md bg-[var(--color-primary-pressed)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)]"
                 >
                   Approve vendor
                 </button>
-                <button type="button" onClick={() => setRejectOpen(true)} className="rounded-md border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-[#065F46] hover:bg-[#ECFDF5]">Reject with reason</button>
-                <button type="button" onClick={() => setRequestOpen(true)} className="rounded-md border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-200 hover:bg-[#ECFDF5]">Ask for more documents</button>
+                <button type="button" onClick={() => setRejectOpen(true)} className="rounded-md border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-[var(--color-primary-pressed)] hover:bg-[var(--color-primary-tint)]">Reject with reason</button>
+                <button type="button" onClick={() => setRequestOpen(true)} className="rounded-md border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-200 hover:bg-[var(--color-primary-tint)]">Ask for more documents</button>
               </div>
             )}
           </article>
@@ -224,7 +224,7 @@ export default function VendorsPage() {
                           : current.filter((item) => item !== documentName)
                       );
                     }}
-                    className="mt-0.5 h-3.5 w-3.5 accent-[#047857]"
+                    className="mt-0.5 h-3.5 w-3.5 accent-[var(--color-primary)]"
                   />
                   <span>{documentName}</span>
                 </label>
@@ -238,7 +238,7 @@ export default function VendorsPage() {
                 onChange={(event) => setRequestNote(event.target.value)}
                 rows={3}
                 placeholder="Add a short message for the vendor..."
-                className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[#047857] focus:outline-none"
+                className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[var(--color-primary)] focus:outline-none"
               />
             </label>
 
@@ -262,7 +262,7 @@ export default function VendorsPage() {
                   );
                   setRequestOpen(false);
                 }}
-                className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#047857]"
+                className="rounded-md bg-[var(--color-primary-pressed)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)]"
               >
                 Send request
               </button>
@@ -283,7 +283,7 @@ export default function VendorsPage() {
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-slate-700">Reason</span>
                 <div className="relative">
-                  <select value={reason} onChange={(event) => setReason(event.target.value)} className="w-full appearance-none rounded-md border border-slate-300 px-3 py-2 pr-8 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none">
+                  <select value={reason} onChange={(event) => setReason(event.target.value)} className="w-full appearance-none rounded-md border border-slate-300 px-3 py-2 pr-8 text-xs text-slate-800 focus:border-green-500 focus:outline-none">
                     <option>Documents do not match the business name</option>
                     <option>Vendor insurance or safety compliance missing</option>
                     <option>Bank account verification issue</option>
@@ -294,7 +294,7 @@ export default function VendorsPage() {
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-slate-700">Details (shown to them)</span>
-                <textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none" />
+                <textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-green-500 focus:outline-none" />
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -312,7 +312,7 @@ export default function VendorsPage() {
                   setSelectedId(selected.id);
                   setRejectOpen(false);
                 }}
-                className="rounded-md bg-emerald-800 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
+                className="rounded-md bg-green-500 px-5 py-2 text-xs font-semibold text-white hover:bg-green-600"
               >
                 Reject
               </button>

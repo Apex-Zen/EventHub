@@ -20,11 +20,11 @@ export default function StatusBadge({
       : 'teal');
 
   const variantStyles = {
-    teal: 'bg-[#DBECEC] text-[#266665]',
-    gray: 'bg-[#E5E7EB] text-[#4B5563]',
-    green: 'bg-[#DBECEC] text-[#266665]',
-    amber: 'bg-[#FEF3C7] text-[#B45309]',
-    red: 'bg-[#FEE2E2] text-[#B91C1C]',
+    teal: 'bg-[var(--color-primary-tint)] text-[var(--color-primary)]',
+    gray: 'bg-[var(--line)] text-[var(--ink-muted)]',
+    green: 'bg-[var(--color-primary-tint)] text-[var(--color-primary)]',
+    amber: 'bg-[var(--color-pending-tint)] text-[var(--color-pending)]',
+    red: 'bg-[var(--color-error-tint)] text-[var(--color-error)]',
   }[resolvedVariant];
 
   return (

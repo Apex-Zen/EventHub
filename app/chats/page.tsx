@@ -193,7 +193,7 @@ export default function ChatsPage() {
                       aria-pressed={channel === item}
                       className={`border-b-2 px-0.5 pb-2 text-sm transition ${
                         channel === item
-                          ? 'border-emerald-600 font-medium text-emerald-700'
+                          ? 'border-green-500 font-medium text-emerald-700'
                           : 'border-transparent text-slate-500 hover:text-emerald-700'
                       }`}
                       key={item}
@@ -224,14 +224,14 @@ export default function ChatsPage() {
                 </label>
                 <div className="flex gap-2">
                   <input
-                    className="min-w-0 flex-1 border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                    className="min-w-0 flex-1 border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                     id="chat-draft"
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder="Type a message"
                     value={draft}
                   />
                   <button
-                    className="bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="bg-green-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!draft.trim()}
                     type="submit"
                   >

@@ -34,7 +34,7 @@ export default function VendorFilterSidebar({
 }: VendorFilterSidebarProps) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm space-y-5">
-      <h3 className="font-serif text-lg font-semibold text-[#1B2430]">
+      <h3 className="font-serif text-lg font-semibold text-[var(--color-ink)]">
         Filter
       </h3>
 
@@ -53,7 +53,7 @@ export default function VendorFilterSidebar({
                 type="checkbox"
                 checked={cat.checked}
                 onChange={() => onToggleCategory && onToggleCategory(cat.id)}
-                className="w-4 h-4 rounded border-gray-300 text-[#266665] focus:ring-[#266665] accent-[#266665]"
+                className="w-4 h-4 rounded border-gray-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] accent-[var(--color-primary)]"
               />
               <span>{cat.label}</span>
             </label>
@@ -73,7 +73,7 @@ export default function VendorFilterSidebar({
             type="checkbox"
             checked={fourStarsOnly}
             onChange={() => onToggleFourStars && onToggleFourStars()}
-            className="w-4 h-4 rounded border-gray-300 text-[#266665] focus:ring-[#266665] accent-[#266665]"
+            className="w-4 h-4 rounded border-gray-300 text-[var(--color-primary)] focus:ring-[var(--color-primary)] accent-[var(--color-primary)]"
           />
           <span>4 stars and up</span>
         </label>
@@ -94,7 +94,7 @@ export default function VendorFilterSidebar({
             id="vendor-sort"
             value={sortValue}
             onChange={(e) => onSortChange && onSortChange(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-[#1B2430] focus:outline-none focus:ring-1 focus:ring-[#266665] focus:border-[#266665] appearance-none cursor-pointer"
+            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] appearance-none cursor-pointer"
           >
             <option value="best-match">Best match</option>
             <option value="price-low">Price: Low to High</option>

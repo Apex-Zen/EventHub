@@ -95,7 +95,7 @@ export default function ProfilePage() {
               Full name
               <input
                 autoComplete="name"
-                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                 id="profile-name"
                 onChange={(event) => { setName(event.target.value); setProfileSaved(false); }}
                 required
@@ -115,7 +115,7 @@ export default function ProfilePage() {
               Email
               <input
                 autoComplete="email"
-                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                 id="profile-email"
                 onChange={(event) => { setEmail(event.target.value); setProfileSaved(false); }}
                 required
@@ -127,7 +127,7 @@ export default function ProfilePage() {
               Phone
               <input
                 autoComplete="tel"
-                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                 id="profile-phone"
                 onChange={(event) => { setPhone(event.target.value); setProfileSaved(false); }}
                 type="tel"
@@ -135,7 +135,7 @@ export default function ProfilePage() {
               />
             </label>
           </div>
-          <button className="mt-4 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800" type="submit">
+          <button className="mt-4 bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600" type="submit">
             Save changes
           </button>
         </form>
@@ -148,7 +148,7 @@ export default function ProfilePage() {
                 Current password
                 <input
                   autoComplete="current-password"
-                  className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                  className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                   id="current-password"
                   onChange={(event) => setCurrentPassword(event.target.value)}
                   required
@@ -160,7 +160,7 @@ export default function ProfilePage() {
                 New password
                 <input
                   autoComplete="new-password"
-                  className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                  className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                   id="new-password"
                   minLength={8}
                   onChange={(event) => setNewPassword(event.target.value)}

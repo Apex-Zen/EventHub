@@ -28,7 +28,7 @@ export default function VendorsHeader({
     <div className="mb-7 space-y-5">
       {/* Event Title */}
       <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1B2430] leading-tight">
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[var(--color-ink)] leading-tight">
           Vendors for {eventName}
         </h1>
 

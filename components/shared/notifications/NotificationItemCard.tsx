@@ -20,7 +20,7 @@ export default function NotificationItemCard({
       className={`group flex items-center justify-between gap-4 px-5 sm:px-6 py-4 transition-colors cursor-pointer ${
         notification.isRead
           ? 'bg-white hover:bg-gray-50/70'
-          : 'bg-[#EAF3F3] hover:bg-[#E1EDED]'
+          : 'bg-[var(--color-primary-tint)] hover:bg-[var(--color-primary-tint)]'
       }`}
     >
       {/* Left Icon + Text */}
@@ -28,10 +28,10 @@ export default function NotificationItemCard({
         <NotificationIcon type={notification.type} />
 
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-[#1B2430] leading-snug">
+          <h3 className="text-sm font-semibold text-[var(--color-ink)] leading-snug">
             {notification.title}
           </h3>
-          <p className="text-xs text-[#4B5563] mt-0.5 leading-relaxed truncate sm:whitespace-normal">
+          <p className="text-xs text-[var(--ink-muted)] mt-0.5 leading-relaxed truncate sm:whitespace-normal">
             {notification.description}
           </p>
         </div>
@@ -41,14 +41,14 @@ export default function NotificationItemCard({
       <div className="flex items-center gap-2 flex-shrink-0">
         <span
           className={`text-xs ${
-            notification.isRead ? 'text-gray-400' : 'text-[#4B5563]'
+            notification.isRead ? 'text-gray-400' : 'text-[var(--ink-muted)]'
           }`}
         >
           {notification.timestamp}
         </span>
         {!notification.isRead && (
           <span
-            className="h-2 w-2 rounded-full bg-[#266665] flex-shrink-0"
+            className="h-2 w-2 rounded-full bg-[var(--color-primary)] flex-shrink-0"
             title="Unread notification"
           />
         )}

@@ -211,7 +211,7 @@ function ChooseVendorsPageContent() {
         <button
           type="button"
           onClick={() => setShowFilterDrawer(true)}
-          className="inline-flex h-10 items-center gap-2 px-4 bg-white border border-gray-200 rounded-lg text-sm font-medium text-[#1B2430] shadow-sm hover:bg-gray-50 transition-colors"
+          className="inline-flex h-10 items-center gap-2 px-4 bg-white border border-gray-200 rounded-lg text-sm font-medium text-[var(--color-ink)] shadow-sm hover:bg-gray-50 transition-colors"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4h18M7 8h10M11 12h4" />
@@ -235,7 +235,7 @@ function ChooseVendorsPageContent() {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-serif text-lg font-bold text-[#1B2430]">Filters</h2>
+                  <h2 className="font-serif text-lg font-bold text-[var(--color-ink)]">Filters</h2>
                   <button
                     type="button"
                     onClick={() => setShowFilterDrawer(false)}
@@ -261,7 +261,7 @@ function ChooseVendorsPageContent() {
         {/* Vendor list */}
         <main className="min-w-0">
           {filteredSortedVendors.length === 0 ? (
-            <div className="text-center py-16 text-[#4B5563]">
+            <div className="text-center py-16 text-[var(--ink-muted)]">
               <p className="text-lg font-medium">No vendors match your filters.</p>
               <p className="text-sm mt-1">Try adjusting the category or rating filters.</p>
             </div>

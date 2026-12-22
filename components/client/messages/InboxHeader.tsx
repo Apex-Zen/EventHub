@@ -11,10 +11,10 @@ export default function InboxHeader({
 }: InboxHeaderProps) {
   return (
     <div className="mb-6 space-y-2">
-      <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#1B2430]">
+      <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-ink)]">
         {title}
       </h1>
-      <p className="text-sm sm:text-base text-[#4B5563]">
+      <p className="text-sm sm:text-base text-[var(--ink-muted)]">
         {subtitle}
       </p>
     </div>

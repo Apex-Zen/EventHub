@@ -28,7 +28,7 @@ export default function ConversationList({
         <Link
           href="/client/messages/inbox"
           aria-label="Back to inbox"
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-[#266665] shadow-xs transition-colors hover:bg-gray-50 hover:border-[#266665]/40 focus:outline-none no-underline"
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-[var(--color-primary)] shadow-xs transition-colors hover:bg-gray-50 hover:border-[var(--color-primary)]/40 focus:outline-none no-underline"
         >
           <svg
             className="h-5 w-5"
@@ -60,7 +60,7 @@ export default function ConversationList({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search vendors"
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm text-[#1B2430] placeholder-gray-400 focus:outline-none focus:border-[#266665] focus:ring-1 focus:ring-[#266665] transition-all"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm text-[var(--color-ink)] placeholder-gray-400 focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-all"
           />
         </div>
       </div>
@@ -77,7 +77,7 @@ export default function ConversationList({
               onClick={() => onSelect(item.id)}
               className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors ${
                 isSelected
-                  ? 'border-l-4 border-[#266665] bg-[#EBF4F4]'
+                  ? 'border-l-4 border-[var(--color-primary)] bg-[var(--color-primary-tint)]'
                   : 'border-l-4 border-transparent hover:bg-gray-50'
               }`}
             >
@@ -93,14 +93,14 @@ export default function ConversationList({
               {/* Conversation Meta */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 mb-0.5">
-                  <h4 className="text-sm font-semibold text-[#1B2430] truncate">
+                  <h4 className="text-sm font-semibold text-[var(--color-ink)] truncate">
                     {item.vendorName}
                   </h4>
-                  <span className="text-[11px] text-[#4B5563] flex-shrink-0">
+                  <span className="text-[11px] text-[var(--ink-muted)] flex-shrink-0">
                     {item.lastMessageTime}
                   </span>
                 </div>
-                <p className="text-xs text-[#4B5563] truncate leading-relaxed">
+                <p className="text-xs text-[var(--ink-muted)] truncate leading-relaxed">
                   {item.lastMessage}
                 </p>
               </div>
@@ -109,7 +109,7 @@ export default function ConversationList({
         })}
 
         {filtered.length === 0 && (
-          <div className="p-6 text-center text-xs text-[#4B5563]">
+          <div className="p-6 text-center text-xs text-[var(--ink-muted)]">
             No conversations found.
           </div>
         )}

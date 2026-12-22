@@ -18,7 +18,7 @@ export default function VendorsToRateSidebar({
 }: VendorsToRateSidebarProps) {
   return (
     <aside className="rounded-xl border border-gray-200/80 bg-white p-6 shadow-xs space-y-5">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Vendors to rate
       </h2>
 
@@ -41,22 +41,22 @@ export default function VendorsToRateSidebar({
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1B2430] truncate">
+                  <p className="text-sm font-semibold text-[var(--color-ink)] truncate">
                     {vendor.name}
                   </p>
-                  <p className="text-xs text-[#4B5563]">{vendor.category}</p>
+                  <p className="text-xs text-[var(--ink-muted)]">{vendor.category}</p>
                 </div>
               </div>
 
               {isActive ? (
-                <span className="inline-flex flex-shrink-0 items-center rounded-full bg-[#DBECEC] px-3 py-1 text-xs font-semibold text-[#266665]">
+                <span className="inline-flex flex-shrink-0 items-center rounded-full bg-[var(--color-primary-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
                   Rating now
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => onSelectVendor(vendor.id)}
-                  className="inline-flex flex-shrink-0 items-center justify-center rounded-md border border-[#266665] bg-white px-4 py-1.5 text-xs font-medium text-[#266665] transition-colors hover:bg-[#266665]/5 cursor-pointer"
+                  className="inline-flex flex-shrink-0 items-center justify-center rounded-md border border-[var(--color-primary)] bg-white px-4 py-1.5 text-xs font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/5 cursor-pointer"
                 >
                   {isSubmitted ? 'Rated ✓' : 'Rate'}
                 </button>
@@ -66,7 +66,7 @@ export default function VendorsToRateSidebar({
         })}
       </div>
 
-      <p className="border-t border-gray-100 pt-4 text-xs text-[#4B5563] leading-relaxed">
+      <p className="border-t border-gray-100 pt-4 text-xs text-[var(--ink-muted)] leading-relaxed">
         Reviews stay closed until the event manager marks the event complete.
       </p>
     </aside>

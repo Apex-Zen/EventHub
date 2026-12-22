@@ -11,11 +11,11 @@ export default function CancelHeroBanner({
 }: CancelHeroBannerProps) {
   return (
     <div className="space-y-2">
-      <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+      <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
         Cancel this event
       </h1>
 
-      <p className="text-sm text-[#4B5563]">{subtitle}</p>
+      <p className="text-sm text-[var(--ink-muted)]">{subtitle}</p>
     </div>
   );
 }

@@ -7,7 +7,7 @@ interface PrimaryButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export default function PrimaryButton({ children, className = '', ...props }: PrimaryButtonProps) {
   return (
     <button 
-      className={`px-5 py-2.5 bg-[#266665] hover:bg-[#123B3A] active:bg-[#123B3A] text-white text-sm font-medium rounded transition-colors ${className}`}
+      className={`bg-green-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-green-600 active:bg-green-600 ${className}`}
       {...props}
     >
       {children}

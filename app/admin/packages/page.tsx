@@ -164,7 +164,7 @@ export default function PackageApprovalsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] flex font-sans antialiased text-slate-800">
+    <div className="min-h-screen bg-[var(--background)] flex font-sans antialiased text-slate-800">
       <Sidebar />
 
       <main className="flex-1 p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
@@ -205,7 +205,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'waiting'
-                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
+                ? 'text-emerald-700 border-b-2 border-green-500 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -219,7 +219,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'approved'
-                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
+                ? 'text-emerald-700 border-b-2 border-green-500 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -233,7 +233,7 @@ export default function PackageApprovalsPage() {
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'rejected'
-                ? 'text-emerald-700 border-b-2 border-emerald-600 font-semibold'
+                ? 'text-emerald-700 border-b-2 border-green-500 font-semibold'
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >

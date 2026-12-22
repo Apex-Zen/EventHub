@@ -163,13 +163,13 @@ function BuildPackagePageContent() {
     <div className="p-6 md:p-8 max-w-7xl mx-auto">
       {/* Header section */}
       <div className="mb-8">
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
           Build your package
         </h1>
-        <p className="text-xs sm:text-sm text-[#4B5563] mt-1 font-normal">
+        <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1 font-normal">
           Dates on hold: 31 h 12 m left
         </p>
-        <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5 font-normal">
+        <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-0.5 font-normal">
           Perera–Silva {eventType.toLowerCase()} &middot; {formattedDate} &middot; {timeSlot} &middot; {district} &middot; {guestCount} guests
         </p>
 
@@ -213,7 +213,7 @@ export default function BuildPackagePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 md:p-8 max-w-7xl mx-auto text-sm text-[#4B5563]">
+        <div className="p-6 md:p-8 max-w-7xl mx-auto text-sm text-[var(--ink-muted)]">
           Loading package...
         </div>
       }

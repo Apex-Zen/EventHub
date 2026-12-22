@@ -84,7 +84,7 @@ export default function MessagesInboxPage() {
   }, [items, activeTab]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFA] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--background)] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header & Subtitle */}
         <InboxHeader

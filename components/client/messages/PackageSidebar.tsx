@@ -9,7 +9,7 @@ export default function PackageSidebar({ packageDetails }: PackageSidebarProps) 
   return (
     <div className="flex flex-col h-full bg-white p-5 border-l border-gray-200/80">
       {/* Heading */}
-      <h3 className="font-serif text-lg font-bold text-[#1B2430] mb-3">
+      <h3 className="font-serif text-lg font-bold text-[var(--color-ink)] mb-3">
         In your package
       </h3>
 
@@ -23,25 +23,25 @@ export default function PackageSidebar({ packageDetails }: PackageSidebarProps) 
       </div>
 
       {/* Service Title */}
-      <h4 className="text-sm font-semibold text-[#1B2430] mb-3">
+      <h4 className="text-sm font-semibold text-[var(--color-ink)] mb-3">
         {packageDetails.title}
       </h4>
 
       {/* Details Rows */}
       <div className="space-y-2.5 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Price</span>
-          <span className="font-semibold text-[#1B2430]">{packageDetails.price}</span>
+          <span className="text-[var(--ink-muted)]">Price</span>
+          <span className="font-semibold text-[var(--color-ink)]">{packageDetails.price}</span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Date</span>
-          <span className="text-[#1B2430]">{packageDetails.date}</span>
+          <span className="text-[var(--ink-muted)]">Date</span>
+          <span className="text-[var(--color-ink)]">{packageDetails.date}</span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Status</span>
-          <span className="inline-flex items-center rounded-full bg-[#DBECEC] px-3 py-0.5 text-xs font-semibold text-[#266665]">
+          <span className="text-[var(--ink-muted)]">Status</span>
+          <span className="inline-flex items-center rounded-full bg-[var(--color-primary-tint)] px-3 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
             {packageDetails.status}
           </span>
         </div>
@@ -51,7 +51,7 @@ export default function PackageSidebar({ packageDetails }: PackageSidebarProps) 
       <div className="border-t border-gray-100 my-5" />
 
       {/* Helper / Notice text */}
-      <p className="text-xs text-[#4B5563] leading-relaxed">
+      <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
         {packageDetails.noticeText ||
           'Chat does not change the package or create a booking. Changes go through a new package request.'}
       </p>

@@ -161,13 +161,13 @@ export default function YourEventsSection({
       <div className="flex justify-between items-center mb-6 sm:mb-8">
         <h2
           id="your-events-heading"
-          className="font-serif text-2xl sm:text-3xl font-bold text-[#1B2430] leading-tight"
+          className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-ink)] leading-tight"
         >
           {title}
         </h2>
         <Link
           href={seeAllHref}
-          className="text-sm font-medium text-[#266665] hover:text-[#123B3A] no-underline hover:no-underline transition-colors"
+          className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] no-underline hover:no-underline transition-colors"
         >
           See all
         </Link>
@@ -188,8 +188,8 @@ export default function YourEventsSection({
               onClick={() => setActiveTab(tab.id)}
               className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'border-[#266665] text-[#266665]'
-                  : 'border-transparent text-gray-500 hover:text-[#1B2430]'
+                  ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
+                  : 'border-transparent text-gray-500 hover:text-[var(--color-ink)]'
               }`}
             >
               {tab.label} <span className="ml-1.5 text-xs text-gray-500">{count}</span>
@@ -214,7 +214,7 @@ export default function YourEventsSection({
             />
           ))
         ) : (
-          <p className="py-8 text-center text-sm text-[#4B5563]">
+          <p className="py-8 text-center text-sm text-[var(--ink-muted)]">
             No {activeTab} events.
           </p>
         )}

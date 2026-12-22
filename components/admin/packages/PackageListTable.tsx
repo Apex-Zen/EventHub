@@ -103,8 +103,8 @@ export function PackageListTable({
                         }}
                         className={`px-5 py-1.5 rounded text-xs font-medium transition-all cursor-pointer shadow-2xs ${
                           isSelected
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
+                            ? 'bg-green-500 text-white hover:bg-green-600'
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-green-500 hover:text-white hover:border-green-500'
                         }`}
                       >
                         Review

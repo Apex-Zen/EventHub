@@ -11,7 +11,7 @@ export default function NotificationIcon({ type, className = '' }: NotificationI
     case 'rejected':
       return (
         <div
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#FEE2E2] text-[#E02424] ${className}`}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-error-tint)] text-[var(--color-error)] ${className}`}
           aria-hidden="true"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -28,7 +28,7 @@ export default function NotificationIcon({ type, className = '' }: NotificationI
     case 'accepted':
       return (
         <div
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center text-[#266665] ${className}`}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center text-[var(--color-primary)] ${className}`}
           aria-hidden="true"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,7 +45,7 @@ export default function NotificationIcon({ type, className = '' }: NotificationI
     case 'warning':
       return (
         <div
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#FFF8E7] text-[#D97706] border border-amber-200/50 ${className}`}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-pending-tint)] text-[var(--color-pending)] border border-amber-200/50 ${className}`}
           aria-hidden="true"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,7 +63,7 @@ export default function NotificationIcon({ type, className = '' }: NotificationI
     case 'message':
       return (
         <div
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#DBECEC] text-[#266665] ${className}`}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-tint)] text-[var(--color-primary)] ${className}`}
           aria-hidden="true"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -80,7 +80,7 @@ export default function NotificationIcon({ type, className = '' }: NotificationI
     case 'payment':
       return (
         <div
-          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#DBECEC] text-[#266665] ${className}`}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-tint)] text-[var(--color-primary)] ${className}`}
           aria-hidden="true"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

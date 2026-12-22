@@ -13,7 +13,7 @@ export default function InboxList({
 }: InboxListProps) {
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-200/80 bg-white shadow-xs p-12 text-center text-sm text-[#4B5563]">
+      <div className="rounded-2xl border border-gray-200/80 bg-white shadow-xs p-12 text-center text-sm text-[var(--ink-muted)]">
         {emptyMessage}
       </div>
     );

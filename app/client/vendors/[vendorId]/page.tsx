@@ -304,11 +304,11 @@ function PublicScoreCard({
 
   return (
     <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm space-y-4">
-      <h3 className="font-serif text-xl font-bold text-[#1B2430]">Public score</h3>
+      <h3 className="font-serif text-xl font-bold text-[var(--color-ink)]">Public score</h3>
 
       {/* Big number + stars */}
       <div className="flex items-center gap-3">
-        <span className="font-serif text-5xl font-bold text-[#1B2430]">
+        <span className="font-serif text-5xl font-bold text-[var(--color-ink)]">
           {rating.toFixed(1)}
         </span>
         <div className="space-y-0.5">
@@ -316,13 +316,13 @@ function PublicScoreCard({
             {Array.from({ length: 5 }, (_, i) => (
               <span
                 key={i}
-                className={`text-base ${i < Math.round(rating) ? 'text-[#266665]' : 'text-gray-200'}`}
+                className={`text-base ${i < Math.round(rating) ? 'text-[var(--color-primary)]' : 'text-gray-200'}`}
               >
                 ★
               </span>
             ))}
           </div>
-          <p className="text-xs text-[#4B5563]">{reviewCount} reviews</p>
+          <p className="text-xs text-[var(--ink-muted)]">{reviewCount} reviews</p>
         </div>
       </div>
 
@@ -333,12 +333,12 @@ function PublicScoreCard({
             const count = breakdown[star] ?? 0;
             const pct = total > 0 ? Math.round((count / total) * 100) : 0;
             return (
-              <div key={star} className="flex items-center gap-2 text-xs text-[#4B5563]">
+              <div key={star} className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
                 <span className="w-4 text-right tabular-nums">{star}</span>
-                <span className="text-[#266665] text-[11px]">★</span>
+                <span className="text-[var(--color-primary)] text-[11px]">★</span>
                 <div className="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#266665] transition-all"
+                    className="h-full rounded-full bg-[var(--color-primary)] transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -443,7 +443,7 @@ function VendorProfilePageContent() {
      * Full-bleed page — the hero sits edge-to-edge at the top,
      * then a constrained container holds the back link + columns.
      */
-    <div className="min-h-screen bg-[#F0F4F4]">
+    <div className="min-h-screen bg-[var(--background)]">
 
       {/* ── Full-bleed hero — no padding, no max-width ─────────── */}
       <VendorProfileHero
@@ -513,8 +513,8 @@ function VendorProfilePageContent() {
                 onClick={handleToggleAdd}
                 className={`w-full py-3 rounded-lg text-sm font-semibold transition-colors ${
                   isAdded
-                    ? 'bg-[#266665] text-white hover:bg-[#123B3A]'
-                    : 'border-2 border-[#266665] text-[#266665] hover:bg-[#DBECEC]/40 bg-white'
+                    ? 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-pressed)]'
+                    : 'border-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-tint)]/40 bg-white'
                 }`}
               >
                 {isAdded ? 'Remove from package' : 'Add vendor to package'}
@@ -522,7 +522,7 @@ function VendorProfilePageContent() {
 
               <Link
                 href={backHref}
-                className="w-full inline-flex items-center justify-center py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#1B2430] text-sm font-medium transition-colors"
+                className="w-full inline-flex items-center justify-center py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[var(--color-ink)] text-sm font-medium transition-colors"
               >
                 Return to vendor list
               </Link>
@@ -541,7 +541,7 @@ export default function VendorProfilePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F4F7F7] py-12 px-4 text-center text-sm text-[#4B5563]">
+        <div className="min-h-screen bg-[var(--background)] py-12 px-4 text-center text-sm text-[var(--ink-muted)]">
           Loading vendor profile…
         </div>
       }

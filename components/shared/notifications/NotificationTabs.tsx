@@ -34,8 +34,8 @@ export default function NotificationTabs({
             onClick={() => onTabChange(tab.id)}
             className={`pb-2.5 -mb-px transition-colors whitespace-nowrap text-sm ${
               isActive
-                ? 'border-b-2 border-[#266665] font-semibold text-[#1B2430]'
-                : 'border-b-2 border-transparent font-normal text-[#4B5563] hover:text-[#1B2430]'
+                ? 'border-b-2 border-[var(--color-primary)] font-semibold text-[var(--color-ink)]'
+                : 'border-b-2 border-transparent font-normal text-[var(--ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
             {tab.label}

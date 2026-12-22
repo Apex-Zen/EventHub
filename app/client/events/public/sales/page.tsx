@@ -118,7 +118,7 @@ const LATEST_PURCHASES: PurchaseRow[] = [
 
 export default function PublicEventSalesPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFA]">
+    <div className="min-h-screen bg-[var(--background)]">
       {/* Full-bleed Dark Event Hero Banner */}
       <SalesHeroBanner
         title="Galle Face Jazz Night"

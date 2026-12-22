@@ -26,8 +26,8 @@ export default function RangeSliderField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-medium text-[#1B2430]">{label}</label>
-        <span className="text-sm font-semibold text-[#266665]">
+        <label className="text-sm font-medium text-[var(--color-ink)]">{label}</label>
+        <span className="text-sm font-semibold text-[var(--color-primary)]">
           {valueDisplay}
         </span>
       </div>
@@ -39,7 +39,7 @@ export default function RangeSliderField({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#266665]"
+        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--color-primary)]"
       />
 
       {(minLabel || maxLabel) && (

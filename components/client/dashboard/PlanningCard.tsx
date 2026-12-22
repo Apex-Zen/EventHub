@@ -16,19 +16,19 @@ export default function PlanningCard({ card }: PlanningCardProps) {
 
       {/* Card Body */}
       <div className="p-6 sm:p-7 flex-1 flex flex-col items-start">
-        <span className="text-[11px] font-semibold text-[#266665] tracking-widest uppercase mb-2">
+        <span className="text-[11px] font-semibold text-[var(--color-primary)] tracking-widest uppercase mb-2">
           {card.category}
         </span>
-        <h3 className="font-serif text-2xl sm:text-[26px] font-bold text-[#1B2430] leading-snug mb-3">
+        <h3 className="font-serif text-2xl sm:text-[26px] font-bold text-[var(--color-ink)] leading-snug mb-3">
           {card.title}
         </h3>
-        <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed mb-6 flex-1">
+        <p className="text-[var(--ink-muted)] text-sm sm:text-base leading-relaxed mb-6 flex-1">
           {card.description}
         </p>
 
         <Link
           href={card.href}
-          className="inline-block px-5 py-2.5 bg-[#266665] hover:bg-[#123B3A] active:bg-[#123B3A] text-white text-sm font-medium rounded transition-colors"
+          className="inline-block rounded-lg px-5 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] text-white text-sm font-medium transition-colors"
         >
           {card.buttonText}
         </Link>

@@ -29,10 +29,10 @@ export default function InboxCardItem({ item }: InboxCardItemProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm sm:text-base font-semibold text-[#1B2430] leading-snug truncate">
+          <h3 className="text-sm sm:text-base font-semibold text-[var(--color-ink)] leading-snug truncate">
             {displayName}
           </h3>
-          <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5 truncate leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-0.5 truncate leading-relaxed">
             {item.lastMessage}
           </p>
         </div>
@@ -41,11 +41,11 @@ export default function InboxCardItem({ item }: InboxCardItemProps) {
       {/* Right: Unread Badge or Timestamp */}
       <div className="flex items-center flex-shrink-0 ml-2">
         {item.unreadCount && item.unreadCount > 0 ? (
-          <span className="inline-flex items-center rounded-full bg-[#DBECEC] px-3 py-1 text-xs font-semibold text-[#266665]">
+          <span className="inline-flex items-center rounded-full bg-[var(--color-primary-tint)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
             {item.unreadCount} new
           </span>
         ) : (
-          <span className="text-xs sm:text-sm text-[#4B5563]">
+          <span className="text-xs sm:text-sm text-[var(--ink-muted)]">
             {item.timestamp}
           </span>
         )}

@@ -36,11 +36,11 @@ export default function ConfirmedEventHeaderCard({
 
         {/* Right: Event Summary Details */}
         <div className="flex-1 space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             {label}
           </p>
 
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1B2430] leading-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-ink)] leading-tight">
             {dateTime}
           </h1>
 
@@ -52,7 +52,7 @@ export default function ConfirmedEventHeaderCard({
             ) : cancelHref ? (
               <Link
                 href={cancelHref}
-                className="text-sm font-medium text-[#266665] hover:text-rose-600 transition-colors"
+                className="text-sm font-medium text-[var(--color-primary)] hover:text-rose-600 transition-colors"
               >
                 Cancel event
               </Link>
@@ -60,14 +60,14 @@ export default function ConfirmedEventHeaderCard({
               <button
                 type="button"
                 onClick={onCancelEvent}
-                className="text-sm font-medium text-[#266665] hover:text-rose-600 transition-colors cursor-pointer"
+                className="text-sm font-medium text-[var(--color-primary)] hover:text-rose-600 transition-colors cursor-pointer"
               >
                 Cancel event
               </button>
             )}
           </div>
 
-          <p className="text-sm text-[#4B5563] pt-1">{venueAndGuests}</p>
+          <p className="text-sm text-[var(--ink-muted)] pt-1">{venueAndGuests}</p>
         </div>
       </div>
     </div>

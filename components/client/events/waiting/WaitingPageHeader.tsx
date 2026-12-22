@@ -21,13 +21,13 @@ export default function WaitingPageHeader({
   return (
     <div className="space-y-3">
       {/* Main Title */}
-      <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+      <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
         Waiting for vendors
       </h1>
 
       {/* Sent / Expiry Info */}
       {sentInfo && (
-        <p className="text-xs sm:text-sm text-[#4B5563]">
+        <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
           {sentInfo}
         </p>
       )}

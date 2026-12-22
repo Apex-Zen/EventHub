@@ -146,7 +146,7 @@ export default function StaffPage() {
         ].map(([label, value, detail]) => (
           <article key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
             <p className="text-xs font-medium text-slate-500">{label}</p>
-            <p className="mt-1 font-sans text-2xl font-semibold text-[#0F172A] tabular-nums">{value}</p>
+            <p className="mt-1 font-sans text-2xl font-semibold text-[var(--color-ink)] tabular-nums">{value}</p>
             {detail && <p className="mt-1 text-[11px] text-slate-500">{detail}</p>}
           </article>
         ))}
@@ -155,12 +155,12 @@ export default function StaffPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or phone" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-[#047857]" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or phone" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)]" />
         </div>
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'All' | StaffStatus)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#047857]">
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'All' | StaffStatus)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[var(--color-primary)]">
           <option>All</option><option>On duty</option><option>Off duty</option><option>Invite sent</option><option>Deactivated</option>
         </select>
-        <button type="button" onClick={() => { showFeedback(''); setAddOpen(true); }} className="h-9 rounded-md bg-[#047857] px-4 text-xs font-semibold text-white hover:bg-[#065F46]">+ Add staff</button>
+        <button type="button" onClick={() => { showFeedback(''); setAddOpen(true); }} className="h-9 rounded-md bg-[var(--color-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">+ Add staff</button>
       </div>
       {feedback && !addOpen && !editingStaff && <p role={feedbackIsError ? 'alert' : 'status'} aria-live="polite" className={`rounded-md border px-3 py-2 text-xs ${feedbackIsError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{feedback}</p>}
 
@@ -170,14 +170,14 @@ export default function StaffPage() {
           <tbody className="divide-y divide-slate-100">
             {visibleStaff.map((member) => (
               <tr key={member.email} className="hover:bg-slate-50/70">
-                <td className="px-4 py-2.5"><p className="font-semibold text-[#0F172A]">{member.name}</p><p className="mt-0.5 text-xs text-slate-500">{member.email}</p><p className="mt-0.5 text-[11px] text-slate-400">{member.role}</p></td>
+                <td className="px-4 py-2.5"><p className="font-semibold text-[var(--color-ink)]">{member.name}</p><p className="mt-0.5 text-xs text-slate-500">{member.email}</p><p className="mt-0.5 text-[11px] text-slate-400">{member.role}</p></td>
                 <td className="px-4 py-2.5 text-slate-600">{member.phone}</td>
                 <td className="max-w-xs px-4 py-2.5 text-slate-600">{member.events.length ? member.events.map((event) => <span key={event} className="mr-1 inline-block rounded bg-slate-100 px-2 py-1 text-xs">{event}</span>) : '—'}</td>
                 <td className="px-4 py-2.5 text-slate-600">{member.active}</td>
                 <td className="px-4 py-2.5">
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${member.status === 'On duty' ? 'bg-[#ECFDF5] text-[#065F46]' : member.status === 'Invite sent' ? 'bg-[#FFFBEB] text-[#92400E]' : member.status === 'Deactivated' ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-slate-100 text-slate-600'}`}>{member.status}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${member.status === 'On duty' ? 'bg-[var(--color-primary-tint)] text-[var(--color-primary-pressed)]' : member.status === 'Invite sent' ? 'bg-[var(--color-pending-tint)] text-[var(--color-pending)]' : member.status === 'Deactivated' ? 'bg-[var(--color-error-tint)] text-[var(--color-error)]' : 'bg-slate-100 text-slate-600'}`}>{member.status}</span>
                 </td>
-                <td className="px-4 py-2.5"><button type="button" onClick={() => handleStaffAction(member)} className="text-xs font-semibold text-[#047857] hover:text-[#064E3B]">{member.status === 'Invite sent' ? 'Resend' : member.status === 'Deactivated' ? 'Reactivate' : 'Edit · Assign'}</button></td>
+                <td className="px-4 py-2.5"><button type="button" onClick={() => handleStaffAction(member)} className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)]">{member.status === 'Invite sent' ? 'Resend' : member.status === 'Deactivated' ? 'Reactivate' : 'Edit · Assign'}</button></td>
               </tr>
             ))}
           </tbody>
@@ -187,7 +187,7 @@ export default function StaffPage() {
       {addOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4" onMouseDown={(event) => event.target === event.currentTarget && setAddOpen(false)}>
           <section role="dialog" aria-modal="true" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-start justify-between"><div><h2 className="font-sans text-xl font-semibold text-[#0F172A]">Add a staff member</h2><p className="mt-1 text-xs text-slate-500">They get an email to set a password.</p></div><button type="button" aria-label="Close" onClick={() => setAddOpen(false)} className="text-slate-400"><X size={17} /></button></div>
+            <div className="flex items-start justify-between"><div><h2 className="font-sans text-xl font-semibold text-[var(--color-ink)]">Add a staff member</h2><p className="mt-1 text-xs text-slate-500">They get an email to set a password.</p></div><button type="button" aria-label="Close" onClick={() => setAddOpen(false)} className="text-slate-400"><X size={17} /></button></div>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -220,12 +220,12 @@ export default function StaffPage() {
             >
               {feedback && <p role={feedbackIsError ? 'alert' : 'status'} aria-live="polite" className={`mt-4 rounded-md border px-3 py-2 text-xs ${feedbackIsError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{feedback}</p>}
               <div className="mt-4 grid gap-3">
-                <label className="text-xs font-semibold text-slate-700">Full name<input required minLength={2} value={invite.name} onChange={(event) => setInvite((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="Nuwan Bandara" /></label>
-                <label className="text-xs font-semibold text-slate-700">Email<input required type="email" value={invite.email} onChange={(event) => setInvite((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="nuwan@eventhub.lk" /></label>
-                <label className="text-xs font-semibold text-slate-700">Phone<input required type="tel" value={invite.phone} onChange={(event) => setInvite((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]" placeholder="070 118 7785" /></label>
-                <label className="text-xs font-semibold text-slate-700">First event (optional)<select value={invite.event} onChange={(event) => setInvite((current) => ({ ...current, event: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"><option value="">No event assigned</option><option>Fonseka anniversary</option><option>Perera–Silva wedding</option><option>Galle Fort Jazz Night</option></select></label>
+                <label className="text-xs font-semibold text-slate-700">Full name<input required minLength={2} value={invite.name} onChange={(event) => setInvite((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]" placeholder="Nuwan Bandara" /></label>
+                <label className="text-xs font-semibold text-slate-700">Email<input required type="email" value={invite.email} onChange={(event) => setInvite((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]" placeholder="nuwan@eventhub.lk" /></label>
+                <label className="text-xs font-semibold text-slate-700">Phone<input required type="tel" value={invite.phone} onChange={(event) => setInvite((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]" placeholder="070 118 7785" /></label>
+                <label className="text-xs font-semibold text-slate-700">First event (optional)<select value={invite.event} onChange={(event) => setInvite((current) => ({ ...current, event: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"><option value="">No event assigned</option><option>Fonseka anniversary</option><option>Perera–Silva wedding</option><option>Galle Fort Jazz Night</option></select></label>
               </div>
-              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setAddOpen(false); showFeedback(''); }} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" disabled={feedback.startsWith('Invite sent')} className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50">Send invite</button></div>
+              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setAddOpen(false); showFeedback(''); }} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" disabled={feedback.startsWith('Invite sent')} className="rounded-md bg-[var(--color-primary-pressed)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)] disabled:opacity-50">Send invite</button></div>
             </form>
           </section>
         </div>
@@ -234,13 +234,13 @@ export default function StaffPage() {
       {editingStaff && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4" onMouseDown={(event) => event.target === event.currentTarget && setEditingStaff(null)}>
           <section role="dialog" aria-modal="true" aria-labelledby="edit-staff-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-start justify-between"><div><h2 id="edit-staff-title" className="font-sans text-xl font-semibold text-[#0F172A]">Edit staff assignment</h2><p className="mt-1 text-xs text-slate-500">{editingStaff.name}</p></div><button type="button" aria-label="Close" onClick={() => setEditingStaff(null)} className="text-slate-400"><X size={17} /></button></div>
+            <div className="flex items-start justify-between"><div><h2 id="edit-staff-title" className="font-sans text-xl font-semibold text-[var(--color-ink)]">Edit staff assignment</h2><p className="mt-1 text-xs text-slate-500">{editingStaff.name}</p></div><button type="button" aria-label="Close" onClick={() => setEditingStaff(null)} className="text-slate-400"><X size={17} /></button></div>
             <form onSubmit={saveStaffAssignment}>
               <div className="mt-4 grid gap-3">
-                <label className="text-xs font-semibold text-slate-700">Role<select value={editForm.role} onChange={(event) => setEditForm((current) => ({ ...current, role: event.target.value as StaffRole }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"><option>Event manager</option><option>Gate staff</option><option>Vendor coordinator</option><option>Event staff</option></select></label>
-                <label className="text-xs font-semibold text-slate-700">Assigned event<select value={editForm.event} onChange={(event) => setEditForm((current) => ({ ...current, event: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"><option value="">No event assigned</option>{eventOptions.map((eventName) => <option key={eventName}>{eventName}</option>)}</select></label>
+                <label className="text-xs font-semibold text-slate-700">Role<select value={editForm.role} onChange={(event) => setEditForm((current) => ({ ...current, role: event.target.value as StaffRole }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"><option>Event manager</option><option>Gate staff</option><option>Vendor coordinator</option><option>Event staff</option></select></label>
+                <label className="text-xs font-semibold text-slate-700">Assigned event<select value={editForm.event} onChange={(event) => setEditForm((current) => ({ ...current, event: event.target.value }))} className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"><option value="">No event assigned</option>{eventOptions.map((eventName) => <option key={eventName}>{eventName}</option>)}</select></label>
               </div>
-              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setEditingStaff(null)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" className="rounded-md bg-[#065F46] px-5 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]">Save assignment</button></div>
+              <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setEditingStaff(null)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button><button type="submit" className="rounded-md bg-[var(--color-primary-pressed)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">Save assignment</button></div>
             </form>
           </section>
         </div>

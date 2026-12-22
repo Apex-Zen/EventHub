@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Top Header Toggle Bar */}
       <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
-          <EventHubLogoIcon size={24} color="#266665" />
+          <EventHubLogoIcon size={24} color="var(--color-primary)" />
           <span className="font-serif font-bold text-xl text-slate-900 tracking-tight">EventHub</span>
         </div>
         <button
@@ -121,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="px-6 pt-7 pb-4">
           <div className="flex items-center gap-2.5">
-            <EventHubLogoIcon size={26} color="#266665" />
+            <EventHubLogoIcon size={26} color="var(--color-primary)" />
             <h1 className="font-serif font-bold text-2xl text-slate-900 tracking-tight">
               EventHub
             </h1>
@@ -140,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-full bg-white border border-gray-200 hover:border-emerald-300 rounded-md px-3 py-2 text-left text-[13px] text-slate-800 flex items-center justify-between shadow-2xs focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
+              className="w-full bg-white border border-gray-200 hover:border-emerald-300 rounded-md px-3 py-2 text-left text-[13px] text-slate-800 flex items-center justify-between shadow-2xs focus:outline-none focus:ring-1 focus:ring-green-500 transition-colors"
             >
               <span className="truncate font-normal">{selectedEvent}</span>
               <ChevronDown
@@ -194,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => setIsMobileOpen(false)}
                     className={`flex items-center gap-3 px-6 py-2.5 transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 ${
                       isActive
-                        ? 'bg-emerald-50 text-emerald-700 font-medium border-l-4 border-emerald-600'
+                        ? 'bg-emerald-50 text-emerald-700 font-medium border-l-4 border-green-500'
                         : 'border-l-4 border-transparent'
                     }`}
                   >

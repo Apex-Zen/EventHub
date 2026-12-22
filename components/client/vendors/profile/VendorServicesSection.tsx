@@ -10,7 +10,7 @@ export default function VendorServicesSection({ services }: VendorServicesSectio
 
   return (
     <div className="space-y-3">
-      <h2 className="font-serif text-xl font-bold text-[#1B2430]">Services</h2>
+      <h2 className="font-serif text-xl font-bold text-[var(--color-ink)]">Services</h2>
 
       {/* Divider rows — name | duration (centered) | price (right-aligned) */}
       <div>
@@ -21,13 +21,13 @@ export default function VendorServicesSection({ services }: VendorServicesSectio
               idx < services.length - 1 ? 'border-b border-gray-100' : ''
             }`}
           >
-            <span className="flex-1 text-sm font-medium text-[#1B2430]">
+            <span className="flex-1 text-sm font-medium text-[var(--color-ink)]">
               {svc.name}
             </span>
-            <span className="w-20 flex-shrink-0 text-center text-sm text-[#4B5563]">
+            <span className="w-20 flex-shrink-0 text-center text-sm text-[var(--ink-muted)]">
               {svc.duration}
             </span>
-            <span className="w-28 flex-shrink-0 text-right text-sm font-semibold text-[#1B2430]">
+            <span className="w-28 flex-shrink-0 text-right text-sm font-semibold text-[var(--color-ink)]">
               {svc.price}
             </span>
           </div>
