@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useRef, useState } from 'react';
 import { Check, Upload, UserRound } from 'lucide-react';
 import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
+import ThemedSelect from '@/components/shared/ui/ThemedSelect';
 
 const initialAlerts = [
   { label: 'New package to approve', value: 'Email and push' },
@@ -190,12 +191,12 @@ export default function ProfilePage() {
               {alerts.map((alert, index) => (
                 <label className="flex items-center justify-between gap-3 py-2.5 text-sm" key={alert.label}>
                   <span className="text-slate-500">{alert.label}</span>
-                  <select
+                  <ThemedSelect
                     aria-label={`${alert.label} notification preference`}
                     className="max-w-[155px] border-0 bg-transparent py-1 text-right text-sm text-slate-600 outline-none focus:ring-2 focus:ring-emerald-100"
-                    onChange={(event) => {
+                    onValueChange={(value) => {
                       setAlerts((current) => current.map((item, itemIndex) => itemIndex === index
-                        ? { ...item, value: event.target.value }
+                        ? { ...item, value }
                         : item
                       ));
                       setAlertsSaved(false);
@@ -205,7 +206,7 @@ export default function ProfilePage() {
                     {['Email and push', 'SMS and push', 'Email', 'Push', 'Off', 'Email at 7.00 am'].map((option) => (
                       <option key={option}>{option}</option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </label>
               ))}
             </div>

@@ -162,8 +162,8 @@ export default function CustomDropdown({
         aria-controls={listboxId}
         aria-activedescendant={activeOptionId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between border bg-white px-4 py-2.5 text-sm text-ink-900 transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
-          isOpen ? 'border-green-500' : 'border-gray-300 hover:border-green-500'
+        className={`flex w-full items-center justify-between rounded-lg border bg-white px-4 py-2.5 text-sm text-ink-900 transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
+          isOpen ? 'border-green-500' : 'border-line hover:border-green-500'
         }`}
       >
         <span className={value ? 'text-ink-900' : 'text-ink-400'}>
@@ -194,7 +194,7 @@ export default function CustomDropdown({
           role="listbox"
           tabIndex={-1}
           aria-activedescendant={activeOptionId}
-          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto border border-gray-200 bg-white py-1 shadow-lg focus:outline-none"
+          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-lg focus:outline-none"
         >
           {options.map((option, index) => {
             const isSelected = option === value;
@@ -208,7 +208,7 @@ export default function CustomDropdown({
                 aria-selected={isSelected}
                 onClick={() => handleSelect(option)}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                className={`flex cursor-pointer items-center justify-between px-4 py-2 text-sm transition-colors ${
+                className={`flex cursor-pointer items-center justify-between rounded-md px-4 py-2 text-sm transition-colors ${
                   isHighlighted || isSelected
                     ? 'bg-green-100 font-medium text-ink-900'
                     : 'text-ink-900 hover:bg-green-100'

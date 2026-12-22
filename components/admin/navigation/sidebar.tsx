@@ -140,7 +140,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-full bg-white border border-gray-200 hover:border-emerald-300 rounded-md px-3 py-2 text-left text-[13px] text-slate-800 flex items-center justify-between shadow-2xs focus:outline-none focus:ring-1 focus:ring-green-500 transition-colors"
+              className={`w-full bg-white border rounded-lg px-3 py-2 text-left text-[13px] text-ink-900 flex items-center justify-between shadow-2xs focus:outline-none focus-visible:border-green-600 transition-colors ${
+                isDropdownOpen ? 'border-green-500' : 'border-line hover:border-green-500'
+              }`}
             >
               <span className="truncate font-normal">{selectedEvent}</span>
               <ChevronDown
@@ -162,10 +164,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelectedEventChange?.(evt);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs transition-colors hover:bg-emerald-50 ${
+                    className={`w-full rounded-md text-left px-3 py-2 text-xs transition-colors hover:bg-[var(--color-primary-tint)] ${
                       selectedEvent === evt
-                        ? 'font-medium text-emerald-700 bg-emerald-50'
-                        : 'text-slate-600'
+                        ? 'font-medium text-[var(--color-ink)] bg-[var(--color-primary-tint)]'
+                        : 'text-[var(--color-ink)]'
                     }`}
                   >
                     {evt}
