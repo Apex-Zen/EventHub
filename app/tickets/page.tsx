@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MoneyAmount } from "../../components/vendor/money-amount";
-import { QrCode } from "../../components/vendor/qr-code";
+import { QrCode } from "../../components/shared/qr-code";
 import { SiteHeader } from "../../components/vendor/site-header";
 import {
   EVENT_DETAILS,

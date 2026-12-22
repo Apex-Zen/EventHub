@@ -1,0 +1,112 @@
+.shell, .chat {
+  flex: 1;
+  min-height: 100dvh;
+  background: #edf3f1;
+  color: #192e2e;
+  font: 16px/1.5 var(--font-poppins), Arial, sans-serif;
+}
+.shell { padding: clamp(0px, 6vh, 64px) 16px; }
+.card, .chat {
+  width: min(100%, 490px);
+  margin-inline: auto;
+}
+.card {
+  padding: clamp(20px, 5vw, 32px);
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 12px 48px #1539360d;
+  border-top: 5px solid #266665;
+}
+.card header { padding-bottom: 22px; border-bottom: 1px solid #dae3df; }
+.card small, .card code {
+  display: block;
+  font: 14px/1.6 var(--font-geist-mono), monospace;
+  letter-spacing: .06em;
+
+  color: #456765;
+}
+.card :is(h1,h2) {
+  font: 600 clamp(24px, 6vw, 30px)/1.25 var(--font-poppins), Arial, sans-serif;
+  color: #123b3a;
+  margin: 8px 0;
+  letter-spacing: -.03em;
+}
+.card h1 svg { display: inline; vertical-align: middle; }
+.card h2 { margin: 22px 0 16px; font-size: 22px; }
+.card p { color: #425253; margin: 0; }
+.card button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  border: 1px solid #266665;
+  border-radius: 8px;
+  font: 500 16px var(--font-poppins), Arial, sans-serif;
+  cursor: pointer;
+  background: white;
+  color: #164e4d;
+}
+.card .primary { background: #266665; color: white; }
+.card button:hover { background: #123b3a; color: white; }
+.card button:focus-visible { outline: 3px solid #bd8310; outline-offset: 3px; }
+.card aside, .chat small, .chat footer {
+  display: block;
+  font-size: 14px;
+  color: #556966;
+  margin-top: 18px;
+}
+.card .text, .card .close { border: 0; min-height: 44px; margin-top: 5px; font-size: 15px; }
+.qr, .large {
+  width: min(100%, 270px);
+  margin: 18px auto 10px;
+  border: 1px solid #cad9d6;
+  border-radius: 10px;
+}
+.card code { text-align: center; overflow-wrap: anywhere; }
+.card small { text-transform: uppercase; }
+.card button:disabled { cursor: wait; opacity: .6; }
+.card { overflow-wrap: anywhere; }
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  padding: 16px;
+  border: 1px solid #d1deda;
+  border-radius: 10px;
+  margin: 16px 0;
+  font-size: 15px;
+}
+.card dd { text-align: right; font-weight: 600; }
+.card dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  background: white;
+  text-align: center;
+  padding: 12px 20px 24px;
+  overflow: auto;
+}
+.card dialog h2 { font-size: 30px; margin: 8px 0; }
+.card .close { margin: 0 0 12px auto; width: 95px; }
+.large { width: min(100%, 52dvh, 480px); border: 2px solid #123b3a; }
+.card dialog code { margin-bottom: 16px; }
+.card dialog aside { max-width: 440px; margin-inline: auto; background: #edf3f1; padding: 12px; }
+.chat header, .chat footer { display: flex; align-items: center; gap: 12px; padding: 20px; }
+.chat header { background: white; }
+.chat small { margin-top: 4px; }
+.chat article { margin: 48px 32px 0 16px; background: white; border-radius: 0 14px 14px; padding: 18px; }
+.chat article p { margin-bottom: 10px; }
+.chat a { display: block; background: #edf3f1; border-left: 3px solid #266665; padding: 12px; color: #164e4d; }
+.chat a span { text-decoration: underline; }
+@media (max-width: 520px) {
+  .shell { padding: 0; background: white; }
+  .card { border-radius: 0; box-shadow: none; }
+}
