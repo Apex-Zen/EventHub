@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Poppins } from "next/font/google";
+import { Geist_Mono, Playfair_Display, Poppins } from "next/font/google";
 import "./globals.css";
 
 const playfairDisplay = Playfair_Display({
@@ -14,10 +14,15 @@ const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
 });
 
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
+
 export const metadata: Metadata = {
-  title: "Galle Face Jazz Night | EventHub",
-  description:
-    "Discover Galle Face Jazz Night at Galle Face Green, Colombo. View event details and available tickets on EventHub.",
+  title: "EventHub | Events start together",
+  description: "One place for the people who plan, create, and bring every event to life.",
 };
 
 export default function RootLayout({
@@ -28,7 +33,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${playfairDisplay.variable} ${poppins.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      className={`${playfairDisplay.variable} ${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

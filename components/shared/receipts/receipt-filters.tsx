@@ -1,29 +1,17 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEventHandler } from "react";
 import { SelectField } from "@/components/shared/ui/select-field";
 
-export function ReceiptFilters({
-  events,
+export function ReceiptYearFilter({
   years,
-  eventFilter,
   year,
-  onEventChange,
   onYearChange,
 }: {
-  events: string[];
   years: string[];
-  eventFilter: string;
   year: string;
-  onEventChange: (event: ChangeEvent<HTMLSelectElement>) => void;
-  onYearChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+  onYearChange: ChangeEventHandler<HTMLSelectElement>;
 }) {
   return (
-    <div className="receipts-filters" aria-label="Receipt filters">
-      <SelectField
-        label="Event"
-        options={["All events", ...events]}
-        value={eventFilter}
-        onChange={onEventChange}
-      />
+    <div className="receipt-year-filter">
       <SelectField
         label="Year"
         options={years}
