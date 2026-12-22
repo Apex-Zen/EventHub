@@ -142,14 +142,14 @@ export default function ServiceDropdown({
         aria-controls={listboxId}
         aria-activedescendant={activeOptionId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between bg-white border rounded px-3 py-1.5 text-xs text-[#1B2430] transition-colors focus:outline-none focus:ring-1 focus:ring-[#266665] focus:border-[#266665] cursor-pointer ${
-          isOpen ? 'border-[#266665] ring-1 ring-[#266665]' : 'border-gray-300 hover:border-gray-400'
+        className={`flex w-full items-center justify-between border bg-white px-3 py-1.5 text-xs text-[var(--color-ink)] transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
+          isOpen ? 'border-green-500' : 'border-gray-300 hover:border-green-500'
         }`}
       >
         <span className="truncate pr-1.5 text-left">{value}</span>
         <svg
-          className={`w-3.5 h-3.5 text-gray-500 transition-transform duration-200 flex-shrink-0 ${
-            isOpen ? 'rotate-180 text-[#266665]' : ''
+          className={`h-3.5 w-3.5 shrink-0 text-ink-600 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-green-500' : ''
           }`}
           fill="none"
           stroke="currentColor"
@@ -166,7 +166,7 @@ export default function ServiceDropdown({
           role="listbox"
           tabIndex={-1}
           aria-activedescendant={activeOptionId}
-          className="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-52 overflow-y-auto py-1 focus:outline-none text-left"
+          className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto border border-gray-200 bg-white py-1 text-left shadow-lg focus:outline-none"
         >
           {options.map((option, index) => {
             const isSelected = option === value;
@@ -180,16 +180,16 @@ export default function ServiceDropdown({
                 aria-selected={isSelected}
                 onClick={() => handleSelect(option)}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                className={`px-3 py-1.5 text-xs cursor-pointer transition-colors flex items-center justify-between ${
+                className={`flex cursor-pointer items-center justify-between px-3 py-1.5 text-xs transition-colors ${
                   isHighlighted || isSelected
-                    ? 'bg-[#266665] text-white font-medium'
-                    : 'text-[#1B2430] hover:bg-[#266665] hover:text-white'
+                    ? 'bg-green-100 font-medium text-ink-900'
+                    : 'text-ink-900 hover:bg-green-100'
                 }`}
               >
                 <span className="truncate mr-2">{option}</span>
                 {isSelected && (
                   <svg
-                    className="w-3.5 h-3.5 text-white flex-shrink-0"
+                    className="h-3.5 w-3.5 shrink-0 text-green-500"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"

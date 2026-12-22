@@ -25,7 +25,7 @@ export default function ProfileAvatar({
       {failedSrc === src ? (
         <span
           aria-hidden="true"
-          className="flex h-full w-full items-center justify-center bg-[#DBECEC] text-sm font-semibold text-[#266665]"
+          className="flex h-full w-full items-center justify-center bg-[var(--color-primary-tint)] text-sm font-semibold text-[var(--color-primary)]"
         >
           {fallbackText}
         </span>

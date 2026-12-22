@@ -79,8 +79,8 @@ export default function CreatePrivateEventPage() {
           role="status"
           className={`mb-6 p-4 rounded-lg text-sm font-medium transition-all ${
             notification.type === 'success'
-              ? 'bg-[#DBECEC] text-[#266665] border border-[#266665]/20'
-              : 'bg-gray-100 text-[#1B2430] border border-gray-200'
+              ? 'bg-[var(--color-primary-tint)] text-[var(--color-primary)] border border-[var(--color-primary)]/20'
+              : 'bg-gray-100 text-[var(--color-ink)] border border-gray-200'
           }`}
         >
           {notification.message}

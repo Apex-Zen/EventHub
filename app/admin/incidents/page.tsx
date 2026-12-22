@@ -123,10 +123,10 @@ export default function IncidentsPage() {
 
   return (
     <WorkspacePageLayout title="Incidents" description="Problems staff raised on the day.">
-      {feedback && <p role="status" aria-live="polite" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-[#065F46]">{feedback}</p>}
+      {feedback && <p role="status" aria-live="polite" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-[var(--color-primary-pressed)]">{feedback}</p>}
       <div className="-mt-1 flex gap-6 border-b border-slate-200">
         {(['Open', 'Resolved'] as const).map((tab) => (
-          <button key={tab} type="button" onClick={() => setTab(tab)} className={`pb-2.5 text-sm ${activeTab === tab ? 'border-b-2 border-[#047857] font-semibold text-[#065F46]' : 'text-slate-500 hover:text-slate-800'}`}>
+          <button key={tab} type="button" onClick={() => setTab(tab)} className={`pb-2.5 text-sm ${activeTab === tab ? 'border-b-2 border-[var(--color-primary)] font-semibold text-[var(--color-primary-pressed)]' : 'text-slate-500 hover:text-slate-800'}`}>
           {tab} (<span className="tabular-nums">{incidents.filter((incident) => incident.status === tab).length}</span>)
           </button>
         ))}
@@ -146,7 +146,7 @@ export default function IncidentsPage() {
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-serif text-xl font-bold text-slate-900">{selected.title}</h2>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                {selected.clientNotified && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-[#065F46]">Client notified</span>}
+                {selected.clientNotified && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-[var(--color-primary-pressed)]">Client notified</span>}
                 <Link
                   href={{
                     pathname: '/admin/warroom',
@@ -155,7 +155,7 @@ export default function IncidentsPage() {
                       eventId: selected.event === 'Galle Fort Jazz Night' ? 'galle-jazz' : 'perera-silva',
                     },
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] hover:text-[#065F46]"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)]"
                 >
                   Open War Room <ExternalLink size={13} />
                 </Link>
@@ -164,7 +164,7 @@ export default function IncidentsPage() {
             <dl className="mt-3 space-y-2 text-xs">
               <div className="flex justify-between gap-4"><dt className="text-slate-500">Event</dt><dd className="text-right text-slate-700">{selected.event}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-slate-500">Raised by</dt><dd className="text-right text-slate-700">{selected.reportedBy}</dd></div>
-              <div className="flex flex-wrap items-center justify-between gap-2"><dt className="text-slate-500">Vendor phone</dt><dd className="flex items-center gap-2 text-right text-slate-700"><span className="tabular-nums">{selected.phone}</span><button type="button" onClick={copyPhone} className="inline-flex items-center gap-1 text-[#047857] hover:text-[#064E3B]"><Copy size={12} />{copied ? 'Copied' : 'Copy'}</button><a href={`tel:${selected.phone.replace(/[^\d+]/g, '')}`} className="font-semibold text-[#047857]">Call</a></dd></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><dt className="text-slate-500">Vendor phone</dt><dd className="flex items-center gap-2 text-right text-slate-700"><span className="tabular-nums">{selected.phone}</span><button type="button" onClick={copyPhone} className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)]"><Copy size={12} />{copied ? 'Copied' : 'Copy'}</button><a href={`tel:${selected.phone.replace(/[^\d+]/g, '')}`} className="font-semibold text-[var(--color-primary)]">Call</a></dd></div>
             </dl>
             <h3 className="mt-4 font-serif text-base font-semibold text-slate-900">Timeline</h3>
             <ol className="mt-2 divide-y divide-slate-100">
@@ -177,11 +177,11 @@ export default function IncidentsPage() {
                   <label className="text-xs font-semibold text-slate-700">Backup<select value={backup} onChange={(event) => setBackup(event.target.value)} className="mt-1 block h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-xs font-normal"><option>Araliya Florals (free on 12 Dec)</option><option>Petal &amp; Frame Decor</option><option>No backup selected</option></select></label>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => { setClientNote(''); setIsNotifyModalOpen(true); }} className="rounded-md bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46]">Apply and notify client</button>
+                  <button type="button" onClick={() => { setClientNote(''); setIsNotifyModalOpen(true); }} className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">Apply and notify client</button>
                   <button type="button" onClick={() => updateIncident('Resolved')} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><CheckCircle2 size={14} /> Mark resolved</button>
                 </div>
               </>
-            ) : <p className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-[#065F46]">Resolved: {selected.action}</p>}
+            ) : <p className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-[var(--color-primary-pressed)]">Resolved: {selected.action}</p>}
           </article>
         )}
       </section>
@@ -209,12 +209,12 @@ export default function IncidentsPage() {
                 value={clientNote}
                 onChange={(event) => setClientNote(event.target.value)}
                 placeholder="Add a short note for the client"
-                className="mt-1 block w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-xs font-normal text-slate-700 outline-none focus:border-[#047857]"
+                className="mt-1 block w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-xs font-normal text-slate-700 outline-none focus:border-[var(--color-primary)]"
               />
             </label>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setIsNotifyModalOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-              <button type="button" onClick={confirmNotification} className="rounded-md bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46]">Confirm &amp; notify client</button>
+              <button type="button" onClick={confirmNotification} className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">Confirm &amp; notify client</button>
             </div>
           </section>
         </div>

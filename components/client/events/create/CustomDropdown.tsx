@@ -145,7 +145,7 @@ export default function CustomDropdown({
       {label && (
         <label
           htmlFor={dropdownId}
-          className="block text-sm font-medium text-[#1B2430] mb-2"
+          className="mb-2 block text-sm font-medium text-ink-900"
         >
           {label}
         </label>
@@ -162,16 +162,16 @@ export default function CustomDropdown({
         aria-controls={listboxId}
         aria-activedescendant={activeOptionId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between px-4 py-2.5 bg-white border rounded-md text-sm text-[#1B2430] transition-colors focus:outline-none focus:ring-1 focus:ring-[#266665] focus:border-[#266665] ${
-          isOpen ? 'border-[#266665] ring-1 ring-[#266665]' : 'border-gray-300 hover:border-gray-400'
+        className={`flex w-full items-center justify-between border bg-white px-4 py-2.5 text-sm text-ink-900 transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
+          isOpen ? 'border-green-500' : 'border-gray-300 hover:border-green-500'
         }`}
       >
-        <span className={value ? 'text-[#1B2430]' : 'text-gray-400'}>
+        <span className={value ? 'text-ink-900' : 'text-ink-400'}>
           {value || placeholder}
         </span>
         <svg
-          className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#266665]' : ''
+          className={`h-4 w-4 text-ink-600 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-green-500' : ''
           }`}
           fill="none"
           stroke="currentColor"
@@ -194,7 +194,7 @@ export default function CustomDropdown({
           role="listbox"
           tabIndex={-1}
           aria-activedescendant={activeOptionId}
-          className="absolute z-30 w-full mt-1.5 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto py-1 focus:outline-none"
+          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto border border-gray-200 bg-white py-1 shadow-lg focus:outline-none"
         >
           {options.map((option, index) => {
             const isSelected = option === value;
@@ -208,16 +208,16 @@ export default function CustomDropdown({
                 aria-selected={isSelected}
                 onClick={() => handleSelect(option)}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                className={`px-4 py-2 text-sm cursor-pointer transition-colors flex items-center justify-between ${
+                className={`flex cursor-pointer items-center justify-between px-4 py-2 text-sm transition-colors ${
                   isHighlighted || isSelected
-                    ? 'bg-[#266665] text-white font-medium'
-                    : 'text-[#1B2430] hover:bg-[#266665] hover:text-white'
+                    ? 'bg-green-100 font-medium text-ink-900'
+                    : 'text-ink-900 hover:bg-green-100'
                 }`}
               >
                 <span>{option}</span>
                 {isSelected && (
                   <svg
-                    className="w-4 h-4 text-white"
+                    className="h-4 w-4 text-green-500"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"

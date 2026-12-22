@@ -16,7 +16,7 @@ export default function HoldVendorsSidebar({
 }: HoldVendorsSidebarProps) {
   return (
     <aside className="rounded-xl border border-gray-200/80 bg-white p-6 shadow-xs space-y-5">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Vendors
       </h2>
 
@@ -27,10 +27,10 @@ export default function HoldVendorsSidebar({
             className="flex items-center justify-between gap-3 py-4 first:pt-1"
           >
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#1B2430] truncate">
+              <p className="text-sm font-semibold text-[var(--color-ink)] truncate">
                 {vendor.name}
               </p>
-              <p className="text-xs text-[#4B5563] mt-0.5">{vendor.subtitle}</p>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">{vendor.subtitle}</p>
             </div>
 
             <StatusBadge
@@ -44,7 +44,7 @@ export default function HoldVendorsSidebar({
 
       <Link
         href={packageStatusHref}
-        className="block w-full rounded-md bg-[#266665] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[#123B3A] no-underline"
+        className="block w-full rounded-md bg-[var(--color-primary)] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] no-underline"
       >
         View package status
       </Link>

@@ -18,7 +18,7 @@ export default function VendorPortfolioGrid({
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-xl font-bold text-[#1B2430]">{title}</h2>
+      <h2 className="font-serif text-xl font-bold text-[var(--color-ink)]">{title}</h2>
 
       {/* Strict 3-column grid matching the Figma */}
       <div className="grid grid-cols-3 gap-4">
@@ -27,7 +27,7 @@ export default function VendorPortfolioGrid({
             key={img.id}
             type="button"
             onClick={() => setLightbox(img)}
-            className="group flex flex-col gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#266665] focus-visible:ring-offset-2"
+            className="group flex flex-col gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
           >
             {/* Square-ish image tile */}
             <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-gray-100">
@@ -39,7 +39,7 @@ export default function VendorPortfolioGrid({
             </div>
             {/* Caption always visible below */}
             {img.caption && (
-              <p className="text-xs text-[#4B5563] leading-snug">
+              <p className="text-xs text-[var(--ink-muted)] leading-snug">
                 {img.caption}
               </p>
             )}
@@ -76,7 +76,7 @@ export default function VendorPortfolioGrid({
             </div>
             {lightbox.caption && (
               <div className="p-4 border-t border-gray-100">
-                <p className="text-sm font-medium text-[#1B2430]">{lightbox.caption}</p>
+                <p className="text-sm font-medium text-[var(--color-ink)]">{lightbox.caption}</p>
               </div>
             )}
           </div>

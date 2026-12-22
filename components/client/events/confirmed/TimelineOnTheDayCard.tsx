@@ -8,7 +8,7 @@ interface TimelineOnTheDayCardProps {
 export default function TimelineOnTheDayCard({ items }: TimelineOnTheDayCardProps) {
   return (
     <aside className="rounded-xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-5">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Timeline on the day
       </h2>
 
@@ -18,8 +18,8 @@ export default function TimelineOnTheDayCard({ items }: TimelineOnTheDayCardProp
             key={item.id}
             className="flex items-center justify-between gap-4 text-sm"
           >
-            <span className="text-[#4B5563] tabular-nums">{item.time}</span>
-            <span className="font-medium text-[#1B2430] text-right">
+            <span className="text-[var(--ink-muted)] tabular-nums">{item.time}</span>
+            <span className="font-medium text-[var(--color-ink)] text-right">
               {item.activity}
             </span>
           </div>

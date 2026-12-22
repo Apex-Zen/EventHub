@@ -10,7 +10,7 @@ export default function WaitingTimer({
   timeRemaining = '31 h 12 m',
 }: WaitingTimerProps) {
   return (
-    <div className="bg-[#266665] text-white rounded-lg px-6 py-4 flex items-center gap-3.5 shadow-sm">
+    <div className="bg-[var(--color-primary)] text-white rounded-lg px-6 py-4 flex items-center gap-3.5 shadow-sm">
       <svg
         className="w-7 h-7 text-white flex-shrink-0"
         fill="none"

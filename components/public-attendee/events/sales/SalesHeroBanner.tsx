@@ -17,20 +17,20 @@ export default function SalesHeroBanner({
   editTiersHref = '/client/events/public',
 }: SalesHeroBannerProps) {
   return (
-    <div className="relative w-full h-[210px] sm:h-[230px] overflow-hidden bg-[#1B2430]">
+    <div className="relative w-full h-[210px] sm:h-[230px] overflow-hidden bg-[var(--color-ink)]">
       <img
         src={coverImageSrc}
         alt={title}
         className="absolute inset-0 h-full w-full object-cover opacity-55"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#1B2430]/85 via-[#1B2430]/55 to-[#1B2430]/75" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[var(--color-ink)]/85 via-[var(--color-ink)]/55 to-[var(--color-ink)]/75" />
 
       <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-4 sm:px-6 lg:px-8 pb-7 sm:pb-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           {/* Left: Live indicator + Title + Subtitle */}
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-white/90">
-              <span className="h-2 w-2 rounded-full bg-[#2E9D5B]" />
+              <span className="h-2 w-2 rounded-full bg-[var(--color-success)]" />
               <span>Live &middot; updated 10 s ago</span>
             </div>
 
@@ -53,7 +53,7 @@ export default function SalesHeroBanner({
             </button>
             <Link
               href={editTiersHref}
-              className="inline-flex h-10 items-center justify-center rounded-md bg-[#266665] px-5 text-sm font-medium text-white transition-colors hover:bg-[#123B3A] no-underline"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--color-primary)] px-5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] no-underline"
             >
               Edit tiers
             </Link>

@@ -16,7 +16,7 @@ export default function PlanEventHeader({
     <div className="mb-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         {/* Title */}
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
           {title}
         </h1>
 

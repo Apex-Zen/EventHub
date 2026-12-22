@@ -138,13 +138,13 @@ export default function MiniCalendar({
           aria-label="Previous month"
           className={`px-2 py-1 text-base font-bold transition-colors focus:outline-none ${
             canGoPrev
-              ? 'text-gray-600 hover:text-[#1B2430] cursor-pointer'
+              ? 'text-gray-600 hover:text-[var(--color-ink)] cursor-pointer'
               : 'text-gray-200 cursor-not-allowed'
           }`}
         >
           &lsaquo;
         </button>
-        <span className="text-sm font-semibold text-[#1B2430]">
+        <span className="text-sm font-semibold text-[var(--color-ink)]">
           {monthYearLabel}
         </span>
         <button
@@ -154,7 +154,7 @@ export default function MiniCalendar({
           aria-label="Next month"
           className={`px-2 py-1 text-base font-bold transition-colors focus:outline-none ${
             canGoNext
-              ? 'text-gray-600 hover:text-[#1B2430] cursor-pointer'
+              ? 'text-gray-600 hover:text-[var(--color-ink)] cursor-pointer'
               : 'text-gray-200 cursor-not-allowed'
           }`}
         >
@@ -197,10 +197,10 @@ export default function MiniCalendar({
               onClick={() => handleSelectDay(day)}
               className={`h-8 w-8 mx-auto flex items-center justify-center rounded-md text-xs sm:text-sm transition-colors ${
                 isSelected
-                  ? 'bg-[#266665] text-white font-semibold shadow-xs'
+                  ? 'bg-[var(--color-primary)] text-white font-semibold shadow-xs'
                   : isPast
                   ? 'text-gray-300 cursor-not-allowed'
-                  : 'text-[#1B2430] hover:bg-gray-100 cursor-pointer'
+                  : 'text-[var(--color-ink)] hover:bg-gray-100 cursor-pointer'
               }`}
             >
               {day}

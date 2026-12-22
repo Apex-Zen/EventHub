@@ -33,18 +33,18 @@ export default function CancelReasonCard({
 
   return (
     <div className="rounded-xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Why are you cancelling?
       </h2>
 
       {/* Reason Dropdown */}
       <div className="space-y-2">
-        <label className="block text-sm font-semibold text-[#1B2430]">Reason</label>
+        <label className="block text-sm font-semibold text-[var(--color-ink)]">Reason</label>
         <div className="relative">
           <select
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 py-3 pr-10 text-sm text-[#1B2430] focus:border-[#266665] focus:ring-1 focus:ring-[#266665] outline-none transition-colors"
+            className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 py-3 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none transition-colors"
           >
             {CANCELLATION_REASONS.map((r) => (
               <option key={r} value={r}>
@@ -65,21 +65,21 @@ export default function CancelReasonCard({
 
       {/* Details Textarea */}
       <div className="space-y-2">
-        <label className="block text-sm font-semibold text-[#1B2430]">
+        <label className="block text-sm font-semibold text-[var(--color-ink)]">
           Details (optional)
         </label>
         <textarea
           value={details}
           onChange={(e) => setDetails(e.target.value)}
           rows={2}
-          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-[#1B2430] placeholder-gray-400 focus:border-[#266665] focus:ring-1 focus:ring-[#266665] outline-none resize-none transition-colors"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-[var(--color-ink)] placeholder-gray-400 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none resize-none transition-colors"
           placeholder="Tell us more about why you're cancelling…"
         />
       </div>
 
       {/* Warning Notice */}
-      <div className="rounded-lg bg-[#FEE2E2]/50 px-4 py-3">
-        <p className="text-sm text-[#1B2430]">
+      <div className="rounded-lg bg-[var(--color-error-tint)]/50 px-4 py-3">
+        <p className="text-sm text-[var(--color-ink)]">
           Cancelling releases every vendor&apos;s date. This cannot be undone.
         </p>
       </div>
@@ -89,13 +89,13 @@ export default function CancelReasonCard({
         <button
           type="button"
           onClick={handleSubmit}
-          className="rounded-lg bg-[#B91C1C] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#991B1B] transition-colors shadow-sm cursor-pointer"
+          className="rounded-lg bg-[var(--color-error)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-error)] transition-colors shadow-sm cursor-pointer"
         >
           Request cancellation
         </button>
         <Link
           href={keepEventHref}
-          className="rounded-lg border border-[#266665] px-5 py-2.5 text-sm font-semibold text-[#266665] hover:bg-[#DBECEC]/40 transition-colors"
+          className="rounded-lg border border-[var(--color-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary-tint)]/40 transition-colors"
         >
           Keep my event
         </Link>

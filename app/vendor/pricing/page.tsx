@@ -156,14 +156,14 @@ function PricingDropdown<Value extends string>({ id, value, options, onChange, e
           else showOptions();
         }}
         onKeyDown={handleKeyDown}
-        className="flex w-full min-w-0 items-center justify-between gap-2 rounded-sm border border-line bg-white p-3 text-left text-sm text-ink-900 transition-colors hover:border-green-500 focus:border-green-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 aria-expanded:border-green-600"
+        className="flex w-full min-w-0 items-center justify-between gap-2 border border-line bg-white p-3 text-left text-sm text-ink-900 transition-colors hover:border-green-500 focus:border-green-500 focus:outline-none focus-visible:border-green-600 aria-expanded:border-green-600"
       >
         <span className="truncate">{options[selectedIndex]?.label}</span>
         <svg aria-hidden="true" className="size-4 shrink-0 text-green-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <ul id={listId} role="listbox" aria-labelledby={`${id}-label`} hidden={!open} className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-white p-1 text-sm shadow-sm">
+      <ul id={listId} role="listbox" aria-labelledby={`${id}-label`} hidden={!open} className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto border border-line bg-white p-1 text-sm shadow-sm">
         {options.map((option, index) => (
           <li
             id={`${listId}-${index}`}
@@ -173,7 +173,7 @@ function PricingDropdown<Value extends string>({ id, value, options, onChange, e
             onMouseDown={(event) => event.preventDefault()}
             onMouseMove={() => setActiveIndex(index)}
             onClick={() => choose(index)}
-            className={`cursor-pointer rounded-sm px-3 py-2 ${index === activeIndex ? 'bg-green-100 text-green-900' : 'text-ink-900 hover:bg-green-50'} ${index === selectedIndex ? 'font-semibold text-green-800' : ''}`}
+            className={`cursor-pointer px-3 py-2 ${index === activeIndex ? 'bg-green-100 text-ink-900' : 'text-ink-900 hover:bg-green-100'} ${index === selectedIndex ? 'font-semibold text-green-500' : ''}`}
           >
             {option.label}
           </li>
@@ -610,7 +610,7 @@ export default function VendorPricing() {
           </div>
 
           {/* Save Rule Button */}
-          <button type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm">
+          <button type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm">
             Save rule
           </button>
           {savedMessage && <p role="status" className="text-xs text-green-700">{savedMessage}</p>}

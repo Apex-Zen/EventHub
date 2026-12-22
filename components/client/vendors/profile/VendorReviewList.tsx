@@ -13,7 +13,7 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span className="inline-flex items-center gap-px" aria-label={`${rating} out of 5`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} className={`text-sm leading-none ${i < filled ? 'text-[#266665]' : 'text-gray-300'}`}>
+        <span key={i} className={`text-sm leading-none ${i < filled ? 'text-[var(--color-primary)]' : 'text-gray-300'}`}>
           ★
         </span>
       ))}
@@ -26,7 +26,7 @@ export default function VendorReviewList({ reviews }: VendorReviewListProps) {
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-xl font-bold text-[#1B2430]">Reviews</h2>
+      <h2 className="font-serif text-xl font-bold text-[var(--color-ink)]">Reviews</h2>
 
       <div className="space-y-5">
         {reviews.map((rev, idx) => (
@@ -43,7 +43,7 @@ export default function VendorReviewList({ reviews }: VendorReviewListProps) {
               </div>
 
               {/* Name */}
-              <span className="text-sm font-semibold text-[#1B2430] leading-tight">
+              <span className="text-sm font-semibold text-[var(--color-ink)] leading-tight">
                 {rev.authorName}
               </span>
 
@@ -52,7 +52,7 @@ export default function VendorReviewList({ reviews }: VendorReviewListProps) {
             </div>
 
             {/* Comment indented to align with text after avatar */}
-            <p className="pl-12 text-xs text-[#4B5563] leading-relaxed">
+            <p className="pl-12 text-xs text-[var(--ink-muted)] leading-relaxed">
               {rev.comment}
             </p>
 

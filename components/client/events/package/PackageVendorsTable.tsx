@@ -25,7 +25,7 @@ export default function PackageVendorsTable({
     <div className="space-y-6">
       <div className="bg-white rounded-lg border border-gray-200/80 shadow-xs overflow-hidden">
         <div className="p-6 pb-4">
-          <h2 className="font-serif text-2xl font-bold text-[#1B2430]">
+          <h2 className="font-serif text-2xl font-bold text-[var(--color-ink)]">
             Vendors in this package
           </h2>
         </div>
@@ -34,7 +34,7 @@ export default function PackageVendorsTable({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#DBECEC]/50 text-xs font-medium text-[#4B5563]">
+              <tr className="bg-[var(--color-primary-tint)]/50 text-xs font-medium text-[var(--ink-muted)]">
                 <th scope="col" className="py-3 px-6 font-medium">Vendor</th>
                 <th scope="col" className="py-3 px-4 font-medium">Service</th>
                 <th scope="col" className="py-3 px-4 font-medium">Quantity</th>
@@ -54,10 +54,10 @@ export default function PackageVendorsTable({
                         className="w-12 h-12 rounded object-cover flex-shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#1B2430] text-sm truncate">
+                        <p className="font-semibold text-[var(--color-ink)] text-sm truncate">
                           {vendor.name}
                         </p>
-                        <p className="text-xs text-[#4B5563]">
+                        <p className="text-xs text-[var(--ink-muted)]">
                           {vendor.category}
                         </p>
                       </div>
@@ -74,12 +74,12 @@ export default function PackageVendorsTable({
                   </td>
 
                   {/* Quantity */}
-                  <td className="py-4 px-4 text-xs sm:text-sm text-[#1B2430] whitespace-nowrap">
+                  <td className="py-4 px-4 text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
                     {vendor.quantityDisplay}
                   </td>
 
                   {/* Price */}
-                  <td className="py-4 px-4 text-right font-medium text-xs sm:text-sm text-[#1B2430] whitespace-nowrap">
+                  <td className="py-4 px-4 text-right font-medium text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
                     {vendor.price.toLocaleString()}
                   </td>
 
@@ -88,7 +88,7 @@ export default function PackageVendorsTable({
                     <button
                       type="button"
                       onClick={() => onRemoveVendor?.(vendor.id)}
-                      className="text-xs text-[#4B5563] hover:text-[#1B2430] transition-colors"
+                      className="text-xs text-[var(--ink-muted)] hover:text-[var(--color-ink)] transition-colors"
                     >
                       Remove
                     </button>
@@ -97,7 +97,7 @@ export default function PackageVendorsTable({
               ))}
               {vendors.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-sm text-[#4B5563]">
+                  <td colSpan={5} className="py-8 text-center text-sm text-[var(--ink-muted)]">
                     No vendors currently in this package.
                   </td>
                 </tr>
@@ -111,7 +111,7 @@ export default function PackageVendorsTable({
           <button
             type="button"
             onClick={onAddAnotherVendor}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#266665] hover:text-[#123B3A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] transition-colors"
           >
             <span className="text-base font-normal leading-none">+</span> Add another vendor
           </button>
@@ -123,7 +123,7 @@ export default function PackageVendorsTable({
         <div className="space-y-2">
           <label
             htmlFor="vendor-message"
-            className="block text-xs sm:text-sm font-medium text-[#1B2430]"
+            className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]"
           >
             Message to vendors (optional)
           </label>
@@ -133,7 +133,7 @@ export default function PackageVendorsTable({
             value={message}
             onChange={(e) => onMessageChange?.(e.target.value)}
             placeholder="e.g. Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm."
-            className="w-full bg-white border border-gray-300 rounded-md px-4 py-3 text-xs sm:text-sm text-[#1B2430] focus:outline-none focus:ring-1 focus:ring-[#266665] focus:border-[#266665]"
+            className="w-full bg-white border border-gray-300 rounded-md px-4 py-3 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)]"
           />
         </div>
       )}

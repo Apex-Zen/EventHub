@@ -35,7 +35,7 @@ export default function VendorProfile() {
           <div className="flex items-center gap-6">
             
             {/* Profile Image */}
-            <div className="w-28 h-28 rounded-full border-4 border-white overflow-hidden bg-[#E5E7EB] shadow-md flex-shrink-0">
+            <div className="w-28 h-28 rounded-full border-4 border-white overflow-hidden bg-[var(--line)] shadow-md flex-shrink-0">
               <img 
                 src={photoUrl}
                 alt="Profile" 

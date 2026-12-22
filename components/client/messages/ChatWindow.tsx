@@ -44,10 +44,10 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
             />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[#1B2430]">
+            <h3 className="text-sm font-semibold text-[var(--color-ink)]">
               {conversation.vendorName}
             </h3>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[var(--ink-muted)]">
               {conversation.category} &middot; {conversation.statusNote}
             </p>
           </div>
@@ -55,7 +55,7 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
 
         <Link
           href={`/client/vendors/${conversation.vendorId}`}
-          className="inline-flex items-center justify-center rounded-md border border-[#266665] bg-white px-5 py-2 text-sm font-medium text-[#266665] transition-colors hover:bg-[#266665]/5 no-underline"
+          className="inline-flex items-center justify-center rounded-md border border-[var(--color-primary)] bg-white px-5 py-2 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/5 no-underline"
         >
           View profile
         </Link>
@@ -65,7 +65,7 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {/* Date Divider */}
         <div className="flex justify-center my-2">
-          <span className="text-xs text-[#4B5563] font-medium">Mon 19 Oct</span>
+          <span className="text-xs text-[var(--ink-muted)] font-medium">Mon 19 Oct</span>
         </div>
 
         {conversation.messages.map((msg) => {
@@ -80,15 +80,15 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
               <div
                 className={`max-w-[75%] rounded-md px-4 py-3 text-sm leading-relaxed ${
                   isUser
-                    ? 'bg-[#266665] text-white'
-                    : 'bg-[#DBECEC]/60 text-[#1B2430]'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'bg-[var(--color-primary-tint)]/60 text-[var(--color-ink)]'
                 }`}
               >
                 {msg.text}
               </div>
 
               {/* Timestamp */}
-              <span className="text-[11px] text-[#4B5563] mt-1 px-1">
+              <span className="text-[11px] text-[var(--ink-muted)] mt-1 px-1">
                 {msg.timestamp}
               </span>
             </div>
@@ -107,12 +107,12 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Write a message..."
-          className="flex-1 rounded-md border border-gray-200 px-4 py-2.5 text-sm text-[#1B2430] placeholder-gray-400 focus:outline-none focus:border-[#266665] focus:ring-1 focus:ring-[#266665] transition-all"
+          className="flex-1 rounded-md border border-gray-200 px-4 py-2.5 text-sm text-[var(--color-ink)] placeholder-gray-400 focus:outline-none focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] transition-all"
         />
         <button
           type="submit"
           disabled={!inputText.trim()}
-          className="inline-flex items-center justify-center rounded-md bg-[#266665] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#123B3A] disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center rounded-md bg-[var(--color-primary)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Send
         </button>

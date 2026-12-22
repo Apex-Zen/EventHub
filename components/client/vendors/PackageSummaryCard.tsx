@@ -26,7 +26,7 @@ export default function PackageSummaryCard({
 
   return (
     <aside className="flex flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-      <h3 className="mb-5 font-serif text-lg font-semibold leading-snug text-[#1B2430]">
+      <h3 className="mb-5 font-serif text-lg font-semibold leading-snug text-[var(--color-ink)]">
         {title}
       </h3>
 
@@ -35,7 +35,7 @@ export default function PackageSummaryCard({
         {items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 text-sm">
             <span className="min-w-0 flex-1 leading-snug text-gray-600">{item.name}</span>
-            <span className="shrink-0 text-right font-semibold tabular-nums text-[#1B2430]">
+            <span className="shrink-0 text-right font-semibold tabular-nums text-[var(--color-ink)]">
               {item.price.toLocaleString()}
             </span>
           </li>
@@ -46,7 +46,7 @@ export default function PackageSummaryCard({
       <div className="mb-2 border-t border-gray-100 pt-4">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-gray-500">Total</span>
-          <span className="font-serif text-lg font-bold tabular-nums text-[#1B2430] sm:text-xl">
+          <span className="font-serif text-lg font-bold tabular-nums text-[var(--color-ink)] sm:text-xl">
             LKR {total.toLocaleString()}
           </span>
         </div>
@@ -54,7 +54,7 @@ export default function PackageSummaryCard({
 
       {/* Budget difference indicator */}
       <div className="mb-5">
-        <p className="text-xs text-[#266665] font-medium">
+        <p className="text-xs text-[var(--color-primary)] font-medium">
           {isUnderBudget
             ? `LKR ${diff.toLocaleString()} under budget`
             : `LKR ${Math.abs(diff).toLocaleString()} over budget`}
@@ -65,7 +65,7 @@ export default function PackageSummaryCard({
       <button
         type="button"
         onClick={onReviewPackage}
-        className="h-11 w-full rounded-md bg-[#266665] text-sm font-medium text-white transition-colors hover:bg-[#123B3A] active:bg-[#123B3A]"
+        className="h-11 w-full rounded-md bg-[var(--color-primary)] text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)]"
       >
         Review package
       </button>

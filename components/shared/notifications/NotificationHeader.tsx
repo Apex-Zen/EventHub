@@ -15,7 +15,7 @@ export default function NotificationHeader({
 }: NotificationHeaderProps) {
   return (
     <div className="flex items-center justify-between pb-1">
-      <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1B2430]">
+      <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-ink)]">
         {title}
       </h1>
 
@@ -26,7 +26,7 @@ export default function NotificationHeader({
           disabled={!hasUnread}
           className={`text-sm font-medium transition-colors ${
             hasUnread
-              ? 'text-[#266665] hover:text-[#123B3A] hover:underline cursor-pointer'
+              ? 'text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] hover:underline cursor-pointer'
               : 'text-gray-400 cursor-default'
           }`}
         >

@@ -212,7 +212,7 @@ export default function VendorPortfolio() {
               inputRef.current?.click();
             }
           }}
-          className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+          className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm"
         >
           Upload photo
         </button>
@@ -292,7 +292,7 @@ export default function VendorPortfolio() {
               type="button"
               onClick={handleUpload}
               disabled={uploading}
-              className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[#14532d] transition-colors text-sm rounded-sm"
+              className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm"
             >
               Upload {pending.length} photo{pending.length === 1 ? '' : 's'}
             </button>

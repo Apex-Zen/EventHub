@@ -237,7 +237,7 @@ export default function WarRoomPage() {
               <button
                 type="button"
                 onClick={() => setIsCompletionModalOpen(true)}
-                className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                className="rounded-lg bg-green-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
               >
                 Mark event completed
               </button>
@@ -439,7 +439,7 @@ export default function WarRoomPage() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                       message.direction === 'sent'
-                        ? 'rounded-br-md bg-emerald-700 text-white'
+                        ? 'rounded-br-md bg-green-500 text-white'
                         : 'border border-slate-200 bg-white text-slate-600'
                     }`}
                   >
@@ -474,7 +474,7 @@ export default function WarRoomPage() {
                 <button
                   type="submit"
                   disabled={!chatDraft.trim()}
-                  className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-green-500 px-4 text-sm font-medium text-white transition-colors hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   <Send size={15} /> Send
                 </button>
@@ -549,7 +549,7 @@ export default function WarRoomPage() {
               <button
                 type="button"
                 onClick={handleCompleteEvent}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-600"
               >
                 <CheckCircle2 size={16} /> Mark completed
               </button>

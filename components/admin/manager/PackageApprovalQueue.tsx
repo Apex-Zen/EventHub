@@ -81,8 +81,8 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
                     href={`/admin/packages?review=${encodeURIComponent(pkg.id)}`}
                     className={`inline-block text-center w-full sm:w-auto px-5 py-2 rounded text-xs font-medium transition-all ${
                       isPrimary
-                        ? 'bg-emerald-800 text-white hover:bg-emerald-900 shadow-2xs'
-                        : 'border border-emerald-200 text-emerald-800 hover:border-emerald-700 hover:text-emerald-900 bg-white'
+                        ? 'bg-green-500 text-white hover:bg-green-600 shadow-2xs'
+                        : 'border border-emerald-200 text-emerald-800 hover:border-green-500 hover:text-emerald-900 bg-white'
                     }`}
                   >
                     Review

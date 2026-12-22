@@ -105,7 +105,7 @@ export default function BlacklistPage() {
               key={item}
               type="button"
               onClick={() => setFilter(item)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === item ? 'bg-[#ECFDF5] text-[#065F46]' : 'text-slate-500 hover:text-slate-800'}`}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === item ? 'bg-[var(--color-primary-tint)] text-[var(--color-primary-pressed)]' : 'text-slate-500 hover:text-slate-800'}`}
             >
               {item}
             </button>
@@ -113,13 +113,13 @@ export default function BlacklistPage() {
         </div>
         <div className="relative w-full sm:w-64">
           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search vendors" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-[#047857]" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search vendors" className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-[var(--color-primary)]" />
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F1F5F9] px-4 py-3 text-xs text-[#334155]">
+      <div className="flex items-center justify-between rounded-lg border border-[var(--line)] bg-[var(--background)] px-4 py-3 text-xs text-[var(--ink-muted)]">
         <span>Existing bookings stay active. Clients are told if a vendor on their package is blacklisted.</span>
-        <button type="button" onClick={() => setIsAddOpen(true)} className="ml-3 shrink-0 rounded-md bg-[#065F46] px-3 py-2 text-xs font-semibold text-white hover:bg-[#064E3B]">
+        <button type="button" onClick={() => setIsAddOpen(true)} className="ml-3 shrink-0 rounded-md bg-[var(--color-primary-pressed)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">
           + Blacklist a vendor
         </button>
       </div>
@@ -132,15 +132,15 @@ export default function BlacklistPage() {
           <tbody className="divide-y divide-slate-100">
             {visibleRows.map((row) => (
               <tr key={row.vendor} className="hover:bg-slate-50/70">
-                <td className="px-4 py-3"><p className="font-semibold text-[#0F172A]">{row.vendor}</p><p className="mt-0.5 text-xs text-slate-500">{row.category}</p></td>
+                <td className="px-4 py-3"><p className="font-semibold text-[var(--color-ink)]">{row.vendor}</p><p className="mt-0.5 text-xs text-slate-500">{row.category}</p></td>
                 <td className="px-4 py-3 text-slate-600">{row.reason}</td>
                 <td className="px-4 py-3 text-slate-600">{row.addedBy}</td>
                 <td className="px-4 py-3 text-slate-600">{row.date}</td>
                 <td className="px-4 py-3">
                   {row.status === 'Blacklisted' ? (
                     <div className="flex items-center gap-3">
-                      <span className="rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-semibold text-[#991B1B]">Blacklisted</span>
-                      <button type="button" onClick={() => setLiftTarget(row)} className="text-xs font-semibold text-[#047857] hover:text-[#064E3B]">Lift ban</button>
+                      <span className="rounded-full bg-[var(--color-error-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-error)]">Blacklisted</span>
+                      <button type="button" onClick={() => setLiftTarget(row)} className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)]">Lift ban</button>
                     </div>
                   ) : (
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Ban lifted</span>
@@ -165,7 +165,7 @@ export default function BlacklistPage() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="blacklist-modal-title" className="font-sans text-xl font-semibold text-[#0F172A]">
+                <h2 id="blacklist-modal-title" className="font-sans text-xl font-semibold text-[var(--color-ink)]">
                   Blacklist a vendor
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">The vendor will be hidden from search and new packages.</p>
@@ -183,7 +183,7 @@ export default function BlacklistPage() {
                     required
                     value={selectedVendor}
                     onChange={(event) => setSelectedVendor(event.target.value)}
-                    className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"
+                    className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"
                   >
                     <option value="" disabled>Select vendor</option>
                     {vendorOptions.map((option) => (
@@ -202,7 +202,7 @@ export default function BlacklistPage() {
                       value={customVendor}
                       onChange={(event) => setCustomVendor(event.target.value)}
                       placeholder="Enter vendor name"
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"
+                      className="mt-1.5 h-10 w-full rounded-md border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"
                     />
                   </label>
                 )}
@@ -212,7 +212,7 @@ export default function BlacklistPage() {
                   <select
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
-                    className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"
+                    className="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"
                   >
                     {blacklistReasons.map((item) => <option key={item}>{item}</option>)}
                   </select>
@@ -225,7 +225,7 @@ export default function BlacklistPage() {
                     onChange={(event) => setDetails(event.target.value)}
                     rows={3}
                     placeholder="Add context for the history or audit record..."
-                    className="mt-1.5 w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-[#047857]"
+                    className="mt-1.5 w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-[var(--color-primary)]"
                   />
                 </label>
               </div>
@@ -234,7 +234,7 @@ export default function BlacklistPage() {
                 <button type="button" onClick={closeAddModal} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
                   Cancel
                 </button>
-                <button type="submit" className="rounded-md bg-[#047857] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065F46]">
+                <button type="submit" className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-pressed)]">
                   Confirm blacklist
                 </button>
               </div>
@@ -247,13 +247,13 @@ export default function BlacklistPage() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4" onMouseDown={(event) => event.target === event.currentTarget && setLiftTarget(null)}>
           <section role="dialog" aria-modal="true" className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
             <div className="flex items-start justify-between">
-              <h2 className="font-sans text-lg font-semibold text-[#0F172A]">Lift ban confirmation</h2>
+              <h2 className="font-sans text-lg font-semibold text-[var(--color-ink)]">Lift ban confirmation</h2>
               <button type="button" aria-label="Close" onClick={() => setLiftTarget(null)} className="text-slate-400"><X size={17} /></button>
             </div>
             <p className="mt-2 text-sm text-slate-600">Lift the ban for <strong>{liftTarget.vendor}</strong>? They will become visible again.</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setLiftTarget(null)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button>
-              <button type="button" onClick={() => { setRows((current) => current.map((row) => row.vendor === liftTarget.vendor ? { ...row, status: 'Ban lifted' } : row)); setLiftTarget(null); }} className="rounded-md bg-[#065F46] px-4 py-2 text-xs font-semibold text-white">Lift ban</button>
+              <button type="button" onClick={() => { setRows((current) => current.map((row) => row.vendor === liftTarget.vendor ? { ...row, status: 'Ban lifted' } : row)); setLiftTarget(null); }} className="rounded-md bg-[var(--color-primary-pressed)] px-4 py-2 text-xs font-semibold text-white">Lift ban</button>
             </div>
           </section>
         </div>

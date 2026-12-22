@@ -28,14 +28,14 @@ export default function VendorCard({
       <div className="flex h-full min-w-0 w-full flex-1 flex-col justify-between">
         <div>
           <div className="mb-2 flex flex-col justify-between gap-1 sm:flex-row sm:items-start">
-            <h3 className="font-serif text-lg font-semibold leading-snug text-[#1B2430]">
+            <h3 className="font-serif text-lg font-semibold leading-snug text-[var(--color-ink)]">
               {vendor.name}
             </h3>
           </div>
 
           {/* Pricing */}
           <div className="mb-2">
-            <span className="font-serif text-lg font-bold tabular-nums text-[#1B2430]">
+            <span className="font-serif text-lg font-bold tabular-nums text-[var(--color-ink)]">
               {vendor.price}
             </span>
             {vendor.pricePerGuest && (
@@ -50,7 +50,7 @@ export default function VendorCard({
 
           {/* Rating */}
           <div className="mb-2 flex items-center gap-1.5 text-xs">
-            <span className="text-[#266665] font-semibold">★ {vendor.rating.toFixed(1)}</span>
+            <span className="text-[var(--color-primary)] font-semibold">★ {vendor.rating.toFixed(1)}</span>
             <span className="text-gray-500">({vendor.reviewCount} reviews)</span>
           </div>
 
@@ -75,7 +75,7 @@ export default function VendorCard({
         <div className="mt-4 flex items-center justify-end gap-3 border-t border-gray-100 pt-3 sm:mt-auto sm:border-t-0 sm:pt-4">
           <Link
             href={`/client/vendors/${vendor.id}?${profileSearchParams}`}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-[#DBECEC] px-4 text-sm font-medium text-[#266665] transition-colors hover:bg-[#c5dede]"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--color-primary-tint)] px-4 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]"
           >
             View profile
           </Link>
@@ -84,7 +84,7 @@ export default function VendorCard({
             <button
               type="button"
               onClick={() => onToggleAdd && onToggleAdd(vendor.id)}
-              className="inline-flex h-10 min-w-36 items-center justify-center rounded-md bg-[#266665] px-4 text-sm font-medium text-white transition-colors hover:bg-[#123B3A]"
+              className="inline-flex h-10 min-w-36 items-center justify-center rounded-md bg-[var(--color-primary)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)]"
             >
               Added ✓
             </button>
@@ -92,7 +92,7 @@ export default function VendorCard({
             <button
               type="button"
               onClick={() => onToggleAdd && onToggleAdd(vendor.id)}
-              className="inline-flex h-10 min-w-36 items-center justify-center rounded-md border border-[#266665] bg-white px-4 text-sm font-medium text-[#266665] transition-colors hover:bg-[#266665]/5"
+              className="inline-flex h-10 min-w-36 items-center justify-center rounded-md border border-[var(--color-primary)] bg-white px-4 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/5"
             >
               Add to package
             </button>

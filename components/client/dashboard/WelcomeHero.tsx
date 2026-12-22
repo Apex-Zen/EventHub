@@ -7,14 +7,14 @@ export default function WelcomeHero({
   backgroundImageSrc = '/images/hero-bg.jpg',
 }: WelcomeHeroProps) {
   return (
-    <section aria-label="Welcome banner" className="relative w-full h-72 sm:h-80 md:h-96 bg-[#1B2430] overflow-hidden shadow-sm">
+    <section aria-label="Welcome banner" className="relative w-full h-72 sm:h-80 md:h-96 bg-[var(--color-ink)] overflow-hidden shadow-sm">
       {/* Background Image */}
       <div
         className="absolute inset-0 bg-cover bg-center"
         style={{ backgroundImage: `url('${backgroundImageSrc}')` }}
       />
       {/* Dark overlay for contrast */}
-      <div className="absolute inset-0 bg-[#1B2430]/65" />
+      <div className="absolute inset-0 bg-[var(--color-ink)]/75" />
 
       {/* Hero Content */}
       <div className="relative z-10 flex flex-col justify-center h-full max-w-6xl mx-auto px-6 md:px-8 text-white">

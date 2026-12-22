@@ -51,7 +51,7 @@ export default function ReportsPage() {
             <h2 className="mt-3 text-lg font-semibold text-slate-900">{report.name}</h2>
             <p className="mt-1 text-xs text-slate-500">{report.period} · {report.rows}</p>
             <button
-              className="mt-3 inline-flex items-center gap-2 rounded-md bg-emerald-800 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-900"
+              className="mt-3 inline-flex items-center gap-2 rounded-md bg-green-500 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-green-600"
               onClick={() => downloadReport(report.name)}
               type="button"
             >

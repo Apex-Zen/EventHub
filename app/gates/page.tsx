@@ -61,7 +61,7 @@ export default function GatesPage() {
           Galle Fort Jazz Night
         </span>
         <button
-          className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800"
+          className="inline-flex items-center gap-2 rounded-md bg-green-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-600"
           onClick={downloadGateReport}
           type="button"
         >
@@ -105,8 +105,8 @@ export default function GatesPage() {
                 const y = plotBottom - fraction * (plotBottom - plotTop);
                 return (
                   <g key={fraction}>
-                    <line x1="38" x2={chartWidth - 8} y1={y} y2={y} stroke="#e5eeea" strokeDasharray="4 5" />
-                    <text fill="#77838e" fontSize="11" x="0" y={y + 4}>{Math.round(maxScans * fraction)}</text>
+                    <line x1="38" x2={chartWidth - 8} y1={y} y2={y} stroke="var(--line)" strokeDasharray="4 5" />
+                    <text fill="var(--ink-muted)" fontSize="11" x="0" y={y + 4}>{Math.round(maxScans * fraction)}</text>
                   </g>
                 );
               })}
@@ -116,14 +116,14 @@ export default function GatesPage() {
                 return (
                   <g key={time}>
                     <rect
-                      fill={index === 2 ? '#266665' : '#bdd5d5'}
+                      fill={index === 2 ? 'var(--color-primary)' : 'var(--color-primary-tint)'}
                       height={barHeight}
                       rx="5"
                       width="38"
                       x={x}
                       y={plotBottom - barHeight}
                     />
-                    <text fill="#77838e" fontSize="11" textAnchor="middle" x={x + 19} y="199">{time}</text>
+                    <text fill="var(--ink-muted)" fontSize="11" textAnchor="middle" x={x + 19} y="199">{time}</text>
                   </g>
                 );
               })}

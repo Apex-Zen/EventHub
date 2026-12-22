@@ -8,9 +8,9 @@ export default function WaitingStatusLegend({
   text = 'Waiting means no answer yet. Accepted books the date in the vendor diary. Rejected or expired (no answer in 48 hours) leaves the date free.',
 }: WaitingStatusLegendProps) {
   return (
-    <div className="flex items-start gap-3 p-4 bg-[#DBECEC]/60 rounded-lg text-xs sm:text-sm text-[#1B2430]">
+    <div className="flex items-start gap-3 p-4 bg-[var(--color-primary-tint)]/60 rounded-lg text-xs sm:text-sm text-[var(--color-ink)]">
       <svg
-        className="w-4 h-4 sm:w-5 sm:h-5 text-[#266665] flex-shrink-0 mt-0.5"
+        className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-primary)] flex-shrink-0 mt-0.5"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"

@@ -16,7 +16,7 @@ const PENALTY_LINES: PenaltyLineItem[] = [
 export default function CancelPenaltyCard() {
   return (
     <div className="rounded-xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-5">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Penalty preview
       </h2>
 
@@ -30,8 +30,8 @@ export default function CancelPenaltyCard() {
             <span
               className={`text-sm ${
                 line.isBold
-                  ? 'font-semibold text-[#1B2430]'
-                  : 'text-[#4B5563]'
+                  ? 'font-semibold text-[var(--color-ink)]'
+                  : 'text-[var(--ink-muted)]'
               }`}
             >
               {line.label}
@@ -39,8 +39,8 @@ export default function CancelPenaltyCard() {
             <span
               className={`text-sm tabular-nums text-right whitespace-nowrap ${
                 line.isBold
-                  ? 'font-semibold text-[#1B2430]'
-                  : 'text-[#1B2430]'
+                  ? 'font-semibold text-[var(--color-ink)]'
+                  : 'text-[var(--color-ink)]'
               }`}
             >
               {line.amount}
@@ -53,7 +53,7 @@ export default function CancelPenaltyCard() {
       <hr className="border-gray-200" />
 
       {/* Policy Note */}
-      <p className="text-xs text-[#6B7280] leading-relaxed">
+      <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
         Policy: 10% more than 60 days before · 25% from 30 to 60 days ·
         50% inside 30 days · no refund inside 7 days.
       </p>

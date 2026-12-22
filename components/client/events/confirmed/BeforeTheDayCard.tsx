@@ -12,7 +12,7 @@ interface BeforeTheDayCardProps {
 export default function BeforeTheDayCard({ items }: BeforeTheDayCardProps) {
   return (
     <div className="rounded-xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-5">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Before the day
       </h2>
 
@@ -23,10 +23,10 @@ export default function BeforeTheDayCard({ items }: BeforeTheDayCardProps) {
             className="flex items-center justify-between gap-4 py-4 first:pt-1 last:pb-1"
           >
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#1B2430]">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
                 {item.title}
               </p>
-              <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
+              <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-0.5">
                 {item.subtitle}
               </p>
             </div>
@@ -40,7 +40,7 @@ export default function BeforeTheDayCard({ items }: BeforeTheDayCardProps) {
               ) : item.actionLabel && item.actionHref ? (
                 <Link
                   href={item.actionHref}
-                  className="text-sm font-medium text-[#266665] hover:text-[#123B3A] transition-colors no-underline"
+                  className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] transition-colors no-underline"
                 >
                   {item.actionLabel}
                 </Link>

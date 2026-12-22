@@ -161,7 +161,7 @@ export function QrCode({ value, className = "" }: { value: string; className?: s
       shapeRendering="crispEdges"
     >
       <rect x="-4" y="-4" width={SIZE + 8} height={SIZE + 8} fill="#fff" />
-      <path d={path.join("")} fill="#17241d" />
+      <path d={path.join("")} fill="var(--color-ink)" />
     </svg>
   );
 }

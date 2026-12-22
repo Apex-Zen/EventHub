@@ -72,7 +72,7 @@ export default function EventDetailsForm({
       onSubmit={handleSubmit}
       className="bg-white rounded-lg border border-gray-200/80 shadow-sm p-6 sm:p-8 space-y-8"
     >
-      <h2 className="font-serif text-2xl font-bold text-[#1B2430] leading-snug">
+      <h2 className="font-serif text-2xl font-bold text-[var(--color-ink)] leading-snug">
         Event details
       </h2>
 
@@ -89,7 +89,7 @@ export default function EventDetailsForm({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
         {/* Left: Target date calendar */}
         <div>
-          <label className="block text-sm font-medium text-[#1B2430] mb-2">
+          <label className="block text-sm font-medium text-[var(--color-ink)] mb-2">
             Target date
           </label>
           <MiniCalendar
@@ -150,9 +150,9 @@ export default function EventDetailsForm({
       </div>
 
       {/* Info notice box */}
-      <div className="flex items-start gap-3 p-4 bg-[#DBECEC]/60 rounded-md text-[#266665]">
+      <div className="flex items-start gap-3 p-4 bg-[var(--color-primary-tint)]/60 rounded-md text-[var(--color-primary)]">
         <svg
-          className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#266665]"
+          className="w-5 h-5 flex-shrink-0 mt-0.5 text-[var(--color-primary)]"
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
@@ -164,7 +164,7 @@ export default function EventDetailsForm({
           <line x1="10" y1="9" x2="10" y2="14" />
           <line x1="10" y1="6" x2="10.01" y2="6" />
         </svg>
-        <p className="text-sm text-[#1B2430]">
+        <p className="text-sm text-[var(--color-ink)]">
           Matching uses district, budget and the vendor diary. Booked or blocked dates are hidden.
         </p>
       </div>
@@ -174,13 +174,13 @@ export default function EventDetailsForm({
         <button
           type="button"
           onClick={() => onSaveDraft && onSaveDraft(formData)}
-          className="text-sm font-medium text-[#266665] hover:text-[#123B3A] no-underline transition-colors"
+          className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] no-underline transition-colors"
         >
           Save draft
         </button>
         <button
           type="submit"
-          className="px-6 py-2.5 bg-[#266665] hover:bg-[#123B3A] active:bg-[#123B3A] text-white text-sm font-medium rounded transition-colors"
+          className="px-6 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] text-white text-sm font-medium rounded transition-colors"
         >
           Find vendors
         </button>

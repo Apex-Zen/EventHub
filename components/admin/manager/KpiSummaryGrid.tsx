@@ -26,7 +26,7 @@ export const KpiSummaryGrid: React.FC<KpiSummaryGridProps> = ({
       title: 'Packages to approve',
       count: safeMetrics.packagesToApprove?.count ?? 0,
       subtext: safeMetrics.packagesToApprove?.subtext ?? '',
-      badgeColor: 'bg-emerald-600',
+      badgeColor: 'bg-green-500',
     },
     {
       id: 'vendors_to_verify',

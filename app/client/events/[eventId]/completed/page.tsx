@@ -65,7 +65,7 @@ export default function EventCompletedPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFA]">
+    <div className="min-h-screen bg-[var(--background)]">
       {/* Full-bleed Dark Event Hero Banner */}
       <CompletedHeroBanner
         eventTitle="Perera–Silva wedding"

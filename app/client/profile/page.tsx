@@ -36,7 +36,7 @@ function ProfileSelect({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-[#1B2430]">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
         {label}
       </label>
       <div className="relative">
@@ -44,7 +44,7 @@ function ProfileSelect({
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-[49px] w-full appearance-none border border-[#DFE5EB] bg-white px-4 pr-10 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+          className="h-[49px] w-full appearance-none border border-[var(--line)] bg-white px-4 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
         >
           {options.map((option) => (
             <option key={option} value={option}>
@@ -96,15 +96,15 @@ export default function ClientProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F8FA] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--background)] px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1224px]">
         <form onSubmit={handleSave}>
           <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight text-[#1B2430]">
+              <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight text-[var(--color-ink)]">
                 Your profile
               </h1>
-              <p className="mt-1 text-[15px] text-[#687383]">
+              <p className="mt-1 text-[15px] text-[var(--ink-muted)]">
                 This is what vendors and the EventHub team see.
               </p>
             </div>
@@ -113,7 +113,7 @@ export default function ClientProfilePage() {
                 Save changes
               </PrimaryButton>
               {saveMessage && (
-                <p role="status" className="text-xs text-[#266665]">
+                <p role="status" className="text-xs text-[var(--color-primary)]">
                   {saveMessage}
                 </p>
               )}
@@ -127,10 +127,10 @@ export default function ClientProfilePage() {
                 alt="Nadeesha Perera"
                 className="h-24 w-24 bg-gray-200"
               />
-              <h2 className="mt-4 font-serif text-[26px] font-bold leading-tight text-[#1B2430]">
+              <h2 className="mt-4 font-serif text-[26px] font-bold leading-tight text-[var(--color-ink)]">
                 Nadeesha Perera
               </h2>
-              <p className="mt-3 text-[13px] text-[#8993A2]">
+              <p className="mt-3 text-[13px] text-[var(--ink-subtle)]">
                 Client since Aug 2026 · 3 events
               </p>
               <input
@@ -144,7 +144,7 @@ export default function ClientProfilePage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 inline-flex h-12 items-center justify-center border border-[#266665] px-6 text-sm font-medium text-[#266665] transition-colors hover:bg-[#DBECEC]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#266665]"
+                className="mt-4 inline-flex h-12 items-center justify-center border border-[var(--color-primary)] px-6 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
                 Change photo
               </button>
@@ -157,13 +157,13 @@ export default function ClientProfilePage() {
               >
                 <h2
                   id="personal-details-heading"
-                  className="mb-4 font-serif text-2xl font-bold leading-tight text-[#1B2430]"
+                  className="mb-4 font-serif text-2xl font-bold leading-tight text-[var(--color-ink)]"
                 >
                   Personal details
                 </h2>
                 <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="first-name" className="mb-2 block text-sm font-medium text-[#1B2430]">
+                    <label htmlFor="first-name" className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
                       First name
                     </label>
                     <input
@@ -172,11 +172,11 @@ export default function ClientProfilePage() {
                       autoComplete="given-name"
                       value={details.firstName}
                       onChange={(event) => updateDetail('firstName', event.target.value)}
-                      className="h-[49px] w-full border border-[#DFE5EB] px-4 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+                      className="h-[49px] w-full border border-[var(--line)] px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="last-name" className="mb-2 block text-sm font-medium text-[#1B2430]">
+                    <label htmlFor="last-name" className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
                       Last name
                     </label>
                     <input
@@ -185,11 +185,11 @@ export default function ClientProfilePage() {
                       autoComplete="family-name"
                       value={details.lastName}
                       onChange={(event) => updateDetail('lastName', event.target.value)}
-                      className="h-[49px] w-full border border-[#DFE5EB] px-4 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+                      className="h-[49px] w-full border border-[var(--line)] px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-[#1B2430]">
+                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
                       Email
                     </label>
                     <input
@@ -198,11 +198,11 @@ export default function ClientProfilePage() {
                       autoComplete="email"
                       value={details.email}
                       onChange={(event) => updateDetail('email', event.target.value)}
-                      className="h-[49px] w-full border border-[#DFE5EB] px-4 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+                      className="h-[49px] w-full border border-[var(--line)] px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="phone" className="mb-2 block text-sm font-medium text-[#1B2430]">
+                    <label htmlFor="phone" className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
                       Phone number
                     </label>
                     <input
@@ -211,7 +211,7 @@ export default function ClientProfilePage() {
                       autoComplete="tel"
                       value={details.phone}
                       onChange={(event) => updateDetail('phone', event.target.value)}
-                      className="h-[49px] w-full border border-[#DFE5EB] px-4 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+                      className="h-[49px] w-full border border-[var(--line)] px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                     />
                   </div>
                   <ProfileSelect
@@ -237,11 +237,11 @@ export default function ClientProfilePage() {
               >
                 <h2
                   id="security-heading"
-                  className="mb-4 font-serif text-2xl font-bold leading-tight text-[#1B2430]"
+                  className="mb-4 font-serif text-2xl font-bold leading-tight text-[var(--color-ink)]"
                 >
                   Sign-in and security
                 </h2>
-                <div className="space-y-3 text-sm text-[#687383]">
+                <div className="space-y-3 text-sm text-[var(--ink-muted)]">
                   <div className="flex items-center justify-between gap-4">
                     <span>Password</span>
                     <span>Last changed 2 months ago</span>
@@ -254,13 +254,13 @@ export default function ClientProfilePage() {
                 <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
                   <button
                     type="button"
-                    className="inline-flex h-12 items-center justify-center border border-[#266665] px-6 text-sm font-medium text-[#266665] transition-colors hover:bg-[#DBECEC]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#266665]"
+                    className="inline-flex h-12 items-center justify-center border border-[var(--color-primary)] px-6 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   >
                     Change password
                   </button>
                   <button
                     type="button"
-                    className="text-sm font-medium text-[#266665] transition-colors hover:text-[#123B3A] focus:outline-none focus-visible:underline"
+                    className="text-sm font-medium text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-pressed)] focus:outline-none focus-visible:underline"
                   >
                     Delete account
                   </button>

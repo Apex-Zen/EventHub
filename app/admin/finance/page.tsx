@@ -200,8 +200,8 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
             const y = plotBottom - fraction * plotHeight;
             return (
               <g key={fraction}>
-                <line x1="30" x2={chartWidth - 8} y1={y} y2={y} stroke="#e8efeb" strokeDasharray="3 5" />
-                <text x="0" y={y + 4} fill="#94a3b8" fontSize="10">
+                <line x1="30" x2={chartWidth - 8} y1={y} y2={y} stroke="var(--line)" strokeDasharray="3 5" />
+                <text x="0" y={y + 4} fill="var(--ink-subtle)" fontSize="10">
                   {fraction === 0 ? '0' : `${Math.round((maximum * fraction) / 1000)}k`}
                 </text>
               </g>
@@ -219,7 +219,7 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
                   width="22"
                   height={grossHeight}
                   rx="5"
-                  fill="#266665"
+                  fill="var(--color-primary)"
                 />
                 <rect
                   x={center + 8}
@@ -227,12 +227,12 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
                   width="14"
                   height={commissionHeight}
                   rx="4"
-                  fill="#e3e9ee"
+                  fill="var(--line)"
                 />
-                <text x={center - 2} y="216" textAnchor="middle" fill="#64748b" fontSize="10">
+                <text x={center - 2} y="216" textAnchor="middle" fill="var(--ink-muted)" fontSize="10">
                   {MONTH_NAMES[month.date.getMonth()]}
                 </text>
-                <text x={center - 2} y="231" textAnchor="middle" fill="#94a3b8" fontSize="9">
+                <text x={center - 2} y="231" textAnchor="middle" fill="var(--ink-subtle)" fontSize="9">
                   {String(month.date.getFullYear()).slice(-2)}
                 </text>
               </g>
@@ -532,7 +532,7 @@ export default function FinancePage() {
   }, [range.from, range.to, eventFilter, customerFilter, vendorFilter, statusFilter, searchText]);
 
   return (
-    <div className="flex min-h-screen bg-[#f7faf8] font-sans text-slate-800">
+    <div className="flex min-h-screen bg-[var(--background)] font-sans text-slate-800">
       <Sidebar selectedEvent={eventFilter} onSelectedEventChange={setEventFilter} />
 
       <main className="min-w-0 flex-1 p-5 md:p-8 lg:p-10">
@@ -575,7 +575,7 @@ export default function FinancePage() {
                       aria-pressed={period === option}
                       className={`border-r border-slate-200 px-3.5 py-2.5 text-sm font-medium transition last:border-r-0 ${
                         period === option
-                          ? 'bg-emerald-600 text-white'
+                          ? 'bg-green-500 text-white'
                           : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
                       }`}
                       key={option}
@@ -587,7 +587,7 @@ export default function FinancePage() {
                   ))}
                 </div>
                 <button
-                  className="inline-flex items-center gap-2 border border-emerald-600 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-50"
+                  className="inline-flex items-center gap-2 border border-green-500 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-50"
                   onClick={() => openExport('csv')}
                   type="button"
                 >
@@ -595,7 +595,7 @@ export default function FinancePage() {
                   Export CSV
                 </button>
                 <button
-                  className="inline-flex items-center gap-2 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 bg-green-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
                   onClick={() => openExport('pdf')}
                   type="button"
                 >
@@ -676,7 +676,7 @@ export default function FinancePage() {
                 <p className="mt-1 text-xs text-slate-500">Monthly totals for the selected filters and period</p>
               </div>
               <div className="flex items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />Gross</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-green-500" />Gross</span>
                 <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-100" />Commission</span>
               </div>
             </div>
@@ -829,7 +829,7 @@ export default function FinancePage() {
                   Previous
                 </button>
                 <button
-                  className="rounded-md border border-emerald-600 px-4 py-2 font-medium text-emerald-600 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-transparent"
+                  className="rounded-md border border-green-500 px-4 py-2 font-medium text-emerald-600 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-transparent"
                   disabled={page + 1 >= pageCount}
                   onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
                   type="button"
@@ -903,7 +903,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
                     <input
                       checked={exportFormat === 'pdf'}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       name="finance-export-format"
                       onChange={() => {
                         setExportFormat('pdf');
@@ -916,7 +916,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
                     <input
                       checked={exportFormat === 'csv'}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       name="finance-export-format"
                       onChange={() => {
                         setExportFormat('csv');
@@ -934,7 +934,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeTotals}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       onChange={(event) => setIncludeTotals(event.target.checked)}
                       type="checkbox"
                     />
@@ -943,7 +943,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeCategoryBreakdown}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       onChange={(event) => setIncludeCategoryBreakdown(event.target.checked)}
                       type="checkbox"
                     />
@@ -952,7 +952,7 @@ export default function FinancePage() {
                   <label className={`flex items-center gap-3 rounded-md px-1 py-2 text-sm ${exportFormat === 'pdf' ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer text-slate-600'}`}>
                     <input
                       checked={includeStagePayouts}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       disabled={exportFormat === 'pdf'}
                       onChange={(event) => setIncludeStagePayouts(event.target.checked)}
                       type="checkbox"
@@ -962,7 +962,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeFailedPayouts}
-                      className="h-4 w-4 accent-emerald-600"
+                      className="h-4 w-4 accent-green-500"
                       onChange={(event) => setIncludeFailedPayouts(event.target.checked)}
                       type="checkbox"
                     />
@@ -976,14 +976,14 @@ export default function FinancePage() {
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
               <button
-                className="rounded-md border border-emerald-600 bg-white px-4 py-2.5 text-sm font-medium text-emerald-600 transition hover:bg-emerald-50"
+                className="rounded-md border border-green-500 bg-white px-4 py-2.5 text-sm font-medium text-emerald-600 transition hover:bg-emerald-50"
                 onClick={() => setIsExportOpen(false)}
                 type="button"
               >
                 Cancel
               </button>
               <button
-                className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md bg-green-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={invalidExportRange}
                 onClick={exportReport}
                 type="button"

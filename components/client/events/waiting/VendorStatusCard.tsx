@@ -13,19 +13,19 @@ function StatusBadge({ status }: { status: VendorStatus }) {
   switch (status) {
     case 'Accepted':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#DBECEC] text-[#266665]">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--color-primary-tint)] text-[var(--color-primary)]">
           Accepted
         </span>
       );
     case 'Rejected':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FEE2E2] text-[#EF4444]">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--color-error-tint)] text-[var(--color-error)]">
           Rejected
         </span>
       );
     case 'Expired':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-[#4B5563]">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-[var(--ink-muted)]">
           Expired
         </span>
       );
@@ -58,10 +58,10 @@ export default function VendorStatusCard({
           />
         </div>
         <div className="min-w-0 space-y-1">
-          <h3 className="font-serif text-lg sm:text-xl font-bold text-[#1B2430] truncate">
+          <h3 className="font-serif text-lg sm:text-xl font-bold text-[var(--color-ink)] truncate">
             {vendor.name}
           </h3>
-          <p className="text-xs sm:text-sm text-[#4B5563]">
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
             {vendor.category} &middot; {vendor.priceFormatted}
           </p>
           <div className="pt-0.5">
@@ -76,7 +76,7 @@ export default function VendorStatusCard({
           <button
             type="button"
             onClick={() => onFindReplacement?.(vendor.id, vendor.category)}
-            className="w-full sm:w-auto px-5 py-2.5 bg-[#266665] hover:bg-[#123B3A] active:bg-[#123B3A] text-white text-xs sm:text-sm font-medium rounded transition-colors"
+            className="w-full sm:w-auto px-5 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] text-white text-xs sm:text-sm font-medium rounded transition-colors"
           >
             Find another {vendor.category.toLowerCase()}
           </button>
@@ -84,7 +84,7 @@ export default function VendorStatusCard({
           <button
             type="button"
             onClick={() => onMessage?.(vendor.id)}
-            className="w-full sm:w-auto px-6 py-2 bg-white border border-[#266665] text-[#266665] hover:bg-[#266665]/5 text-xs sm:text-sm font-medium rounded transition-colors"
+            className="w-full sm:w-auto px-6 py-2 bg-white border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 text-xs sm:text-sm font-medium rounded transition-colors"
           >
             Message
           </button>

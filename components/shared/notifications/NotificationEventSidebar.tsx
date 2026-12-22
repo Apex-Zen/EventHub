@@ -35,25 +35,25 @@ export default function NotificationEventSidebar({
       </div>
 
       {/* Event Title */}
-      <h2 className="font-serif text-xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl font-bold text-[var(--color-ink)]">
         {event.title}
       </h2>
 
       {/* Metadata Rows */}
       <div className="space-y-3 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Date</span>
-          <span className="font-medium text-[#1B2430]">{event.date}</span>
+          <span className="text-[var(--ink-muted)]">Date</span>
+          <span className="font-medium text-[var(--color-ink)]">{event.date}</span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Accepted</span>
-          <span className="font-medium text-[#1B2430]">{event.acceptedVendorsText}</span>
+          <span className="text-[var(--ink-muted)]">Accepted</span>
+          <span className="font-medium text-[var(--color-ink)]">{event.acceptedVendorsText}</span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-[#4B5563]">Deposit due</span>
-          <span className="font-semibold text-[#1B2430]">{event.depositDue}</span>
+          <span className="text-[var(--ink-muted)]">Deposit due</span>
+          <span className="font-semibold text-[var(--color-ink)]">{event.depositDue}</span>
         </div>
       </div>
 
@@ -61,7 +61,7 @@ export default function NotificationEventSidebar({
       {event.payDepositHref ? (
         <Link
           href={event.payDepositHref}
-          className="mt-4 block w-full rounded-lg bg-[#266665] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[#123B3A] no-underline"
+          className="mt-4 block w-full rounded-lg bg-[var(--color-primary)] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] no-underline"
         >
           Pay deposit
         </Link>
@@ -69,7 +69,7 @@ export default function NotificationEventSidebar({
         <button
           type="button"
           onClick={onPayDeposit}
-          className="mt-4 block w-full rounded-lg bg-[#266665] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[#123B3A]"
+          className="mt-4 block w-full rounded-lg bg-[var(--color-primary)] py-3 text-center text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)]"
         >
           Pay deposit
         </button>

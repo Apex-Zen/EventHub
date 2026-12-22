@@ -36,7 +36,7 @@ export default function PublicEventDetailsCard({
 
   return (
     <div className="rounded-xl border border-gray-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B2430]">
+      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">
         Event details
       </h2>
 
@@ -44,7 +44,7 @@ export default function PublicEventDetailsCard({
       <div className="space-y-1.5">
         <label
           htmlFor="public-event-name"
-          className="block text-xs sm:text-sm font-medium text-[#1B2430]"
+          className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]"
         >
           Event name
         </label>
@@ -53,14 +53,14 @@ export default function PublicEventDetailsCard({
           type="text"
           value={data.eventName}
           onChange={(e) => handleFieldChange('eventName', e.target.value)}
-          className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+          className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
         />
       </div>
 
       {/* Date (MiniCalendar), Start Time & District */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         <div className="space-y-1.5">
-          <label className="block text-xs sm:text-sm font-medium text-[#1B2430]">
+          <label className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]">
             Target date
           </label>
           <MiniCalendar
@@ -73,7 +73,7 @@ export default function PublicEventDetailsCard({
           <div className="space-y-1.5">
             <label
               htmlFor="public-event-time"
-              className="block text-xs sm:text-sm font-medium text-[#1B2430]"
+              className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]"
             >
               Start time
             </label>
@@ -82,14 +82,14 @@ export default function PublicEventDetailsCard({
               type="text"
               value={data.startTime}
               onChange={(e) => handleFieldChange('startTime', e.target.value)}
-              className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+              className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="public-event-district"
-              className="block text-xs sm:text-sm font-medium text-[#1B2430]"
+              className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]"
             >
               District
             </label>
@@ -107,7 +107,7 @@ export default function PublicEventDetailsCard({
       <div className="space-y-1.5">
         <label
           htmlFor="public-event-venue"
-          className="block text-xs sm:text-sm font-medium text-[#1B2430]"
+          className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]"
         >
           Venue
         </label>
@@ -116,13 +116,13 @@ export default function PublicEventDetailsCard({
           type="text"
           value={data.venue}
           onChange={(e) => handleFieldChange('venue', e.target.value)}
-          className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[#1B2430] focus:border-[#266665] focus:outline-none focus:ring-1 focus:ring-[#266665]"
+          className="w-full rounded-md border border-gray-200 px-3.5 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
         />
       </div>
 
       {/* Cover Image */}
       <div className="space-y-2">
-        <span className="block text-xs sm:text-sm font-medium text-[#1B2430]">
+        <span className="block text-xs sm:text-sm font-medium text-[var(--color-ink)]">
           Cover image
         </span>
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -135,10 +135,10 @@ export default function PublicEventDetailsCard({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-sm font-medium text-[#1B2430]">
+            <p className="text-sm font-medium text-[var(--color-ink)]">
               {data.coverImageName}
             </p>
-            <p className="text-xs text-[#4B5563]">{data.coverImageMeta}</p>
+            <p className="text-xs text-[var(--ink-muted)]">{data.coverImageMeta}</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -149,7 +149,7 @@ export default function PublicEventDetailsCard({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="pt-1 text-sm font-medium text-[#266665] hover:text-[#123B3A] transition-colors cursor-pointer"
+              className="pt-1 text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] transition-colors cursor-pointer"
             >
               Replace image
             </button>

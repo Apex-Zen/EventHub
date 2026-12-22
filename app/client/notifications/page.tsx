@@ -96,7 +96,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFA] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--background)] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Page Header */}
         <NotificationHeader
@@ -126,7 +126,7 @@ export default function NotificationsPage() {
                   />
                 ))
               ) : (
-                <div className="py-12 px-6 text-center text-sm text-[#4B5563]">
+                <div className="py-12 px-6 text-center text-sm text-[var(--ink-muted)]">
                   No notifications in this category.
                 </div>
               )}

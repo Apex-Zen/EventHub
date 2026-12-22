@@ -3,7 +3,7 @@ import Navbar from '@/components/client/Navbar';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f9fafb] flex flex-col">
+    <div className="min-h-screen bg-[var(--background)] flex flex-col">
       <Suspense fallback={null}>
         <Navbar />
       </Suspense>

@@ -58,7 +58,7 @@ export default function AnalyticsPage() {
           Last 6 months
           <ChevronDown size={14} />
         </button>
-        <button type="button" onClick={exportReport} className="inline-flex h-9 items-center gap-2 rounded-md bg-[#065F46] px-4 text-xs font-semibold text-white hover:bg-[#047857]">
+        <button type="button" onClick={exportReport} className="inline-flex h-9 items-center gap-2 rounded-md bg-[var(--color-primary-pressed)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-primary)]">
           <ArrowDownToLine size={14} />
           Export report
         </button>
@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
         ].map(([label, value, detail]) => (
           <article key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
             <p className="text-xs font-medium text-slate-500">{label}</p>
-            <p className="mt-2 font-sans text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums">{value}</p>
+            <p className="mt-2 font-sans text-2xl font-semibold tracking-tight text-[var(--color-ink)] tabular-nums">{value}</p>
             <p className="mt-1 font-sans text-[11px] font-medium text-slate-500 tabular-nums">{detail}</p>
           </article>
         ))}
@@ -89,7 +89,7 @@ export default function AnalyticsPage() {
             {monthlyValues.map((item) => (
               <div key={item.month} className="flex h-full flex-col justify-end gap-2 text-center">
                 <div
-                  className={`mx-auto w-full max-w-9 rounded-t-sm ${item.month === 'Oct' ? 'bg-[#047857]' : 'bg-[#A7F3D0]'}`}
+                  className={`mx-auto w-full max-w-9 rounded-t-sm ${item.month === 'Oct' ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-success-tint)]'}`}
                   style={{ height: `${(item.value / 8.6) * 100}%` }}
                   title={`LKR ${item.value} M`}
                 />

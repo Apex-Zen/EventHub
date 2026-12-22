@@ -37,15 +37,15 @@ export default function EventDatesOnHoldPage() {
   const eventId = (params?.eventId as string) || '1';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFA] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--background)] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Header */}
         <div className="space-y-2">
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#1B2430] leading-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--color-ink)] leading-tight">
             Your dates are on hold
           </h1>
 
-          <p className="text-sm sm:text-base text-[#4B5563]">
+          <p className="text-sm sm:text-base text-[var(--ink-muted)]">
             Vendors have 48 hours to accept. Their dates stay held for you until then.
           </p>
         </div>
