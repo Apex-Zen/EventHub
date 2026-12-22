@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
       { source: "/vendors", destination: "/admin/vendors", permanent: true },
     ];
   },
+  webpack(config) {
+    config.module.rules.push({
+      test: /[\\/]app[\\/]globals\.css$/,
+      enforce: "pre",
+      use: ["@tailwindcss/turbopack"],
+    });
+    return config;
+  },
   turbopack: {
     root: process.cwd(),
     rules: {

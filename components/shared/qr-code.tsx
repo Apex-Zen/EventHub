@@ -71,7 +71,7 @@ function encodeData(value: string) {
   );
 }
 
-function createQrMatrix(value: string) {
+export function createQrMatrix(value: string) {
   const matrix = Array.from({ length: SIZE }, () => new Array<boolean>(SIZE).fill(false));
   const reserved = Array.from({ length: SIZE }, () => new Array<boolean>(SIZE).fill(false));
 

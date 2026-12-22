@@ -51,3 +51,6 @@ ehthumbs.db
 frontend-files.txt
 backend/
 frontend/node_modules/
+
+# Private guest data
+/.guest-data/
