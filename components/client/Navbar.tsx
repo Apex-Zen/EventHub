@@ -29,28 +29,28 @@ export default function Navbar() {
         <div className="hidden items-center gap-8 text-sm font-medium md:flex">
           <Link
             href="/client/dashboard"
-            className={isHomeActive ? 'font-semibold text-green-500' : 'text-gray-600 hover:text-[var(--color-primary-pressed)]'}
+            className={`client-main-nav-link${isHomeActive ? ' font-semibold' : ''}`}
             aria-current={isHomeActive ? 'page' : undefined}
           >
             Home
           </Link>
           <Link
             href="/client/events"
-            className={isEventsActive ? 'font-semibold text-green-500' : 'text-gray-600 hover:text-[var(--color-primary-pressed)]'}
+            className={`client-main-nav-link${isEventsActive ? ' font-semibold' : ''}`}
             aria-current={isEventsActive ? 'page' : undefined}
           >
             My events
           </Link>
           <Link
             href="/payment-progress"
-            className={isPaymentsActive ? 'font-semibold text-green-500' : 'text-gray-600 hover:text-[var(--color-primary-pressed)]'}
+            className={`client-main-nav-link${isPaymentsActive ? ' font-semibold' : ''}`}
             aria-current={isPaymentsActive ? 'page' : undefined}
           >
             Payments
           </Link>
           <Link
             href="/client/messages"
-            className={isMessagesActive ? 'font-semibold text-green-500' : 'text-gray-600 hover:text-[var(--color-primary-pressed)]'}
+            className={`client-main-nav-link${isMessagesActive ? ' font-semibold' : ''}`}
             aria-current={isMessagesActive ? 'page' : undefined}
           >
             Messages

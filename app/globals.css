@@ -5561,16 +5561,18 @@ a {
   color: #fff;
   font-size: 15px;
   text-decoration: none;
-  transition: color 150ms ease;
+  transition: all 200ms ease;
   white-space: nowrap;
 }
 
-.landing-nav a:hover,
-.landing-nav a:focus-visible,
-.landing-nav a:active {
+.landing-hero nav.landing-nav a:hover,
+.landing-hero nav.landing-nav a:focus-visible,
+.landing-hero nav.landing-nav a:active {
   background: transparent;
-  color: var(--color-primary-tint);
-  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 14px rgba(219, 236, 236, 0.55);
+  transform: translateY(-0.5px);
+  outline: none;
   text-decoration: none;
 }
 
@@ -11152,12 +11154,38 @@ nav a {
     background-color 150ms ease;
 }
 
-nav a:hover:not([aria-current]) {
+nav:not(.landing-nav) a:hover:not([aria-current]) {
   color: var(--color-primary-pressed);
 }
 
-nav.client-main-navbar a:hover {
+nav.client-main-navbar .client-main-nav-link {
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: all 200ms ease;
+}
+
+nav.client-main-navbar .client-main-nav-link[aria-current="page"] {
+  color: var(--color-primary);
+}
+
+nav.client-main-navbar .client-main-nav-link:hover,
+nav.client-main-navbar .client-main-nav-link:focus-visible {
   color: var(--color-primary-pressed);
+  background: transparent;
+  text-shadow: 0 0 12px rgb(38 102 101 / 30%);
+  transform: translateY(-0.5px);
+  outline: none;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero nav.landing-nav a:hover,
+  .landing-hero nav.landing-nav a:focus-visible,
+  .landing-hero nav.landing-nav a:active,
+  nav.client-main-navbar .client-main-nav-link:hover,
+  nav.client-main-navbar .client-main-nav-link:focus-visible {
+    transform: none;
+  }
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
