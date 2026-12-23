@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS public.users (
 COMMENT ON TABLE public.users IS 'Shared application profile table for all registered EventHub users. Linked to Supabase auth.users via auth_user_id.';
 COMMENT ON COLUMN public.users.auth_user_id IS 'References auth.users(id). Prevents duplicate auth accounts across roles.';
 
+DROP TRIGGER IF EXISTS trg_users_updated_at ON public.users;
+
 CREATE TRIGGER trg_users_updated_at
     BEFORE UPDATE ON public.users
     FOR EACH ROW
