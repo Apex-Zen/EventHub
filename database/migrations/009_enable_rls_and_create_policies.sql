@@ -1117,14 +1117,6 @@ CREATE POLICY conv_participants_select ON public.conversation_participants
     FOR SELECT TO authenticated
     USING (public.is_conversation_participant(conversation_id) OR public.has_permission('events.manage_all'));
 
-CREATE POLICY conv_participants_insert ON public.conversation_participants
-    FOR INSERT TO authenticated
-    WITH CHECK (
-        user_id = public.current_user_id()
-        OR public.is_conversation_participant(conversation_id)
-        OR public.has_permission('events.manage_all')
-    );
-
 -- messages
 CREATE POLICY messages_select ON public.messages
     FOR SELECT TO authenticated
