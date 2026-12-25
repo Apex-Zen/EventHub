@@ -1,0 +1,7 @@
+import { staffRequest } from "@/lib/server/staff";
+
+async function handle(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return staffRequest(request, (await context.params).path);
+}
+
+export { handle as GET, handle as POST, handle as PATCH };
