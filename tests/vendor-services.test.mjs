@@ -37,6 +37,14 @@ function harness(user, pages) {
       calls.push(["from", table]);
       return this;
     },
+    update(values) {
+      calls.push(["update", { ...values }]);
+      return this;
+    },
+    maybeSingle() {
+      calls.push(["maybeSingle"]);
+      return pages.shift();
+    },
     insert(values) {
       calls.push(["insert", { ...values }]);
       return this;
@@ -62,7 +70,7 @@ function harness(user, pages) {
       return pages.shift();
     },
   };
-  const { GET, POST } = load("app/api/vendor/services/route", {
+  const dependencies = {
     "@/lib/server/validation": validation,
     "@/lib/server/errors": errors,
     "@/lib/server/response": response,
@@ -76,8 +84,15 @@ function harness(user, pages) {
       },
     },
     "@/lib/supabase/server": { createServerSupabaseClient: async () => client },
+  };
+  const shared = load("app/api/vendor/services/validation", dependencies);
+  const { GET, POST } = load("app/api/vendor/services/route", {
+    ...dependencies, "./validation": shared,
   });
-  return { GET, POST, calls };
+  const { PATCH } = load("app/api/vendor/services/[serviceId]/route", {
+    ...dependencies, "../validation": shared,
+  });
+  return { GET, POST, PATCH, calls };
 }
 
 async function request(user, ...pages) {
@@ -270,6 +285,136 @@ for (const [dbCode, status, code] of [
 test("POST services requires confirmation of the expected active record", async () => {
   for (const data of [null, {}, { ...service, is_active: false }, { ...service, base_price: 1 }]) {
     const res = await post(input, { result: { data } });
+    assert.equal(res.status, 500);
+    assert.equal(res.body.error.code, "INTERNAL_ERROR");
+  }
+});
+
+const serviceId = "abcdef01-1234-4567-8901-123456789abc";
+const existing = { ...service, service_id: serviceId, duration: "2 hours" };
+
+async function patch(body, {
+  user = session, id = serviceId, query = "", origin = "https://example.com",
+  type = "application/json; charset=utf-8", result = { data: existing },
+} = {}) {
+  const { PATCH, calls } = harness(user, [result]);
+  const headers = { "content-type": type };
+  if (origin !== null) headers.origin = origin;
+  const req = new Request(`https://example.com/api/vendor/services/${id}${query}`, {
+    method: "PATCH",
+    headers,
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+  const res = await PATCH(req, { params: Promise.resolve({ serviceId: id }) });
+  return { status: res.status, body: await res.json(), calls };
+}
+
+async function rejectBeforeUpdate(body, options = {}, status = 400, code = "VALIDATION_ERROR") {
+  const res = await patch(body, options);
+  assert.equal(res.status, status);
+  assert.equal(res.body.success, false);
+  assert.equal(res.body.error.code, code);
+  assert.deepEqual(res.calls, []);
+}
+
+for (const [name, options, status, code] of [
+  ["missing session", { user: null }, 401, "UNAUTHENTICATED"],
+  ["wrong role", { user: { ...session, roles: ["client"] } }, 403, "FORBIDDEN"],
+  ["inactive account", { user: { ...session, account_status: "pending" } }, 403, "ACCOUNT_INACTIVE"],
+  ["missing vendor", { user: { ...session, vendor_id: null } }, 404, "NOT_FOUND"],
+  ["invalid service ID", { id: "invalid" }, 400, "VALIDATION_ERROR"],
+  ["missing origin", { origin: null }, 403, "FORBIDDEN"],
+  ["foreign origin", { origin: "https://other.example" }, 403, "FORBIDDEN"],
+  ["non-JSON content", { type: "text/plain" }, 415, "BAD_REQUEST"],
+]) {
+  test(`PATCH services rejects ${name} before updating`, () =>
+    rejectBeforeUpdate({ base_price: 1 }, options, status, code));
+}
+
+test("PATCH services rejects missing, malformed, non-object and empty bodies", async () => {
+  for (const raw of ["", "{", "null", "[]", "false"]) {
+    await rejectBeforeUpdate(raw, {}, 400, "INVALID_JSON");
+  }
+  await rejectBeforeUpdate({});
+});
+
+test("PATCH services rejects protected fields and identity overrides", async () => {
+  for (const field of ["unknown", "description", "service_id", "vendor_id", "user_id", "auth_user_id", "is_active"]) {
+    await rejectBeforeUpdate({ base_price: 2, [field]: true });
+  }
+  for (const key of ["user_id", "auth_user_id", "vendor_id", "service_id", "serviceId"]) {
+    await rejectBeforeUpdate({ base_price: 2 }, { query: `?${key}=other` });
+  }
+});
+
+test("PATCH services validates all supplied fields before writing", async () => {
+  for (const service_name of [null, false, 1, " ", "x".repeat(121)]) {
+    await rejectBeforeUpdate({ service_name });
+  }
+  for (const duration of ["", "  ", 1, false, [], "x".repeat(81)]) {
+    await rejectBeforeUpdate({ service_name: "Valid", duration });
+  }
+  for (const base_price of ["12", true, null, {}, [], -1, 1e10, 0.001]) {
+    await rejectBeforeUpdate({ duration: null, base_price });
+  }
+  for (const price of ["1e400", "1e-400", "9999999999.9900001"]) {
+    await rejectBeforeUpdate(`{"base_price":${price}}`);
+  }
+});
+
+for (const [name, body, changes] of [
+  ["name", { service_name: " New " }, { service_name: "New" }],
+  ["duration", { duration: " 3 hours " }, { duration: "3 hours" }],
+  ["cleared duration", { duration: null }, { duration: null }],
+  ["zero price", { base_price: 0 }, { base_price: 0 }],
+  ["maximum price", { base_price: 9999999999.99 }, { base_price: 9999999999.99 }],
+  ["multiple fields", { ...input, duration: "Day", base_price: 0.29 },
+    { ...input, duration: "Day", base_price: 0.29 }],
+]) {
+  test(`PATCH services scopes one update for ${name} and returns the saved row`, async () => {
+    const saved = { ...existing, ...changes };
+    const res = await patch(body, {
+      result: { data: { ...saved, vendor_id: "private", description: "private" } },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.calls, [
+      ["from", "vendor_services"],
+      ["update", changes],
+      ["eq", "service_id", serviceId],
+      ["eq", "vendor_id", session.vendor_id],
+      ["eq", "is_active", true],
+      ["select", "service_id, service_name, duration, base_price, is_active", undefined],
+      ["maybeSingle"],
+    ]);
+    assert.deepEqual(res.body, { success: true, data: { service: saved } });
+  });
+}
+
+test("PATCH services returns one generic 404 for missing, foreign or inactive rows", async () => {
+  const res = await patch(input, { result: { data: null } });
+  assert.equal(res.status, 404);
+  assert.deepEqual(res.body, {
+    success: false, error: { code: "NOT_FOUND", message: "Service not found." },
+  });
+});
+
+for (const [dbCode, status, code] of [
+  ["23505", 409, "CONFLICT"],
+  ["42501", 403, "FORBIDDEN"],
+  ["23514", 400, "VALIDATION_ERROR"],
+  ["XX000", 500, "INTERNAL_ERROR"],
+]) {
+  test(`PATCH services sanitizes database error ${dbCode}`, async () => {
+    const res = await patch(input, { result: { error: { code: dbCode, message: "private detail" } } });
+    assert.equal(res.status, status);
+    assert.equal(res.body.error.code, code);
+    assert.doesNotMatch(JSON.stringify(res.body), /private detail/);
+  });
+}
+
+test("PATCH services rejects a mismatched or inactive returned row", async () => {
+  for (const data of [service, { ...existing, is_active: false }]) {
+    const res = await patch(input, { result: { data } });
     assert.equal(res.status, 500);
     assert.equal(res.body.error.code, "INTERNAL_ERROR");
   }
