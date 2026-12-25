@@ -2,7 +2,7 @@ import { requireAuth, requireRole } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { isRecord, requireNonEmptyString } from "@/lib/server/validation";
 
-export async function requireActiveVendorId() {
+export async function requireActiveVendorId(request: Request) {
   const user = await requireAuth();
   requireRole(user, "vendor");
 
@@ -11,6 +11,11 @@ export async function requireActiveVendorId() {
   }
   if (!user.vendor_id) {
     throw new AppError("Vendor profile not found.", 404, "NOT_FOUND");
+  }
+  // The header is only a precondition. Ownership always comes from the session.
+  const expected = request.headers.get("X-Expected-Vendor-Id");
+  if (expected !== null && expected !== user.vendor_id) {
+    throw new AppError("Vendor session changed. Reload your services.", 409, "CONFLICT");
   }
   return user.vendor_id;
 }

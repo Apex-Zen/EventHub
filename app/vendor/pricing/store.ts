@@ -1,5 +1,14 @@
 import { createBrowserStore, isRecord, isText } from '../browser-store';
 
+// Pricing rules still use demonstration IDs until the Phase 04 integration.
+export const demoServices = [
+  { id: 's-1', name: 'Full-day wedding coverage', basePrice: 180000 },
+  { id: 's-2', name: 'Half-day coverage', basePrice: 95000 },
+  { id: 's-3', name: 'Pre-shoot session', basePrice: 45000 },
+  { id: 's-4', name: 'Drone add-on', basePrice: 25000 },
+  { id: 's-5', name: 'Printed album, 40 pages', basePrice: 35000 },
+];
+
 export type Direction = 'increase' | 'decrease';
 export type Rate = { type: 'percentage'; direction: Direction; amount: number } | { type: 'fixed-rate'; amount: number };
 export type Period = { kind: 'range'; from: string; to: string; label: string } | { kind: 'poya'; label: string };

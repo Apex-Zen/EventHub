@@ -517,3 +517,33 @@ test("DELETE services requires the requested ID and explicit inactive status", a
     assert.equal(res.body.data, undefined);
   }
 });
+
+for (const [method, data, status] of [
+  ["GET", [existing], 200],
+  ["POST", service, 201],
+  ["PATCH", existing, 200],
+  ["DELETE", inactive, 200],
+]) {
+  test(`${method} services checks the optional Vendor precondition before database access`, async () => {
+    for (const expected of ["previous-owner", "", session.vendor_id]) {
+      const routes = harness(session, [{ data, count: 1 }]);
+      const headers = { origin: "https://example.com", "X-Expected-Vendor-Id": expected };
+      const json = method === "POST" || method === "PATCH";
+      if (json) headers["Content-Type"] = "application/json";
+      const req = new Request("https://example.com/api/vendor/services", {
+        method, headers, body: json ? JSON.stringify(input) : undefined,
+      });
+      const res = await routes[method](req, { params: Promise.resolve({ serviceId }) });
+      if (expected !== session.vendor_id) {
+        assert.equal(res.status, 409);
+        assert.equal((await res.json()).error.code, "CONFLICT");
+        assert.deepEqual(routes.calls, []);
+      } else {
+        assert.equal(res.status, status);
+        assert.ok(routes.calls.some(([op, key, value]) => op === "insert"
+          ? key.vendor_id === session.vendor_id
+          : op === "eq" && key === "vendor_id" && value === session.vendor_id));
+      }
+    }
+  });
+}

@@ -9,7 +9,7 @@ export async function PATCH(
   context: { params: Promise<{ serviceId: string }> },
 ) {
   try {
-    const vendorId = await requireActiveVendorId();
+    const vendorId = await requireActiveVendorId(request);
     const { serviceId } = await context.params;
     const id = requireUuid(serviceId, "serviceId").toLowerCase();
     const changes = await parseService(request, "patch");
@@ -59,7 +59,7 @@ export async function DELETE(
   context: { params: Promise<{ serviceId: string }> },
 ) {
   try {
-    const vendorId = await requireActiveVendorId();
+    const vendorId = await requireActiveVendorId(request);
     const { serviceId } = await context.params;
     const id = requireUuid(serviceId, "serviceId").toLowerCase();
     const url = new URL(request.url);
