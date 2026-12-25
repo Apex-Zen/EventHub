@@ -89,10 +89,10 @@ function harness(user, pages) {
   const { GET, POST } = load("app/api/vendor/services/route", {
     ...dependencies, "./validation": shared,
   });
-  const { PATCH } = load("app/api/vendor/services/[serviceId]/route", {
+  const { PATCH, DELETE } = load("app/api/vendor/services/[serviceId]/route", {
     ...dependencies, "../validation": shared,
   });
-  return { GET, POST, PATCH, calls };
+  return { GET, POST, PATCH, DELETE, calls };
 }
 
 async function request(user, ...pages) {
@@ -417,5 +417,103 @@ test("PATCH services rejects a mismatched or inactive returned row", async () =>
     const res = await patch(input, { result: { data } });
     assert.equal(res.status, 500);
     assert.equal(res.body.error.code, "INTERNAL_ERROR");
+  }
+});
+
+const inactive = { ...existing, is_active: false };
+
+async function deactivate({
+  user = session, id = serviceId, origin = "https://example.com", query = "",
+  body, result = { data: inactive },
+} = {}) {
+  const { DELETE, calls } = harness(user, [result]);
+  const req = new Request(`https://example.com/api/vendor/services/${id}${query}`, {
+    method: "DELETE",
+    headers: origin === null ? {} : { origin },
+    body,
+  });
+  const res = await DELETE(req, { params: Promise.resolve({ serviceId: id }) });
+  return { status: res.status, body: await res.json(), calls };
+}
+
+for (const [name, options, status, code] of [
+  ["missing session", { user: null }, 401, "UNAUTHENTICATED"],
+  ["wrong role", { user: { ...session, roles: ["client"] } }, 403, "FORBIDDEN"],
+  ["inactive account", { user: { ...session, account_status: "pending" } }, 403, "ACCOUNT_INACTIVE"],
+  ["missing vendor", { user: { ...session, vendor_id: null } }, 404, "NOT_FOUND"],
+  ["invalid service UUID", { id: "invalid" }, 400, "VALIDATION_ERROR"],
+  ["missing origin", { origin: null }, 403, "FORBIDDEN"],
+  ["foreign origin", { origin: "https://other.example" }, 403, "FORBIDDEN"],
+]) {
+  test(`DELETE services rejects ${name} before querying`, async () => {
+    const res = await deactivate(options);
+    assert.equal(res.status, status);
+    assert.equal(res.body.error.code, code);
+    assert.deepEqual(res.calls, []);
+  });
+}
+
+test("DELETE services rejects all non-empty bodies including whitespace", async () => {
+  for (const body of ["{}", " ", '{"vendor_id":"other"}']) {
+    const res = await deactivate({ body });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, "BAD_REQUEST");
+    assert.deepEqual(res.calls, []);
+  }
+});
+
+test("DELETE services rejects ownership and service ID overrides", async () => {
+  for (const key of ["vendor_id", "user_id", "auth_user_id", "vendorId", "userId", "authUserId", "service_id", "serviceId"]) {
+    const res = await deactivate({ query: `?${key}=other` });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, "VALIDATION_ERROR");
+    assert.deepEqual(res.calls, []);
+  }
+});
+
+test("bodyless DELETE deactivates only the owned active service without a content type", async () => {
+  const res = await deactivate({
+    result: { data: { ...inactive, vendor_id: session.vendor_id, description: "private" } },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.calls, [
+    ["from", "vendor_services"],
+    ["update", { is_active: false }],
+    ["eq", "service_id", serviceId],
+    ["eq", "vendor_id", session.vendor_id],
+    ["eq", "is_active", true],
+    ["select", "service_id, service_name, duration, base_price, is_active", undefined],
+    ["maybeSingle"],
+  ]);
+  assert.deepEqual(res.body, { success: true, data: { service: inactive } });
+});
+
+test("DELETE services returns the same 404 for missing, foreign or already inactive rows", async () => {
+  const res = await deactivate({ result: { data: null } });
+  assert.equal(res.status, 404);
+  assert.deepEqual(res.body, {
+    success: false, error: { code: "NOT_FOUND", message: "Service not found." },
+  });
+});
+
+for (const [dbCode, status, code] of [
+  ["42501", 403, "FORBIDDEN"],
+  ["XX000", 500, "INTERNAL_ERROR"],
+]) {
+  test(`DELETE services sanitizes database error ${dbCode}`, async () => {
+    const error = { code: dbCode, message: "private detail" };
+    const res = await deactivate({ result: { error } });
+    assert.equal(res.status, status);
+    assert.equal(res.body.error.code, code);
+    assert.doesNotMatch(JSON.stringify(res.body), /private detail/);
+  });
+}
+
+test("DELETE services requires the requested ID and explicit inactive status", async () => {
+  for (const data of [{ ...inactive, service_id: "other" }, existing, { ...existing, is_active: null }]) {
+    const res = await deactivate({ result: { data } });
+    assert.equal(res.status, 500);
+    assert.equal(res.body.error.code, "INTERNAL_ERROR");
+    assert.equal(res.body.data, undefined);
   }
 });
