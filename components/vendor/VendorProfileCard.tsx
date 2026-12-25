@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import React from 'react';
-import { profileStore } from '@/app/vendor/profile/store';
+import { useVendorProfile } from '@/app/vendor/profile/store';
+import { categoryName } from '@/app/vendor/profile/client';
 
 export default function VendorProfileCard() {
-  const { form, photoUrl } = profileStore.useValue();
+  const { profile, categories, error } = useVendorProfile();
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden my-6">
       {/* Studio Image Banner */}
@@ -21,13 +22,13 @@ export default function VendorProfileCard() {
       <div className="p-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-teal-700 text-white font-semibold flex items-center justify-center text-xs flex-shrink-0 shadow-sm">
-            <img src={photoUrl} alt="" className="size-full rounded-full object-cover" />
+            {profile?.photoUrl && <img src={profile.photoUrl} alt="" className="size-full rounded-full object-cover" />}
           </div>
           <div>
             <h3 className="font-bold text-gray-900 font-serif text-base leading-tight">
-              {form.businessName}
+              {profile?.form.businessName ?? (error || 'Loading profile…')}
             </h3>
-            <p className="text-xs text-gray-500">{form.category} · {form.district} · Age {form.age}</p>
+            <p className="text-xs text-gray-500">{profile && [categoryName(categories, profile.form.category), profile.form.district].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
 

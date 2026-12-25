@@ -119,6 +119,11 @@ export async function PATCH(request: Request) {
     if (request.headers.get("origin") !== url.origin) {
       throw new AppError("Request origin is not allowed.", 403, "FORBIDDEN");
     }
+    // Older clients omit this precondition. Only the session supplies ownership filters.
+    const expectedVendor = request.headers.get("X-Expected-Vendor-Id");
+    if (expectedVendor !== null && expectedVendor !== user.vendor_id) {
+      throw new AppError("Vendor session changed. Reload the profile.", 409, "CONFLICT");
+    }
     const mediaType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     if (mediaType !== "application/json") {
       throw new AppError("Expected JSON.", 415, "BAD_REQUEST");

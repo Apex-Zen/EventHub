@@ -1,112 +1,75 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { preparePhoto } from '../../prepare-photo';
-import { profileStore } from '../store';
+import { profileStore, useVendorProfile } from '../store';
+import { categoryName, validateForm, type ProfileForm } from '../client';
+
+const districts = ['Colombo', 'Gampaha', 'Kandy'];
 
 export default function EditVendorProfile() {
-  const savedProfile = profileStore.useValue();
-  const [draft, setDraft] = useState<typeof savedProfile.form | null>(null);
-  const form = draft ?? savedProfile.form;
-
-  function setForm(update: (current: typeof form) => typeof form) {
-    setDraft((current) => update(current ?? savedProfile.form));
-  }
-  const [errors, setErrors] = useState<{
-    businessName?: string;
-    contactName?: string;
-    age?: string;
-    description?: string;
-  }>({});
-  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
-  const [draftPhoto, setDraftPhoto] = useState<string | null>(null);
-  const [preparingPhoto, setPreparingPhoto] = useState(false);
-  const photoUrl = draftPhoto ?? savedProfile.photoUrl;
-  const [photoError, setPhotoError] = useState('');
-  const photoInputRef = useRef<HTMLInputElement>(null);
+  const state = useVendorProfile();
+  const { profile, categories, categoryError, error, saving, session } = state;
+  const [draft, setDraft] = useState<{ session: number; fields: Partial<ProfileForm> } | null>(null);
+  const [validation, setValidation] = useState<{ session: number; errors: ReturnType<typeof validateForm> } | null>(null);
+  const errors = validation?.session === session ? validation.errors : {};
+  const [toast, setToast] = useState<{ session: number; title: string; message: string } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
-
     const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file || preparingPhoto) return;
+  if (!profile) return (
+    <div className="max-w-6xl mx-auto p-6 bg-page" role={error ? 'alert' : 'status'}>
+      {error || 'Loading profile…'}
+      {error && <button className="ml-2 underline" onClick={profileStore.load}>Retry</button>}
+    </div>
+  );
 
-    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
-      setPhotoError('Only JPG or PNG files are allowed');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoError('Photo must be smaller than 5 MB');
-      return;
-    }
-
-    setPhotoError('');
-    setPreparingPhoto(true);
-    try {
-      setDraftPhoto(await preparePhoto(file, 600));
-    } catch {
-      setPhotoError('This image could not be opened.');
-    } finally {
-      setPreparingPhoto(false);
-    }
+  const { vendorId, form: saved, photoUrl } = profile;
+  // Background refreshes can update untouched fields but never another Vendor's draft.
+  const form = { ...saved, ...(draft?.session === session ? draft.fields : {}) };
+  const category = categoryName(categories, form.category);
+  function edit(field: keyof ProfileForm, value: string) {
+    setDraft((current) => ({
+      session,
+      fields: { ...(current?.session === session ? current.fields : {}), [field]: value },
+    }));
+    setValidation({ session, errors: { ...errors, [field]: undefined } });
+    setToast(null);
   }
 
-  function handleSave() {
-    if (preparingPhoto) return;
-    const nextErrors: typeof errors = {};
-
-    if (form.businessName.trim().length < 2) {
-      nextErrors.businessName = 'Enter your business name';
-    }
-    if (!form.contactName.trim()) {
-      nextErrors.contactName = 'Enter a contact name';
-    }
-
-    const age = Number(form.age);
-    if (!/^\d+$/.test(form.age.trim()) || age < 18 || age > 80) {
-      nextErrors.age = 'Enter an age between 18 and 80';
-    }
-    if (!form.description.trim()) {
-      nextErrors.description = 'Add a short description of your business';
-    }
-
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      const firstInvalidField =
-        nextErrors.businessName
-          ? 'profile-business-name'
-          : nextErrors.contactName
-            ? 'profile-contact-name'
-            : nextErrors.age
-              ? 'profile-age'
-              : 'profile-description';
-      document.getElementById(firstInvalidField)?.focus();
+  async function handleSave() {
+    const nextErrors = validateForm(form, saved, categories);
+    setValidation({ session, errors: nextErrors });
+    const first = Object.keys(nextErrors)[0];
+    if (first) {
+      const field = first === 'businessName' ? 'business-name' : first === 'contactName' ? 'contact-name' : first;
+      document.getElementById('profile-' + field)?.focus();
       return;
     }
-
-    const cleanedValues = {
-      businessName: form.businessName.trim(),
-      contactName: form.contactName.trim(),
-      category: form.category,
-      district: form.district,
-      age: String(age),
-      description: form.description.trim(),
-    };
-    if (!profileStore.set({ form: cleanedValues, photoUrl })) {
-      setToast({ title: 'Profile could not be saved', message: 'Browser storage is unavailable or full.' });
-      return;
+    const result = await profileStore.save(vendorId, form, session);
+    if (!result || profileStore.snapshot().session !== session) return;
+    if (result === 'saved' || result === 'unchanged' || result === 'saved-refresh-failed') {
+      setDraft(null);
+      setToast({
+        session,
+        title: result === 'unchanged' ? 'No changes' : 'Profile saved',
+        message: result === 'saved-refresh-failed' ? 'Changes saved. Could not refresh your profile.' :
+          result === 'saved' ? 'Your profile was updated.' : 'Your profile is already up to date.',
+      });
+    } else {
+      if (result === 'partial' && draft?.session === session) {
+        const fields = { ...draft.fields };
+        delete fields.contactName;
+        setDraft({ session, fields });
+      }
+      setToast({ session, title: result === 'partial' ? 'Contact name saved' : 'Save not confirmed',
+        message: result === 'partial' ? 'Business details were not confirmed. Retry Save changes.' :
+          'Check your connection and profile details, then retry Save changes.' });
     }
-    setDraft(null);
-    setDraftPhoto(null);
-    setToast({ title: 'Profile saved', message: 'Your profile was updated in this browser.' });
   }
 
   return (
@@ -125,7 +88,8 @@ export default function EditVendorProfile() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={preparingPhoto}
+            disabled={saving}
+            aria-busy={saving}
             className="px-5 py-2.5 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm"
           >
             Save changes
@@ -142,31 +106,18 @@ export default function EditVendorProfile() {
           {/* Avatar Section */}
           <div className="flex items-center gap-6 pb-6 border-b border-gray-100">
             <div className="w-20 h-20 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
-              <img src={photoUrl} alt="Profile" className="w-full h-full object-cover" />
+              {photoUrl && <img src={photoUrl} alt="Profile" className="w-full h-full object-cover" />}
             </div>
             <div>
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/jpeg,image/png"
-                className="hidden"
-                aria-label="Choose a new profile photo"
-                onChange={handlePhotoChange}
-              />
               <button
                 type="button"
-                onClick={() => photoInputRef.current?.click()}
-                disabled={preparingPhoto}
+                disabled
+                aria-describedby="profile-photo-help"
                 className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-sm hover:bg-gray-50 mb-1"
               >
                 Change photo
               </button>
-              <p className="text-xs text-gray-400">Square JPG or PNG, at least 400 px</p>
-              {photoError && (
-                <p className="text-xs text-red-600 mt-1" role="alert">
-                  {photoError}
-                </p>
-              )}
+              <p id="profile-photo-help" className="text-xs text-gray-400" role="note">Photo uploads are unavailable for now.</p>
             </div>
           </div>
 
@@ -178,10 +129,8 @@ export default function EditVendorProfile() {
                 id="profile-business-name"
                 type="text"
                 value={form.businessName}
-                onChange={(event) => {
-                  setForm((current) => ({ ...current, businessName: event.target.value }));
-                  setErrors((current) => ({ ...current, businessName: undefined }));
-                }}
+                disabled={saving}
+                onChange={(event) => edit('businessName', event.target.value)}
                 aria-describedby={errors.businessName ? 'profile-business-name-error' : undefined}
                 className={errors.businessName
                   ? 'w-full p-3 border border-red-500 rounded-sm text-sm focus:outline-none focus:border-green-500'
@@ -199,10 +148,8 @@ export default function EditVendorProfile() {
                 id="profile-contact-name"
                 type="text"
                 value={form.contactName}
-                onChange={(event) => {
-                  setForm((current) => ({ ...current, contactName: event.target.value }));
-                  setErrors((current) => ({ ...current, contactName: undefined }));
-                }}
+                disabled={saving}
+                onChange={(event) => edit('contactName', event.target.value)}
                 aria-describedby={errors.contactName ? 'profile-contact-name-error' : undefined}
                 className={errors.contactName
                   ? 'w-full p-3 border border-red-500 rounded-sm text-sm focus:outline-none focus:border-green-500'
@@ -222,48 +169,33 @@ export default function EditVendorProfile() {
               <select
                 id="profile-category"
                 value={form.category}
-                onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
+                disabled={saving || !categories.length}
+                onChange={(event) => edit('category', event.target.value)}
                 className="w-full p-3 border border-line rounded-sm text-sm bg-white focus:outline-none focus:border-green-500"
               >
-                <option>Photography</option>
-                <option>Videography</option>
+                {!category && <option value={form.category} disabled>{categoryError || 'Choose a category'}</option>}
+                {categories.map((item) => (
+                  <option key={item.category_id} value={item.category_id}>{item.category_name}</option>
+                ))}
               </select>
+              {errors.category && <p className="text-xs text-red-600 mt-1" role="alert">{errors.category}</p>}
+              {categoryError && <button type="button" disabled={saving} className="text-xs underline" onClick={profileStore.load}>Retry categories</button>}
             </div>
             <div>
               <label htmlFor="profile-district" className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">District</label>
               <select
                 id="profile-district"
                 value={form.district}
-                onChange={(event) => setForm((current) => ({ ...current, district: event.target.value }))}
+                disabled={saving}
+                onChange={(event) => edit('district', event.target.value)}
                 className="w-full p-3 border border-line rounded-sm text-sm bg-white focus:outline-none focus:border-green-500"
               >
-                <option>Colombo</option>
-                <option>Gampaha</option>
-                <option>Kandy</option>
+                <option value="">Select district</option>
+                {saved.district && !districts.includes(saved.district) && <option>{saved.district}</option>}
+                {districts.map((district) => <option key={district}>{district}</option>)}
               </select>
+              {errors.district && <p className="text-xs text-red-600 mt-1" role="alert">{errors.district}</p>}
             </div>
-          </div>
-
-          <div>
-            <label htmlFor="profile-age" className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Age</label>
-            <input
-              id="profile-age"
-              type="text"
-              value={form.age}
-              onChange={(event) => {
-                setForm((current) => ({ ...current, age: event.target.value }));
-                setErrors((current) => ({ ...current, age: undefined }));
-              }}
-              aria-describedby={errors.age ? 'profile-age-error' : undefined}
-              className={errors.age
-                ? 'w-full p-3 border border-red-500 rounded-sm text-sm focus:outline-none focus:border-green-500'
-                : 'w-full p-3 border border-line rounded-sm text-sm focus:outline-none focus:border-green-500'}
-            />
-            {errors.age && (
-              <p id="profile-age-error" className="text-xs text-red-600 mt-1" role="alert">
-                {errors.age}
-              </p>
-            )}
           </div>
 
           <div>
@@ -273,10 +205,8 @@ export default function EditVendorProfile() {
               rows={4}
               maxLength={600}
               value={form.description}
-              onChange={(event) => {
-                setForm((current) => ({ ...current, description: event.target.value }));
-                setErrors((current) => ({ ...current, description: undefined }));
-              }}
+              disabled={saving}
+              onChange={(event) => edit('description', event.target.value)}
               aria-describedby={errors.description ? 'profile-description-error' : 'profile-description-count'}
               className={errors.description
                 ? 'w-full p-3 border border-red-500 rounded-sm text-sm focus:outline-none focus:border-green-500'
@@ -302,14 +232,14 @@ export default function EditVendorProfile() {
               </div>
               <div className="p-4 bg-white relative">
                 <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white absolute -top-6 left-4 shadow-sm">
-                  <img src={photoUrl} className="w-full h-full object-cover" alt="Avatar"/>
+                  {photoUrl && <img src={photoUrl} className="w-full h-full object-cover" alt="Avatar"/>}
                 </div>
                 <div className="pt-4">
                   <h4 className="font-bold text-sm text-gray-900">
                     {form.businessName.trim() || 'Your business name'}
                   </h4>
                   <p className="text-xs text-gray-500">
-                    {form.category} • {form.district}
+                    {[category || categoryError || 'Category unavailable', form.district].filter(Boolean).join(' • ')}
                   </p>
                 </div>
               </div>
@@ -322,7 +252,7 @@ export default function EditVendorProfile() {
         </div>
 
       </div>
-      {toast && (
+      {toast?.session === session && (
         <div
           role="status"
           aria-live="polite"

@@ -122,11 +122,12 @@ const contact = { full_name: "New Owner" };
 
 function patch(body, {
   user = session, result, category, origin = "https://example.com",
-  query = "", type = "application/json",
+  query = "", type = "application/json", expectedVendor,
 } = {}) {
   const req = new Request("https://example.com/api/vendor/profile" + query, {
     method: "PATCH",
-    headers: { origin, "content-type": type },
+    headers: { origin, "content-type": type,
+      ...(expectedVendor !== undefined && { "X-Expected-Vendor-Id": expectedVendor }) },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
   return request(user, result, req, category);
@@ -139,6 +140,30 @@ async function rejectBeforeWrite(body, options, status, code) {
   assert.equal(res.body.error.code, code);
   assert.equal(res.calls.some(([action]) => action === "update"), false);
 }
+
+test("PATCH rejects stale and empty Vendor preconditions before querying either table", async () => {
+  for (const expectedVendor of ["previous-vendor", ""]) {
+    for (const body of [contact, { category_id: categoryId }]) {
+      const res = await patch(body, { expectedVendor });
+      assert.equal(res.status, 409);
+      assert.deepEqual(res.body, {
+        success: false, error: { code: "CONFLICT", message: "Vendor session changed. Reload the profile." },
+      });
+      assert.deepEqual(res.calls, []);
+    }
+  }
+});
+
+test("PATCH matching Vendor precondition preserves session-derived ownership filters", async () => {
+  for (const data of [contact, { district: "Kandy" }]) {
+    const res = await patch(data, { expectedVendor: session.vendor_id, result: { data } });
+    assert.equal(res.status, 200);
+    const filters = res.calls.filter(([action]) => action === "eq");
+    assert.deepEqual(filters, data.full_name
+      ? [["eq", "user_id", session.user_id], ["eq", "auth_user_id", session.auth_user_id]]
+      : [["eq", "vendor_id", session.vendor_id], ["eq", "user_id", session.user_id]]);
+  }
+});
 
 for (const [name, options, status, code] of [
   ["missing session", { user: null }, 401, "UNAUTHENTICATED"],
