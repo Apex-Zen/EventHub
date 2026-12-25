@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   NotificationHeader,
   NotificationTabs,
@@ -10,62 +10,93 @@ import {
   NotificationFilter,
 } from '@/components/shared/notifications';
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-1',
-    title: 'Bloom Decor rejected your package request',
-    description: 'Perera–Silva wedding · 12 Dec is free again for other decorators.',
-    timestamp: '2 h ago',
-    isRead: false,
-    type: 'rejected',
-    category: 'package',
-    link: '/client/events/1/waiting',
-  },
-  {
-    id: 'notif-2',
-    title: 'Ceylon Spice Caterers accepted',
-    description: 'Catering for 250 guests is booked for 12 Dec, night.',
-    timestamp: '5 h ago',
-    isRead: false,
-    type: 'accepted',
-    category: 'package',
-    link: '/client/events/1/waiting',
-  },
-  {
-    id: 'notif-3',
-    title: 'Lens & Light Studio accepted',
-    description: 'Full-day coverage is booked for 12 Dec, night.',
-    timestamp: '9 h ago',
-    isRead: false,
-    type: 'accepted',
-    category: 'package',
-    link: '/client/events/1/waiting',
-  },
-  {
-    id: 'notif-4',
-    title: 'Responses close in 31 hours',
-    description: 'Vendors who do not answer by Wed 21 Oct, 9.40 pm expire.',
-    timestamp: '10 h ago',
-    isRead: true,
-    type: 'warning',
-    category: 'package',
-    link: '/client/events/1/waiting',
-  },
-  {
-    id: 'notif-5',
-    title: 'New message from Kasun Fernando',
-    description: '"Can we visit the venue on the 5th?"',
-    timestamp: 'Yesterday',
-    isRead: true,
-    type: 'message',
-    category: 'message',
-    link: '/client/messages',
-  },
-];
+interface ApiNotificationRow {
+  notification_id: string;
+  title: string;
+  message: string;
+  notification_type: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+function mapNotificationType(rawType: string): {
+  type: NotificationItem['type'];
+  category: NotificationItem['category'];
+} {
+  const t = rawType.toLowerCase();
+  if (t.includes('message') || t.includes('chat')) {
+    return { type: 'message', category: 'message' };
+  }
+  if (
+    t.includes('payment') ||
+    t.includes('deposit') ||
+    t.includes('balance') ||
+    t.includes('refund') ||
+    t.includes('receipt')
+  ) {
+    return { type: 'warning', category: 'payment' };
+  }
+  if (t.includes('reject') || t.includes('expir')) {
+    return { type: 'rejected', category: 'package' };
+  }
+  if (t.includes('accept')) {
+    return { type: 'accepted', category: 'package' };
+  }
+  return { type: 'warning', category: 'package' };
+}
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [activeTab, setActiveTab] = useState<NotificationFilter>('all');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    fetch('/api/client/notifications')
+      .then(async (res) => {
+        const result = await res.json();
+        if (!res.ok || !result?.success) {
+          throw new Error(
+            result?.error?.message ?? 'Could not load notifications. Please sign in and try again.'
+          );
+        }
+        if (cancelled) return;
+        const rows: ApiNotificationRow[] = Array.isArray(result.data?.notifications)
+          ? result.data.notifications
+          : [];
+        const mapped: NotificationItem[] = rows.map((row) => {
+          const { type, category } = mapNotificationType(row.notification_type);
+          return {
+            id: row.notification_id,
+            title: row.title,
+            description: row.message,
+            timestamp: new Date(row.created_at).toLocaleString(),
+            isRead: row.is_read,
+            type,
+            category,
+            link: category === 'message' ? '/client/messages' : '/client/events',
+          };
+        });
+        setNotifications(mapped);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Network error loading notifications.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredNotifications = useMemo(() => {
     if (activeTab === 'all') return notifications;
@@ -85,14 +116,43 @@ export default function NotificationsPage() {
     };
   }, [notifications]);
 
-  const handleMarkAllAsRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+  const handleMarkAllAsRead = async () => {
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/client/notifications/read-all', {
+        method: 'PATCH',
+      });
+      const result = await res.json();
+      if (!res.ok || !result?.success) {
+        setErrorMessage(result?.error?.message ?? 'Could not mark notifications as read.');
+        return;
+      }
+      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    } catch {
+      setErrorMessage('Network error while marking notifications as read.');
+    }
   };
 
-  const handleToggleRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, isRead: !item.isRead } : item))
-    );
+  const handleToggleRead = async (id: string) => {
+    const target = notifications.find((item) => item.id === id);
+    if (!target || target.isRead) return;
+    setErrorMessage(null);
+    try {
+      const res = await fetch(
+        `/api/client/notifications/${encodeURIComponent(id)}/read`,
+        { method: 'PATCH' }
+      );
+      const result = await res.json();
+      if (!res.ok || !result?.success) {
+        setErrorMessage(result?.error?.message ?? 'Could not update notification.');
+        return;
+      }
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, isRead: true } : item))
+      );
+    } catch {
+      setErrorMessage('Network error while updating notification.');
+    }
   };
 
   return (
@@ -112,12 +172,25 @@ export default function NotificationsPage() {
           counts={counts}
         />
 
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            {errorMessage}
+          </div>
+        )}
+
         {/* Main 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-1">
           {/* Left Column: Notification Item List */}
           <div className="lg:col-span-8">
             <div className="rounded-xl border border-gray-200/80 bg-white shadow-xs overflow-hidden divide-y divide-gray-100">
-              {filteredNotifications.length > 0 ? (
+              {isLoading ? (
+                <div className="py-12 px-6 text-center text-sm text-[var(--ink-muted)]">
+                  Loading notifications…
+                </div>
+              ) : filteredNotifications.length > 0 ? (
                 filteredNotifications.map((notif) => (
                   <NotificationItemCard
                     key={notif.id}
@@ -142,4 +215,3 @@ export default function NotificationsPage() {
     </div>
   );
 }
-
