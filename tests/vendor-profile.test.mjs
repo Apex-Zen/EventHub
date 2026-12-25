@@ -10,16 +10,18 @@ function load(file, dependencies = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, require: (name) => dependencies[name] });
+  vm.runInNewContext(outputText, { exports, URL, require: (name) => dependencies[name] });
   return exports;
 }
 
 const errors = load("lib/server/errors");
+const validation = load("lib/server/validation", { "@/lib/server/errors": errors });
 const response = load("lib/server/response", {
   "@/lib/server/errors": errors,
   "next/server": { NextResponse: Response },
 });
 const session = {
+  auth_user_id: "auth-owner",
   user_id: "owner",
   vendor_id: "own-vendor",
   roles: ["vendor"],
@@ -37,21 +39,23 @@ const vendor = {
   verification_status: "pending",
 };
 
-async function request(user, result) {
+async function request(user, result, patchRequest, category) {
   const calls = [];
   const query = {
-    from(table) { calls.push(["from", table]); return this; },
+    from(table) { this.table = table; calls.push(["from", table]); return this; },
+    update(values) { calls.push(["update", { ...values }]); return this; },
     select(fields) { calls.push(["select", fields.split(/,\s*/)]); return this; },
     eq(column, value) { calls.push(["eq", column, value]); return this; },
-    async maybeSingle() { return result; },
+    async maybeSingle() { return this.table === "service_categories" ? category : result; },
   };
   const dependencies = {
+    "@/lib/server/validation": validation,
     "@/lib/server/errors": errors,
     "@/lib/server/response": response,
     "@/lib/supabase/server": { createServerSupabaseClient: async () => query },
   };
   const { requireRole } = load("lib/server/auth", dependencies);
-  const { GET } = load("app/api/vendor/profile/route", {
+  const { GET, PATCH } = load("app/api/vendor/profile/route", {
     ...dependencies,
     "@/lib/server/auth": {
       requireRole,
@@ -62,7 +66,7 @@ async function request(user, result) {
     },
   });
   const url = "https://example.com/api/vendor/profile?vendor_id=other&user_id=other";
-  const res = await GET(new Request(url));
+  const res = patchRequest ? await PATCH(patchRequest) : await GET(new Request(url));
   return { status: res.status, body: await res.json(), calls };
 }
 
@@ -112,3 +116,123 @@ test("GET vendor profile hides database failure details", async () => {
   assert.equal(res.body.error.code, "INTERNAL_ERROR");
   assert.doesNotMatch(JSON.stringify(res.body), /private detail/);
 });
+
+const categoryId = "01234567-89ab-4def-8123-456789abcdef";
+const contact = { full_name: "New Owner" };
+
+function patch(body, {
+  user = session, result, category, origin = "https://example.com",
+  query = "", type = "application/json",
+} = {}) {
+  const req = new Request("https://example.com/api/vendor/profile" + query, {
+    method: "PATCH",
+    headers: { origin, "content-type": type },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+  return request(user, result, req, category);
+}
+
+async function rejectBeforeWrite(body, options, status, code) {
+  const res = await patch(body, options);
+  assert.equal(res.status, status);
+  assert.equal(res.body.success, false);
+  assert.equal(res.body.error.code, code);
+  assert.equal(res.calls.some(([action]) => action === "update"), false);
+}
+
+for (const [name, options, status, code] of [
+  ["missing session", { user: null }, 401, "UNAUTHENTICATED"],
+  ["wrong role", { user: { ...session, roles: ["client"] } }, 403, "FORBIDDEN"],
+  ["inactive account", { user: { ...session, account_status: "pending" } }, 403, "ACCOUNT_INACTIVE"],
+  ["missing vendor", { user: { ...session, vendor_id: null } }, 404, "NOT_FOUND"],
+  ["foreign origin", { origin: "https://other.example" }, 403, "FORBIDDEN"],
+  ["non-JSON content", { type: "text/plain" }, 415, "BAD_REQUEST"],
+  ["ownership query", { query: "?user_id=other" }, 400, "VALIDATION_ERROR"],
+]) {
+  test(`PATCH rejects ${name} without writing`, () =>
+    rejectBeforeWrite(contact, options, status, code));
+}
+
+test("PATCH rejects malformed or missing JSON", async () => {
+  for (const body of ["{", "", []]) {
+    await rejectBeforeWrite(body, {}, 400, "INVALID_JSON");
+  }
+});
+
+test("PATCH rejects unknown and protected fields even alongside valid changes", async () => {
+  for (const field of [
+    "extra", "user_id", "vendor_id", "auth_user_id", "account_status",
+    "verification_status", "roles", "email", "phone", "profile_image", "age",
+  ]) {
+    await rejectBeforeWrite({ district: "Kandy", [field]: "other" }, {}, 400, "VALIDATION_ERROR");
+  }
+});
+
+test("PATCH validates the complete update and rejects mixed table groups", async () => {
+  for (const body of [
+    {}, { ...contact, district: "Kandy" }, { full_name: " " }, { full_name: null },
+    { full_name: "a".repeat(121) }, { business_name: "x" }, { business_name: 1 },
+    { business_name: "x".repeat(121) }, { district: false }, { district: "x".repeat(81) },
+    { description: [] }, { description: " " }, { description: "x".repeat(601) },
+    { category_id: null }, { category_id: "invalid" },
+  ]) {
+    await rejectBeforeWrite(body, {}, 400, "VALIDATION_ERROR");
+  }
+});
+
+test("PATCH requires a visible category before updating", async () => {
+  const body = { category_id: categoryId };
+  await rejectBeforeWrite(body, { category: { data: null } }, 400, "VALIDATION_ERROR");
+  await rejectBeforeWrite(body, { category: { error: { code: "XX000" } } }, 500, "INTERNAL_ERROR");
+});
+
+test("PATCH updates only the authenticated contact name", async () => {
+  const res = await patch({ full_name: " New Owner " }, {
+    result: { data: { ...contact, email: session.email } },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.calls, [
+    ["from", "users"], ["update", contact],
+    ["eq", "user_id", session.user_id], ["eq", "auth_user_id", session.auth_user_id],
+    ["select", ["full_name"]],
+  ]);
+  assert.deepEqual(res.body, { success: true, data: contact });
+});
+
+test("PATCH checks category and scopes one vendor update to both session IDs", async () => {
+  const data = {
+    business_name: "Studio", category_id: categoryId, district: "Kandy", description: "Events",
+  };
+  const res = await patch({ ...data, district: " Kandy " }, {
+    category: { data: { category_id: categoryId } }, result: { data },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.calls, [
+    ["from", "service_categories"], ["select", ["category_id"]], ["eq", "category_id", categoryId],
+    ["from", "vendors"], ["update", data],
+    ["eq", "vendor_id", session.vendor_id], ["eq", "user_id", session.user_id],
+    ["select", Object.keys(data)],
+  ]);
+  assert.deepEqual(res.body, { success: true, data });
+});
+
+test("PATCH clears explicit nullable fields and preserves omitted fields", async () => {
+  for (const data of [{ description: null }, { district: null }]) {
+    const res = await patch(data, { result: { data } });
+    assert.deepEqual(res.calls[1], ["update", data]);
+    assert.deepEqual(res.body, { success: true, data });
+  }
+});
+
+for (const [result, status, code] of [
+  [{ data: null }, 404, "NOT_FOUND"],
+  [{ error: { code: "42501" } }, 403, "FORBIDDEN"],
+  [{ error: { code: "XX000", message: "private detail" } }, 500, "INTERNAL_ERROR"],
+]) {
+  test(`PATCH handles ${code} without exposing database details`, async () => {
+    const res = await patch(contact, { result });
+    assert.equal(res.status, status);
+    assert.equal(res.body.error.code, code);
+    assert.doesNotMatch(JSON.stringify(res.body), /private detail/);
+  });
+}
