@@ -71,7 +71,57 @@ export default function ClientProfilePage() {
   const [details, setDetails] = useState(initialDetails);
   const [photoSrc, setPhotoSrc] = useState(PROFILE_PHOTO_SRC);
   const [saveMessage, setSaveMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [memberSince, setMemberSince] = useState('Aug 2026');
+  const [eventCount, setEventCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/client/profile')
+      .then(async (res) => {
+        const result = await res.json();
+        if (!res.ok || !result?.success) {
+          throw new Error(
+            result?.error?.message ?? 'Could not load profile. Please sign in and try again.'
+          );
+        }
+        if (cancelled) return;
+        const p = result.data?.profile;
+        if (!p) return;
+        const parts = String(p.full_name ?? '').trim().split(/\s+/);
+        const firstName = parts[0] ?? '';
+        const lastName = parts.slice(1).join(' ');
+        setDetails((current) => ({
+          ...current,
+          firstName,
+          lastName,
+          email: p.email ?? current.email,
+          phone: p.phone ?? '',
+          district: p.district ?? current.district,
+        }));
+        if (p.profile_image) setPhotoSrc(p.profile_image);
+        if (p.created_at) {
+          setMemberSince(
+            new Date(p.created_at).toLocaleDateString('en-US', {
+              month: 'short',
+              year: 'numeric',
+            })
+          );
+        }
+        setEventCount(Number(p.eventCount ?? 0));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Network error loading profile.'
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -82,6 +132,7 @@ export default function ClientProfilePage() {
   const updateDetail = (field: keyof typeof initialDetails, value: string) => {
     setDetails((current) => ({ ...current, [field]: value }));
     setSaveMessage('');
+    setErrorMessage('');
   };
 
   const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,9 +142,35 @@ export default function ClientProfilePage() {
     event.target.value = '';
   };
 
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaveMessage('Changes saved for this session.');
+    setIsSaving(true);
+    setSaveMessage('');
+    setErrorMessage('');
+    try {
+      const fullName = `${details.firstName} ${details.lastName}`.trim();
+      const res = await fetch('/api/client/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: fullName,
+          phone: details.phone,
+          district: details.district,
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result?.success) {
+        setErrorMessage(
+          result?.error?.message ?? 'Could not save changes. Please sign in and try again.'
+        );
+        return;
+      }
+      setSaveMessage('Changes saved successfully.');
+    } catch {
+      setErrorMessage('Network error while saving changes.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -110,12 +187,17 @@ export default function ClientProfilePage() {
               </p>
             </div>
             <div className="flex flex-col items-start gap-2 sm:items-end">
-              <PrimaryButton type="submit" className="h-11 px-6">
-                Save changes
+              <PrimaryButton type="submit" disabled={isSaving} className="h-11 px-6">
+                {isSaving ? 'Saving…' : 'Save changes'}
               </PrimaryButton>
               {saveMessage && (
                 <p role="status" className="text-xs text-[var(--color-primary)]">
                   {saveMessage}
+                </p>
+              )}
+              {errorMessage && (
+                <p role="alert" className="text-xs text-red-600">
+                  {errorMessage}
                 </p>
               )}
             </div>
@@ -125,14 +207,14 @@ export default function ClientProfilePage() {
             <aside className="flex flex-col items-center rounded-[4px] border border-gray-100/80 bg-white px-6 py-5 text-center shadow-sm">
               <ProfileAvatar
                 src={photoSrc}
-                alt="Nadeesha Perera"
+                alt={`${details.firstName} ${details.lastName}`.trim() || 'Client'}
                 className="h-24 w-24 bg-gray-200"
               />
               <h2 className="mt-4 font-serif text-[26px] font-bold leading-tight text-[var(--color-ink)]">
-                Nadeesha Perera
+                {`${details.firstName} ${details.lastName}`.trim() || 'Client'}
               </h2>
               <p className="mt-3 text-[13px] text-[var(--ink-subtle)]">
-                Client since Aug 2026 · 3 events
+                Client since {memberSince} · {eventCount} {eventCount === 1 ? 'event' : 'events'}
               </p>
               <input
                 ref={fileInputRef}
