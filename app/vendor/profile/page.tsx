@@ -4,11 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { profileStore, useVendorProfile } from './store';
 import { categoryName } from './client';
-import { servicesStore } from '../services/store';
+import { servicesStore, useVendorServices } from '../services/store';
 
 export default function VendorProfile() {
   const { profile, categories, categoryError, error } = useVendorProfile();
-  const services = servicesStore.useValue();
+  const { services, message, error: servicesError } = useVendorServices();
   if (!profile) return (
     <div className="max-w-6xl mx-auto p-6 bg-page" role={error ? 'alert' : 'status'}>
       {error || 'Loading profile…'}
@@ -94,11 +94,15 @@ export default function VendorProfile() {
         <div className="lg:col-span-5">
           <h3 className="text-xl font-bold font-serif text-ink-900 mb-4">Services</h3>
           <div className="space-y-2">
+            {message && <p role="status" className="text-sm text-ink-600">
+              {message}
+              {servicesError && <button className="ml-2 underline" onClick={servicesStore.refresh}>Retry</button>}
+            </p>}
             {services.map((service) => (
               <div key={service.id} className="flex justify-between items-center py-4 border-b border-line">
                 <span className="text-sm font-medium text-ink-900">{service.name}</span>
                 <div className="flex items-center gap-6">
-                  <span className="text-xs text-ink-600">{service.duration}</span>
+                  <span className="text-xs text-ink-600">{service.duration || '—'}</span>
                   <span className="text-sm font-bold text-ink-900 w-24 text-right">LKR {service.price}</span>
                 </div>
               </div>

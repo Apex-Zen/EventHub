@@ -13,9 +13,9 @@ type VendorService = {
   is_active: boolean;
 };
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const vendorId = await requireActiveVendorId();
+    const vendorId = await requireActiveVendorId(request);
     const supabase = await createServerSupabaseClient();
     const services = new Map<string, VendorService>();
     let total: number | null = null;
@@ -61,7 +61,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const vendorId = await requireActiveVendorId();
+    const vendorId = await requireActiveVendorId(request);
     const input = await parseService(request);
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase

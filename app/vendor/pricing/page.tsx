@@ -2,8 +2,7 @@
 
 import React, { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { servicesStore } from '../services/store';
-import { rulesStore, type Direction, type PricingRule } from './store';
+import { demoServices, rulesStore, type Direction, type PricingRule } from './store';
 
 type DropdownOption<Value extends string> = { value: Value; label: string };
 
@@ -369,10 +368,7 @@ function PricingDateField({ id, label, calendarLabel, value, placeholder, errorI
 export default function VendorPricing() {
   const [draft, setDraft] = useState(emptyDraft);
   const rules = rulesStore.useValue();
-  const vendorServices = servicesStore.useValue().map((service) => ({
-    ...service,
-    basePrice: Number(service.price.replace(/,/g, '')),
-  }));
+  const vendorServices = demoServices;
   const serviceOptions = [
     { value: '', label: 'All services' },
     ...vendorServices.map((service) => ({ value: service.id, label: service.name })),

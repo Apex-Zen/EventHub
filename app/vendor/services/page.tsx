@@ -1,36 +1,34 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { servicesStore, useVendorServices } from './store';
+import { validateEdit, type Errors, type Fields, type Service } from './client';
 
-import { servicesStore, type Service } from './store';
-import { rulesStore } from '../pricing/store';
-
-type FormErrors = {
-  name?: string;
-  duration?: string;
-  price?: string;
-};
-
-type ServiceFields = Omit<Service, 'id'>;
-type ServiceDraft = ServiceFields & { errors: FormErrors };
-
-const emptyDraft: ServiceDraft = { name: '', duration: '', price: '', errors: {} };
+type Draft = Fields & { original: Service; errors: Errors };
 
 export default function VendorServices() {
-  const services = servicesStore.useValue();
-  const [addDraft, setAddDraft] = useState(emptyDraft);
-  const [editDraft, setEditDraft] = useState<(ServiceDraft & { id: string }) | null>(null);
-  const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
+  const state = useVendorServices();
+  // Discard old dialogs, drafts and notifications when the profile session changes.
+  return <ServiceEditor key={state.session} {...state} />;
+}
+
+function ServiceEditor({ services, session, verified, busy, loading, message, error }: ReturnType<typeof useVendorServices>) {
+  const [draft, setEditDraft] = useState<Draft | null>(null);
+  const [deleteId, setServiceToDelete] = useState<string | null>(null);
+  // Keep the draft in this keyed session, but never render it during revalidation.
+  const editDraft = verified ? draft : null;
+  const serviceToDelete = services.find((service) => service.id === deleteId);
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
   const formCardRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const draft = editDraft ?? addDraft;
-  const { name, duration, price, errors } = draft;
+  const { name, duration, price, errors } = editDraft ?? { name: '', duration: '', price: '', errors: {} as Errors };
+  const locked = !verified || busy || loading;
+  const selected = services.some((service) => service.id === editDraft?.original.id);
+  const disabled = locked || !selected;
 
   useEffect(() => {
     if (!toast) return;
-
     const timer = window.setTimeout(() => setToast(null), 3000);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -39,137 +37,56 @@ export default function VendorServices() {
     if (serviceToDelete) deleteDialogRef.current?.showModal();
   }, [serviceToDelete]);
 
-  const updateDraft = (nextDraft: ServiceDraft) => {
-    if (editDraft) {
-      setEditDraft({ ...nextDraft, id: editDraft.id });
-    } else {
-      setAddDraft(nextDraft);
+  const editingId = editDraft?.original.id;
+  useEffect(() => {
+    if (editingId) {
+      formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      nameInputRef.current?.focus({ preventScroll: true });
     }
-  };
+  }, [editingId]);
 
-  const updateField = (field: keyof ServiceFields, value: string) => {
-    updateDraft({ ...draft, [field]: value, errors: { ...errors, [field]: undefined } });
-  };
+  function updateField(field: keyof Fields, value: string) {
+    if (!editDraft || disabled) return;
+    setEditDraft({ ...editDraft, [field]: value, errors: { ...errors, [field]: undefined } });
+  }
 
-  const handleSave = () => {
-    const nextErrors: FormErrors = {};
-    const trimmedName = name.trim();
-    const trimmedDuration = duration.trim();
-    const trimmedPrice = price.trim();
-
-    if (!trimmedName) {
-      nextErrors.name = 'Enter a service name';
-    } else if (
-      services.some(
-        (service) =>
-          service.id !== editDraft?.id &&
-          service.name.trim().toLowerCase() === trimmedName.toLowerCase(),
-      )
-    ) {
-      nextErrors.name = 'A service with this name already exists';
-    }
-
-    if (!trimmedDuration) {
-      nextErrors.duration = 'Enter a duration, for example 4 hours';
-    }
-
-    if (!/^\d+(,\d{3})*$/.test(trimmedPrice)) {
-      nextErrors.price = 'Enter a price greater than 0, for example 60,000';
-    } else {
-      const numericPrice = Number(trimmedPrice.replace(/,/g, ''));
-      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-        nextErrors.price = 'Enter a price greater than 0, for example 60,000';
-      }
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      updateDraft({ ...draft, errors: nextErrors });
+  async function handleSave() {
+    if (!editDraft || disabled) return;
+    const { original } = editDraft;
+    const { changes, errors } = validateEdit(original, editDraft, services);
+    if (Object.keys(errors).length) {
+      setEditDraft({ ...editDraft, errors });
       return;
     }
-
-    const digitsOnly = trimmedPrice.replace(/,/g, '');
-    const fields: ServiceFields = {
-      name: trimmedName,
-      duration: trimmedDuration,
-      price: digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, ','),
-    };
-
-    const id = editDraft?.id ?? crypto.getRandomValues(new Uint32Array(4)).join('-');
-    const saved = servicesStore.set((current) => editDraft
-      ? current.map((service) => service.id === id ? { id, ...fields } : service)
-      : [...current, { id, ...fields }]);
-
-    if (!saved) {
-      setToast({ title: 'Service could not be saved', message: 'Browser storage is unavailable or full.' });
+    const result = await servicesStore.update(session, original.id, changes);
+    if (!result || result === 'failed') return;
+    setEditDraft(null);
+    if (result === 'unchanged') {
+      setToast({ title: 'No changes', message: 'The service is unchanged.' });
       return;
     }
+    setToast({ title: 'Service updated', message: result === 'confirmed'
+      ? `"${name.trim()}" was updated.` : 'Update confirmed. Could not refresh services.' });
+  }
 
-    if (editDraft) {
-      setEditDraft(null);
-      setToast({
-        title: 'Service updated',
-        message: `"${trimmedName}" was updated.`,
-      });
-      return;
-    }
+  function handleEdit(service: Service) {
+    setEditDraft({ ...service, original: service, errors: {} });
+  }
 
-    setAddDraft(emptyDraft);
-    setToast({
-      title: 'Service added',
-      message: `"${trimmedName}" was added to your services.`,
-    });
-  };
-
-  const handleEdit = (service: Service) => {
-    setEditDraft({ ...service, errors: {} });
-    formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    nameInputRef.current?.focus({ preventScroll: true });
-  };
-
-  const closeDelete = () => {
+  function closeDelete() {
     deleteDialogRef.current?.close();
     setServiceToDelete(null);
-  };
+  }
 
-  const confirmDelete = () => {
-    if (!serviceToDelete) return;
-
-    const serviceId = serviceToDelete.id;
-    const activeRuleIds = new Set(rulesStore.getSnapshot()
-      .filter((rule) => rule.serviceId === serviceId && rule.enabled)
-      .map((rule) => rule.id));
-
-    if (activeRuleIds.size > 0 && !rulesStore.set((current) => current.map((rule) =>
-      rule.serviceId === serviceId && activeRuleIds.has(rule.id)
-        ? { ...rule, enabled: false }
-        : rule))) {
-      closeDelete();
-      setToast({
-        title: 'Service could not be deleted',
-        message: 'Its pricing rules could not be paused. No services or rules were changed.',
-      });
-      return;
-    }
-
-    if (!servicesStore.set((current) => current.filter((service) => service.id !== serviceId))) {
-      const restored = activeRuleIds.size === 0 || rulesStore.set((current) => current.map((rule) =>
-        rule.serviceId === serviceId && activeRuleIds.has(rule.id)
-          ? { ...rule, enabled: true }
-          : rule));
-      closeDelete();
-      setToast({
-        title: 'Service could not be deleted',
-        message: restored
-          ? 'The service remains available and its pricing rules were restored.'
-          : 'The service remains available, but its pricing rules remain paused because the rollback could not be saved.',
-      });
-      return;
-    }
-
-    setEditDraft((current) => current?.id === serviceToDelete.id ? null : current);
+  async function confirmDelete() {
+    if (!serviceToDelete || locked) return;
+    const result = await servicesStore.deactivate(session, serviceToDelete.id);
     closeDelete();
-    setToast({ title: 'Service deleted', message: 'Any active pricing rules for this service were paused.' });
-  };
+    if (!result || result === 'failed') return;
+    if (editingId === serviceToDelete.id) setEditDraft(null);
+    setToast({ title: 'Service deleted', message: result === 'confirmed'
+      ? `"${serviceToDelete.name}" was removed from active services.` : 'Deletion confirmed. Could not refresh services.' });
+  }
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page">
@@ -194,15 +111,20 @@ export default function VendorServices() {
           </div>
 
           <div className="divide-y divide-line">
+            {message && <p role={error ? 'alert' : 'status'} className="px-3 sm:px-6 py-4 text-sm text-ink-600">
+              {message}
+              {error && <button type="button" className="ml-2 underline" onClick={servicesStore.refresh}>Retry</button>}
+            </p>}
             {services.map((service) => (
               <div key={service.id} className="grid grid-cols-12 px-3 sm:px-6 py-4 items-center text-sm">
                 <div className="col-span-6 pr-2 font-medium text-ink-900 break-words">{service.name}</div>
-                <div className="col-span-3 text-ink-600">{service.duration}</div>
+                <div className="col-span-3 text-ink-600">{service.duration || '—'}</div>
                 <div className="col-span-3 text-right flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                   <span className="font-bold text-ink-900">{service.price}</span>
                   <div className="inline-flex shrink-0 items-center gap-1">
                     <button
                       type="button"
+                      disabled={locked}
                       onClick={() => handleEdit(service)}
                       title="Edit service"
                       aria-label={`Edit ${service.name}`}
@@ -214,7 +136,8 @@ export default function VendorServices() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setServiceToDelete(service)}
+                      disabled={locked}
+                      onClick={() => setServiceToDelete(service.id)}
                       title="Delete service"
                       aria-label={`Delete ${service.name}`}
                       className="inline-flex size-7 items-center justify-center rounded-md border border-red-100 bg-red-50 text-red-700 transition-colors hover:border-red-200 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:size-8"
@@ -232,7 +155,7 @@ export default function VendorServices() {
 
         {/* Right Section: Service Form Card */}
         <div ref={formCardRef} className="lg:col-span-4 bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-5">
-          <h3 className="font-serif font-bold text-xl text-ink-900">{editDraft ? 'Edit service' : 'Add service'}</h3>
+          <h3 className="font-serif font-bold text-xl text-ink-900">Edit service</h3>
           
           <div>
             <label htmlFor="service-name" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Service name</label>
@@ -240,6 +163,7 @@ export default function VendorServices() {
               ref={nameInputRef}
               id="service-name"
               type="text"
+              disabled={disabled}
               value={name}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.nativeEvent.isComposing) handleSave();
@@ -261,6 +185,7 @@ export default function VendorServices() {
             <input
               id="service-duration"
               type="text"
+              disabled={disabled}
               value={duration}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.nativeEvent.isComposing) handleSave();
@@ -282,6 +207,7 @@ export default function VendorServices() {
             <input
               id="service-price"
               type="text"
+              disabled={disabled}
               value={price}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.nativeEvent.isComposing) handleSave();
@@ -298,11 +224,11 @@ export default function VendorServices() {
             )}
           </div>
 
-          <button type="button" onClick={handleSave} className="w-full py-3 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
-            {editDraft ? 'Save' : 'Add'}
+          <button type="button" disabled={disabled} onClick={handleSave} className="w-full py-3 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
+            Save
           </button>
           {editDraft && (
-            <button type="button" onClick={() => setEditDraft(null)} className="w-full py-3 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
+            <button type="button" disabled={busy} onClick={() => setEditDraft(null)} className="w-full py-3 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
               Cancel
             </button>
           )}
@@ -314,13 +240,13 @@ export default function VendorServices() {
 
       </div>
 
-      <dialog
+      {serviceToDelete && <dialog
         ref={deleteDialogRef}
         aria-labelledby="delete-service-title"
         aria-describedby="delete-service-description"
         onCancel={(event) => {
           event.preventDefault();
-          closeDelete();
+          if (!busy) closeDelete();
         }}
         className="m-auto w-11/12 max-w-sm bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-4 backdrop:bg-gray-900/50"
       >
@@ -329,16 +255,16 @@ export default function VendorServices() {
           Delete <strong>{serviceToDelete?.name}</strong> from your services?
         </p>
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={closeDelete} className="px-5 py-2.5 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+          <button type="button" disabled={busy} onClick={closeDelete} className="px-5 py-2.5 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
             Cancel
           </button>
-          <button type="button" onClick={confirmDelete} className="px-5 py-2.5 bg-red-600 text-white font-medium hover:bg-red-700 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2">
+          <button type="button" disabled={locked} onClick={confirmDelete} className="px-5 py-2.5 bg-red-600 text-white font-medium hover:bg-red-700 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2">
             Confirm Delete
           </button>
         </div>
-      </dialog>
+      </dialog>}
 
-      {toast && (
+      {verified && toast && (
         <div
           role="status"
           aria-live="polite"
