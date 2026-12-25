@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   VendorsHeader,
@@ -67,6 +67,8 @@ function ChooseVendorsPageContent() {
   }, [searchParams]);
 
   const [vendors, setVendors] = useState<VendorItem[]>(initialVendors);
+  const [isLoadingVendors, setIsLoadingVendors] = useState(false);
+  const [vendorsError, setVendorsError] = useState<string | null>(null);
   const [filterState, setFilterState] = useState<FilterState>(initialFilterState);
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
   const guestCount = parsePositiveInteger(searchParams.get('guests'), 250);
@@ -75,6 +77,82 @@ function ChooseVendorsPageContent() {
   const date = searchParams.get('date') || '2026-12-12';
   const timeSlot = searchParams.get('timeSlot') || 'Night';
   const district = searchParams.get('district') || 'Colombo';
+
+  useEffect(() => {
+    let cancelled = false;
+    const selectedParam = searchParams.get('vendors');
+    const selectedIds = new Set(
+      selectedParam ? selectedParam.split(',').map((id) => id.trim()) : []
+    );
+
+    const apiParams = new URLSearchParams();
+    if (district) apiParams.set('district', district);
+    if (date) apiParams.set('date', date);
+    if (budget > 0) apiParams.set('budget', String(budget));
+
+    setIsLoadingVendors(true);
+    setVendorsError(null);
+
+    fetch(`/api/client/vendors?${apiParams.toString()}`)
+      .then(async (res) => {
+        const result = await res.json();
+        if (!res.ok || !result?.success) {
+          throw new Error(
+            result?.error?.message ?? 'Could not load vendors. Please sign in and try again.'
+          );
+        }
+        if (cancelled) return;
+        const rows = Array.isArray(result.data?.vendors) ? result.data.vendors : [];
+        const mapped: VendorItem[] = rows.map(
+          (row: {
+            vendor_id: string;
+            business_name: string;
+            description?: string | null;
+            district?: string | null;
+            service_categories?: { category_name?: string } | Array<{ category_name?: string }> | null;
+            vendor_services?: Array<{ base_price?: number; is_active?: boolean }>;
+          }) => {
+            const catRef = row.service_categories;
+            const categoryName = Array.isArray(catRef)
+              ? catRef[0]?.category_name ?? 'Other'
+              : catRef?.category_name ?? 'Other';
+            const activePrices = (row.vendor_services ?? [])
+              .filter((s) => s.is_active !== false)
+              .map((s) => Number(s.base_price ?? 0))
+              .filter((n) => Number.isFinite(n) && n >= 0);
+            const minPrice = activePrices.length > 0 ? Math.min(...activePrices) : 0;
+            return {
+              id: row.vendor_id,
+              name: row.business_name,
+              category: categoryName,
+              rating: 4.5,
+              reviews: 0,
+              district: row.district ?? district,
+              price: `LKR ${minPrice.toLocaleString()}`,
+              basePrice: minPrice,
+              description: row.description ?? '',
+              image: '/vendor-images/placeholder.jpg',
+              isVerified: true,
+              isAdded: selectedIds.has(row.vendor_id),
+            };
+          }
+        );
+        setVendors(mapped);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setVendorsError(
+          err instanceof Error ? err.message : 'Network error while loading vendors.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingVendors(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [district, date, budget, searchParams]);
   const eventDate = new Date(`${date}T00:00:00`);
   const formattedDate = Number.isNaN(eventDate.getTime())
     ? date
@@ -260,7 +338,15 @@ function ChooseVendorsPageContent() {
 
         {/* Vendor list */}
         <main className="min-w-0">
-          {filteredSortedVendors.length === 0 ? (
+          {isLoadingVendors ? (
+            <div className="text-center py-16 text-[var(--ink-muted)]">
+              <p className="text-sm font-medium">Loading verified vendors…</p>
+            </div>
+          ) : vendorsError ? (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              {vendorsError}
+            </div>
+          ) : filteredSortedVendors.length === 0 ? (
             <div className="text-center py-16 text-[var(--ink-muted)]">
               <p className="text-lg font-medium">No vendors match your filters.</p>
               <p className="text-sm mt-1">Try adjusting the category or rating filters.</p>
