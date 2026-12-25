@@ -7,6 +7,8 @@ interface PackageSummaryCardProps {
   total: number;
   budget?: number;
   onSendPackageRequest?: () => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
 }
 
 export default function PackageSummaryCard({
@@ -14,10 +16,11 @@ export default function PackageSummaryCard({
   total,
   budget = 1500000,
   onSendPackageRequest,
+  isSubmitting = false,
+  errorMessage = null,
 }: PackageSummaryCardProps) {
   const bookingConfirmDeposit = Math.round(total * 0.2);
-  const onArrivalPayment = Math.round(total * 0.5);
-  const onCompletePayment = total - bookingConfirmDeposit - onArrivalPayment;
+  const remainingBalance = total - bookingConfirmDeposit;
 
   return (
     <div className="bg-white rounded-lg border border-gray-200/80 shadow-xs p-6 space-y-6">
@@ -49,16 +52,12 @@ export default function PackageSummaryCard({
 
         <div className="space-y-2.5 text-xs sm:text-sm">
           <div className="flex items-center justify-between">
-            <span className="text-[var(--ink-muted)]">20% on booking confirm</span>
+            <span className="text-[var(--ink-muted)]">20% deposit on booking confirm</span>
             <span className="font-medium text-[var(--color-ink)]">{bookingConfirmDeposit.toLocaleString()}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--ink-muted)]">50% when each vendor arrives</span>
-            <span className="font-medium text-[var(--color-ink)]">{onArrivalPayment.toLocaleString()}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--ink-muted)]">30% when event is complete</span>
-            <span className="font-medium text-[var(--color-ink)]">{onCompletePayment.toLocaleString()}</span>
+            <span className="text-[var(--ink-muted)]">80% remaining balance</span>
+            <span className="font-medium text-[var(--color-ink)]">{remainingBalance.toLocaleString()}</span>
           </div>
         </div>
       </div>
@@ -79,13 +78,23 @@ export default function PackageSummaryCard({
         </p>
       </div>
 
+      {errorMessage && (
+        <div
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+        >
+          {errorMessage}
+        </div>
+      )}
+
       {/* CTA Button */}
       <button
         type="button"
+        disabled={isSubmitting || vendorCount === 0}
         onClick={onSendPackageRequest}
-        className="w-full py-3 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] text-white text-sm font-medium rounded transition-colors"
+        className="w-full py-3 bg-[var(--color-primary)] hover:bg-[var(--color-primary-pressed)] active:bg-[var(--color-primary-pressed)] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors"
       >
-        Send package request
+        {isSubmitting ? 'Sending request…' : 'Send package request'}
       </button>
     </div>
   );
