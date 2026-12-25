@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import LocationIcon from '@/components/shared/icons/LocationIcon';
 import { removeLegacyVendorDemoData, resetVendorDemoSession } from '@/app/vendor/browser-store';
-import { profileStore } from '@/app/vendor/profile/store';
+import { profileStore, useVendorProfile } from '@/app/vendor/profile/store';
 
 const menuItems = [
   { name: 'Dashboard', path: '/vendor/dashboard' },
@@ -23,7 +23,7 @@ const menuItems = [
 ];
 
 export default function VendorSidebar() {
-  const { form, photoUrl } = profileStore.useValue();
+  const { profile } = useVendorProfile();
   const pathname = usePathname();
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -35,6 +35,7 @@ export default function VendorSidebar() {
       setLogoutError(true);
       return;
     }
+    profileStore.clear();
     window.location.replace('/');
   }
 
@@ -81,10 +82,10 @@ export default function VendorSidebar() {
           className="flex flex-1 min-w-0 items-center gap-3 rounded-md p-1 -m-1 hover:bg-gray-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
         >
           {/* Profile Avatar with Initials */}
-          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm"><img src={photoUrl} alt="" className="size-full rounded-full object-cover" /></div>
+          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm">{profile?.photoUrl && <img src={profile.photoUrl} alt="" className="size-full rounded-full object-cover" />}</div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-gray-900" title={form.contactName}>{form.contactName}</div>
-            <div className="truncate text-xs text-gray-500" title={form.businessName}>{form.businessName}</div>
+            <div className="truncate text-sm font-semibold text-gray-900" title={profile?.form.contactName}>{profile?.form.contactName}</div>
+            <div className="truncate text-xs text-gray-500" title={profile?.form.businessName}>{profile?.form.businessName}</div>
           </div>
         </Link>
         <button
