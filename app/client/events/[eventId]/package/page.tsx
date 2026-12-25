@@ -114,6 +114,8 @@ function BuildPackagePageContent() {
   }, [initialPackageVendors]);
 
   const [message, setMessage] = useState('Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm.');
+  const [isSending, setIsSending] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleRemove = (id: string) => {
     removedVendorIds.current.add(id);
@@ -151,12 +153,40 @@ function BuildPackagePageContent() {
     }
   };
 
-  const handleSendPackageRequest = () => {
-    const currentParams = new URLSearchParams(searchParams.toString());
-    const remainingIds = vendors.map((v) => v.id);
-    currentParams.set('vendors', remainingIds.join(','));
-    const query = currentParams.toString();
-    router.push(`/client/events/${encodeURIComponent(eventId)}/waiting${query ? `?${query}` : ''}`);
+  const handleSendPackageRequest = async () => {
+    setIsSending(true);
+    setSubmitError(null);
+    try {
+      const response = await fetch('/api/client/package-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          message,
+          items: vendors.map((v) => ({
+            vendorId: v.id,
+            agreedPrice: v.price,
+            quantity: 1,
+          })),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result?.success) {
+        setSubmitError(
+          result?.error?.message ?? 'Could not send package request. Please sign in and try again.'
+        );
+        return;
+      }
+      const currentParams = new URLSearchParams(searchParams.toString());
+      const remainingIds = vendors.map((v) => v.id);
+      currentParams.set('vendors', remainingIds.join(','));
+      const query = currentParams.toString();
+      router.push(`/client/events/${encodeURIComponent(eventId)}/waiting${query ? `?${query}` : ''}`);
+    } catch {
+      setSubmitError('Network error while sending package request.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -202,6 +232,8 @@ function BuildPackagePageContent() {
             total={total}
             budget={budget}
             onSendPackageRequest={handleSendPackageRequest}
+            isSubmitting={isSending}
+            errorMessage={submitError}
           />
         </div>
       </div>
