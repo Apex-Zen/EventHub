@@ -3,8 +3,9 @@
 
 import React, { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
-import { blockedDatesStore, calendarDays, calendarWeekdays, dateInMonth, initialMonth, useDiarySlots, type BlockedEntry, type SlotName } from './store';
-import { usePackageRequests } from '../package-requests/use-package-requests';
+import { calendarDays, calendarWeekdays, dateInMonth, type SlotName } from './store';
+import { profileStore, useVendorProfile } from '../profile/store';
+import { changeBlock, loadMonth, mapAvailability } from './client';
 
 const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -189,10 +190,43 @@ function BlockDatePicker({ month, selectedDate, invalid, onSelect }: {
 }
 
 export default function VendorDiary() {
-  const [displayedMonth, setDisplayedMonth] = useState(initialMonth);
-  const blocked = blockedDatesStore.useValue();
-  const requests = usePackageRequests();
-  const baseSlots = useDiarySlots(requests);
+  const { profile, session, error } = useVendorProfile();
+  if (!profile) return (
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page" role={error ? 'alert' : 'status'}>
+      {error || 'Loading diary…'}
+      {error && <button className="ml-2 underline" onClick={profileStore.load}>Retry</button>}
+    </div>
+  );
+  return <Diary key={session} vendorId={profile.vendorId} />;
+}
+
+function Diary({ vendorId }: { vendorId: string }) {
+  const [displayedMonth, setDisplayedMonth] = useState(() => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  });
+  const [result, setResult] = useState<{
+    month: Date; data?: ReturnType<typeof mapAvailability>; error?: string;
+  }>();
+  const [saving, setSaving] = useState(false);
+  const mutation = useRef<AbortController | null>(null);
+  const current = result?.month === displayedMonth ? result : undefined;
+  const ready = !!current?.data;
+  const { blocked, baseSlots } = current?.data ?? mapAvailability([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    loadMonth(vendorId, displayedMonth.toISOString().slice(0, 7), signal).then(data => {
+      if (!signal.aborted) setResult({ month: displayedMonth, data });
+    }).catch(() => {
+      if (!signal.aborted) setResult({ month: displayedMonth, error: 'Could not load availability.' });
+    });
+    return () => controller.abort();
+  }, [vendorId, displayedMonth]);
+
+  useEffect(() => () => { mutation.current?.abort(); }, []);
+
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<SlotName[]>([]);
   const [reason, setReason] = useState('');
@@ -210,6 +244,7 @@ export default function VendorDiary() {
   }, [toast]);
 
   const navigateMonth = (offset: number) => {
+    if (mutation.current) return;
     setDisplayedMonth((current) => {
       const next = new Date(current);
       next.setUTCMonth(next.getUTCMonth() + offset);
@@ -220,17 +255,20 @@ export default function VendorDiary() {
   };
 
   const selectBlockDate = (date: number | null) => {
+    if (mutation.current) return;
     if (date === null) {
       setSelectedDay(null);
     } else {
       const chosen = new Date(date);
-      setDisplayedMonth(new Date(dateInMonth(chosen, 1)));
+      const start = dateInMonth(chosen, 1);
+      if (start !== displayedMonth.getTime()) setDisplayedMonth(new Date(start));
       setSelectedDay(chosen.getUTCDate());
     }
     setErrors((current) => ({ ...current, date: undefined, availability: undefined }));
   };
 
   const toggleSlot = (slot: SlotName) => {
+    if (mutation.current) return;
     setSelectedSlots((current) =>
       current.includes(slot)
         ? current.filter((selectedSlot) => selectedSlot !== slot)
@@ -269,7 +307,7 @@ export default function VendorDiary() {
           availability[slot] = `${formatDay(selectedDate)} ${slot} is already booked.`;
         } else if (baseStatus === 'held') {
           availability[slot] = `${formatDay(selectedDate)} ${slot} is already held by a request.`;
-        } else if (blockedEntry?.slots.includes(slot)) {
+        } else if (baseStatus === 'blocked' || blockedEntry?.slots.includes(slot)) {
           availability[slot] = `${formatDay(selectedDate)} ${slot} is already blocked.`;
         }
       });
@@ -286,82 +324,42 @@ export default function VendorDiary() {
       selectedDate !== null &&
       selectedSlots.length > 0
     ) {
-      const saved = blockedDatesStore.set((current) => {
-        const existingEntry = current.find((entry) => entry.date === selectedDate);
-        const orderedSlots = (['Day', 'Night'] as SlotName[]).filter((slot) =>
-          selectedSlots.includes(slot),
-        );
-        const trimmedReason = reason.trim();
+      void saveBlock(selectedDate);
+    }
+  };
 
-        if (existingEntry) {
-          const mergedSlots = (['Day', 'Night'] as SlotName[]).filter(
-            (slot) => existingEntry.slots.includes(slot) || orderedSlots.includes(slot),
-          );
-
-          return current
-            .map((entry) =>
-              entry.id === existingEntry.id
-                ? {
-                    ...entry,
-                    slots: mergedSlots,
-                    reason: trimmedReason ? trimmedReason : entry.reason,
-                  }
-                : entry,
-            )
-            .sort((a, b) => a.date - b.date);
-        }
-
-        const blockedEntry: BlockedEntry = {
-          id: `b-${selectedDate}`,
-          date: selectedDate,
-          slots: orderedSlots,
-          reason: trimmedReason || 'No reason given',
-        };
-
-        return [...current, blockedEntry].sort((a, b) => a.date - b.date);
-      });
-
-      if (!saved) {
-        setToast({ title: 'Date could not be blocked', message: 'Browser storage is unavailable or full.' });
-        return;
+  async function saveBlock(timestamp: number, slot?: SlotName) {
+    if (!ready || mutation.current) return;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setSaving(true);
+    const date = new Date(timestamp).toISOString().slice(0, 10);
+    try {
+      const remaining = await changeBlock(vendorId, slot ? { date, slot } :
+        { date, slots: selectedSlots, reason: reason.trim() }, controller.signal);
+      if (controller.signal.aborted) return;
+      if (slot) {
+        setToast({ title: 'Slot unblocked', message: formatDay(timestamp, true) + ' ' + slot +
+          ' is free again.' + (remaining.length ? ' The ' + slotsLabel(remaining) + ' slot remains blocked.' : '') });
+      } else {
+        setToast({ title: 'Date blocked', message: formatDay(timestamp) + ' (' + slotsLabel(selectedSlots) + ') is blocked.' });
+        setSelectedDay(null);
+        setSelectedSlots([]);
+        setReason('');
+        setErrors({});
       }
-
-      setSelectedDay(null);
-      setSelectedSlots([]);
-      setReason('');
-      setErrors({});
-      const orderedSlots = (['Day', 'Night'] as SlotName[]).filter((slot) =>
-        selectedSlots.includes(slot),
-      );
-      setToast({
-        title: 'Date blocked',
-        message: `${formatDay(selectedDate)} (${slotsLabel(orderedSlots)}) is blocked in this browser.`,
-      });
+    } catch (error) {
+      if (!controller.signal.aborted) setToast({ title: 'Change not confirmed',
+        message: error instanceof Error && error.message === 'conflict'
+          ? 'Availability or session changed. Check the refreshed diary.' : 'Check your diary before retrying.' });
+    } finally {
+      mutation.current = null;
+      if (!controller.signal.aborted) {
+        setSaving(false);
+        setDisplayedMonth(new Date(displayedMonth));
+      }
     }
-  };
-
-  const handleUnblock = (entry: BlockedEntry, slot: SlotName) => {
-    if (!blockedDatesStore.set((current) => current.flatMap((item) => {
-      if (item.id !== entry.id) return [item];
-      const remainingSlots = item.slots.filter((itemSlot) => itemSlot !== slot);
-      return remainingSlots.length > 0
-        ? [{ ...item, slots: remainingSlots }]
-        : [];
-    }))) {
-      setToast({ title: 'Date could not be unblocked', message: 'Browser storage is unavailable.' });
-      return;
-    }
-    const remainingEntry = blocked.find((item) => item.id === entry.id && item.slots.some((itemSlot) => itemSlot !== slot));
-    const remainingSlots = remainingEntry?.slots.filter((itemSlot) => itemSlot !== slot) ?? [];
-    const remainingMessage = remainingSlots.length > 0
-      ? ` The ${slotsLabel(remainingSlots)} slot${remainingSlots.length === 1 ? '' : 's'} remain blocked.`
-      : ' The date has no remaining blocked slot.';
-    setToast({
-      title: 'Slot unblocked',
-      message: `${formatDay(entry.date, true)} ${slot} is free again.${remainingMessage}`,
-    });
-
-  };
+  }
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page">
@@ -416,6 +414,12 @@ export default function VendorDiary() {
 
           </div>
 
+          {!ready ? (
+            <p className="text-sm text-ink-600" role={current?.error ? 'alert' : 'status'}>
+              {current?.error || 'Loading availability…'}
+              {current?.error && <button className="ml-2 underline" onClick={() => setDisplayedMonth(new Date(displayedMonth))}>Retry</button>}
+            </p>
+          ) : <>
           {/* Calendar Days Header */}
           <div className="grid grid-cols-7 border-b border-line text-xs font-bold text-green-600 uppercase tracking-wider pb-2 mb-2 text-center">
             <div>Mon</div>
@@ -438,7 +442,7 @@ export default function VendorDiary() {
               const badges: Array<{ slot: SlotName; type: 'booked' | 'held' | 'blocked' }> = [];
               const statusForSlot = (slot: SlotName) => {
                 const status = baseSlots[date]?.[slot];
-                if (status) return status === 'held' ? 'Held' : 'Booked';
+                if (status) return status === 'held' ? 'Held' : status === 'blocked' ? 'Blocked' : 'Booked';
                 return blockedEntry?.slots.includes(slot) ? 'Blocked' : 'Available';
               };
 
@@ -484,6 +488,7 @@ export default function VendorDiary() {
 
           </div>
 
+          </>}
         </div>
 
         {/* Right Section: Block a date & Blocked dates (Takes 4 columns) */}
@@ -558,6 +563,8 @@ export default function VendorDiary() {
               <label htmlFor="block-reason" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Reason</label>
               <input
                 id="block-reason"
+                maxLength={500}
+                disabled={saving}
                 type="text"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
@@ -566,7 +573,7 @@ export default function VendorDiary() {
               />
             </div>
 
-            <button type="button" onClick={handleBlockDate} className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2">
+            <button type="button" disabled={!ready || saving} onClick={handleBlockDate} className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2">
               Block date
             </button>
 
@@ -580,7 +587,7 @@ export default function VendorDiary() {
             <h3 className="font-serif font-bold text-lg text-ink-900">Blocked dates</h3>
 
             <div className="divide-y divide-line">
-              {blocked.length === 0 ? (
+              {!ready ? null : blocked.length === 0 ? (
                 <p className="text-xs text-ink-400">No blocked dates.</p>
               ) : (
                 blocked.map((entry) => (
@@ -596,7 +603,8 @@ export default function VendorDiary() {
                         <button
                           key={slot}
                           type="button"
-                          onClick={() => handleUnblock(entry, slot)}
+                          disabled={saving}
+                          onClick={() => saveBlock(entry.date, slot)}
                           aria-label={`Unblock ${slot} on ${formatDay(entry.date, true)}`}
                           className="rounded-md border border-green-100 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-600 hover:border-green-500/40 hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 motion-safe:transition-colors"
                         >
