@@ -1,22 +1,27 @@
+"use client";
 
+import { useState } from "react";
 
-export type GoogleStatusProps = {
-  actions: {
-    goHome: () => void;
-    returnToLogin: () => void;
-  };
-};
-
-export default function GoogleStatus({ actions }: GoogleStatusProps) {
-  const { goHome, returnToLogin } = actions;
+export default function GoogleStatus({ email }: { email: string }) {
+  const [status, setStatus] = useState<"idle" | "busy" | "failed">("idle");
+  async function switchAccount() {
+    setStatus("busy");
+    try {
+      const result = await fetch("/api/auth/logout", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+      });
+      if (!result.ok) throw new Error();
+      window.location.replace("/login");
+    } catch {
+      setStatus("failed");
+    }
+  }
   return (
-
-    <section className="provider-status" aria-labelledby="provider-title">
-      <span className="google-mark" aria-hidden="true">G</span>
-      <h2 id="provider-title">Google sign-in isn&apos;t set up yet</h2>
-      <p>Google accounts aren&apos;t connected to EventHub yet. Continue with your email and password instead.</p>
-      <button className="primary-button" type="button" onClick={returnToLogin}>Back to log in</button>
-      <button className="provider-back-link" type="button" onClick={goHome}>Return to EventHub home</button>
-    </section>
+    <div className="auth-topbar-prompt" style={{flexWrap:"wrap", minWidth:0}}>
+      <span style={{overflowWrap:"anywhere"}}>Verified · {email}</span>
+      <button type="button" onClick={switchAccount} disabled={status === "busy"}>
+        {status === "failed" ? "Try switching again" : "Switch account"}
+      </button>
+    </div>
   );
 }

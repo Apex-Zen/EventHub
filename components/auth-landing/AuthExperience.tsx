@@ -14,28 +14,49 @@ import type { Mode, Role } from "@/lib/auth";
 
 type Props = {
   initialMode: Mode;
+  fromLink?: boolean;
+  initialNotice?: string;
   initialRole?: Role;
+  googleProfile?: { email: string; name: string };
+  initialError?: string;
+  initialStep?: "forgot" | "reset";
+  smsEnabled?: boolean;
 };
 
-export default function AuthExperience({ initialMode, initialRole = "Client" }: Props) {
+export default function AuthExperience({
+  initialMode,
+  fromLink,
+  initialNotice,
+  initialRole = "Client",
+  googleProfile,
+  initialError,
+  initialStep,
+  smsEnabled,
+}: Props) {
   const router = useRouter();
   const flow = useAuthFlow({
     initialMode,
     initialRole,
-    initialShowLanding: false,
+    fromLink,
+    initialNotice,
+    googleProfile,
+    initialError,
+    initialStep,
+    smsEnabled,
   });
-
-  useEffect(() => {
-    if (flow.step === "dashboard" && flow.activeAccount) {
-      router.replace(flow.activeAccount.role === "Vendor" ? "/vendor/dashboard" : "/client/dashboard");
-    }
-  }, [flow.activeAccount, flow.step, router]);
 
   useEffect(() => {
     if (flow.step !== "form") return;
     const route = flow.mode === "login" ? "/login" : "/signup";
-    if (window.location.pathname !== route) router.replace(route, { scroll: false });
-  }, [flow.mode, flow.step, router]);
+    if (window.location.pathname !== route)
+      router.replace(
+        route +
+          (flow.accountForm.values.notice && flow.mode === "login"
+            ? "?reset=success"
+            : ""),
+        { scroll: false },
+      );
+  }, [flow.mode, flow.step, router, flow.accountForm.values.notice]);
 
   const isSignup = flow.mode === "signup";
   const isLogin = flow.mode === "login" && flow.step === "form";
@@ -53,19 +74,22 @@ export default function AuthExperience({ initialMode, initialRole = "Client" }: 
     <main
       className={`auth-page${isSignup ? " auth-page-signup" : ""}${isLogin ? " auth-page-login" : ""}${isRecovery ? " auth-page-recovery" : ""}`}
     >
-      <AuthHeader
-        onHome={() => router.push("/")}
-        brandVariant="landing"
-      >
-        {isSignup ? (
+      <AuthHeader onHome={() => router.push("/")} brandVariant="landing">
+        {googleProfile ? (
+          <GoogleStatus email={googleProfile.email} />
+        ) : isSignup ? (
           <div className="auth-topbar-prompt">
             <span>Already have an account?</span>
-            <button type="button" onClick={() => flow.switchMode("login")}>Log in</button>
+            <button type="button" onClick={() => flow.switchMode("login")}>
+              Log in
+            </button>
           </div>
         ) : (
           <div className="auth-topbar-prompt">
             <span>New to EventHub?</span>
-            <button type="button" onClick={() => flow.switchMode("signup")}>Create an account</button>
+            <button type="button" onClick={() => flow.switchMode("signup")}>
+              Create an account
+            </button>
           </div>
         )}
       </AuthHeader>
@@ -78,48 +102,75 @@ export default function AuthExperience({ initialMode, initialRole = "Client" }: 
           <div className="intro-orb intro-orb-one" />
           <div className="intro-orb intro-orb-two" />
           <div className="intro-content">
-            <span className="intro-kicker"><span className="kicker-dot" /> EVENTHUB · MADE FOR GATHERINGS</span>
+            <span className="intro-kicker">
+              <span className="kicker-dot" /> EVENTHUB · MADE FOR GATHERINGS
+            </span>
             <h1>
-              {flow.step === "verify" ? <>One last<br /><em>step.</em></>
-                : flow.step === "forgot" ? <>A fresh start<br /><em>is one step away.</em></>
-                  : flow.step === "reset" ? <>Choose a new<br /><em>password.</em></>
-                    : flow.step === "google" ? <>Gather well.<br /><em>We’ll get you there.</em></>
-                      : flow.mode === "login" ? <>Welcome<br /><em>back.</em></>
-                        : flow.role === "Vendor" ? <>Get booked for<br /><em>the dates you are free.</em></>
-                          : <>Your event, planned with<br /><em>vendors you can trust.</em></>}
+              {flow.step === "verify" ? (
+                <>
+                  One last
+                  <br />
+                  <em>step.</em>
+                </>
+              ) : flow.step === "forgot" ? (
+                <>
+                  A fresh start
+                  <br />
+                  <em>is one step away.</em>
+                </>
+              ) : flow.step === "reset" ? (
+                <>
+                  Choose a new
+                  <br />
+                  <em>password.</em>
+                </>
+              ) : flow.mode === "login" ? (
+                <>
+                  Welcome
+                  <br />
+                  <em>back.</em>
+                </>
+              ) : flow.role === "Vendor" ? (
+                <>
+                  Get booked for
+                  <br />
+                  <em>the dates you are free.</em>
+                </>
+              ) : (
+                <>
+                  Your event, planned with
+                  <br />
+                  <em>vendors you can trust.</em>
+                </>
+              )}
             </h1>
             <p className="intro-copy">
               {flow.step === "verify"
-                ? "Enter the 6-digit code sent to your email to finish setting up your account."
+                ? "Check your inbox to finish setting up your account."
                 : flow.step === "forgot" || flow.step === "reset"
-                  ? "Set a new password for an account saved in this browser."
-                  : flow.step === "google"
-                    ? "Google sign-in is unavailable. Use your email and password instead."
-                    : flow.mode === "login"
-                      ? "Sign in to an account saved in this browser."
-                      : flow.role === "Client"
-                        ? "From the first idea to the final detail, plan a celebration that feels like yours."
-                        : "Set up an account for your event service business."}
+                  ? "Set a new password for your EventHub account."
+                  : flow.mode === "login"
+                    ? "Continue with Google or enter your email and password."
+                    : flow.role === "Client"
+                      ? "From the first idea to the final detail, plan a celebration that feels like yours."
+                      : "Set up an account for your event service business."}
             </p>
             <div className="intro-rule" />
-            <p className="intro-caption">A place for every part of the celebration.</p>
+            <p className="intro-caption">
+              A place for every part of the celebration.
+            </p>
           </div>
           <div className="intro-footer">
-            <span className="footer-spark" aria-hidden="true">✳</span>
+            <span className="footer-spark" aria-hidden="true">
+              ✳
+            </span>
             <span>From first idea to final guest.</span>
           </div>
         </aside>
 
         <section className="form-panel">
           <div className="form-content">
-            {flow.step === "google" ? (
-              <GoogleStatus
-                actions={{
-                  goHome: () => router.push("/"),
-                  returnToLogin: flow.returnToLogin,
-                }}
-              />
-            ) : flow.step === "forgot" ? (
+            {flow.step === "forgot" ? (
               <ForgotPasswordForm {...flow.forgotPasswordForm} />
             ) : flow.step === "reset" ? (
               <ResetPasswordForm {...flow.resetPasswordForm} />
@@ -128,7 +179,13 @@ export default function AuthExperience({ initialMode, initialRole = "Client" }: 
             ) : (
               <AccountForm
                 {...flow.accountForm}
-                vendorFields={<VendorFields {...flow.vendorFields} />}
+                googleEmail={googleProfile?.email}
+                vendorFields={
+                  <VendorFields
+                    {...flow.vendorFields}
+                    hideEmail={!!googleProfile}
+                  />
+                }
               />
             )}
           </div>
