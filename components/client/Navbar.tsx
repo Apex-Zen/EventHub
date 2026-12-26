@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import LocationIcon from '@/components/shared/icons/LocationIcon';
-import ProfileAvatar from '@/components/client/profile/ProfileAvatar';
+import { logout, type NavigationAccount } from "@/lib/dashboard-session";
 
-export default function Navbar() {
+export default function Navbar({account}: {account?: NavigationAccount}) {
   const pathname = usePathname();
 
   const isHomeActive = pathname === '/client/dashboard' || pathname === '/';
@@ -66,19 +66,22 @@ export default function Navbar() {
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
-            <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">
-              3
-            </span>
+            {!!account?.unread && <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">
+              {account.unread}
+            </span>}
           </Link>
 
           <Link
             href="/client/profile"
             className="flex items-center gap-2 rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-green-500"
-            aria-label="Nadeesha P. profile"
+            aria-label="Your profile"
           >
-            <ProfileAvatar alt="" className="h-9 w-9 bg-gray-300" />
-            <span className="text-sm font-medium text-gray-800">Nadeesha P.</span>
+            {account?.image ? <img src={account.image} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-full bg-teal-700 text-white">{account?.name[0] ?? "?"}</span>}
+            <span className="text-sm font-medium text-gray-800">{account?.name ?? "Profile"}</span>
           </Link>
+          {account && <button type="button" className="text-sm text-gray-500 hover:text-teal-700" onClick={async () => {
+            if (!await logout()) window.alert("Could not sign out. Try again.");
+          }}>Log out</button>}
         </div>
       </div>
     </nav>
