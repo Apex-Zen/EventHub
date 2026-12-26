@@ -1,5 +1,6 @@
 'use client';
 
+import { useVendorPortfolio } from '../portfolio/store';
 import React from 'react';
 import Link from 'next/link';
 import { profileStore, useVendorProfile } from './store';
@@ -9,6 +10,7 @@ import { servicesStore, useVendorServices } from '../services/store';
 export default function VendorProfile() {
   const { profile, categories, categoryError, error } = useVendorProfile();
   const { services, message, error: servicesError } = useVendorServices();
+  const recent = useVendorPortfolio(3);
   if (!profile) return (
     <div className="max-w-6xl mx-auto p-6 bg-page" role={error ? 'alert' : 'status'}>
       {error || 'Loading profile…'}
@@ -77,15 +79,12 @@ export default function VendorProfile() {
           <section>
             <h3 className="text-xl font-bold font-serif text-ink-900 mb-4">Recent work</h3>
             <div className="grid grid-cols-3 gap-4">
-              <div className="h-32 overflow-hidden bg-line rounded-sm">
-                 <img src="/vendor-images/portfolioimg2.jpg" className="w-full h-full object-cover hover:scale-105 transition-transform" alt="Recent Work 1"/>
-              </div>
-              <div className="h-32 overflow-hidden bg-line rounded-sm">
-                 <img src="/vendor-images/portfolioimg3.jpg" className="w-full h-full object-cover hover:scale-105 transition-transform" alt="Recent Work 2"/>
-              </div>
-              <div className="h-32 overflow-hidden bg-line rounded-sm">
-                 <img src="/vendor-images/portfolioimg4.jpg" className="w-full h-full object-cover hover:scale-105 transition-transform" alt="Recent Work 3"/>
-              </div>
+              {(recent.loading || recent.error) && <p role={recent.error ? 'alert' : 'status'} className="col-span-3 text-sm text-ink-600">{recent.error || 'Loading portfolio…'}</p>}
+              {recent.photos.map(photo => (
+                <div key={photo.id} className="h-32 overflow-hidden bg-line rounded-sm">
+                  <img src={photo.url} className="w-full h-full object-cover hover:scale-105 transition-transform" alt={photo.alt}/>
+                </div>
+              ))}
             </div>
           </section>
 

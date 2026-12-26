@@ -14,7 +14,7 @@ const SIGNED_URL_SECONDS = 15 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function invalidImage() {
-  return new AppError("Invalid portfolio WebP image.", 400, "VALIDATION_ERROR");
+  return new AppError("Invalid WebP image.", 400, "VALIDATION_ERROR");
 }
 
 function tooLarge() {
@@ -22,7 +22,7 @@ function tooLarge() {
 }
 
 // Only accept prepared still images. Re-encode decoded pixels without metadata.
-async function preparePortfolioImage(file: Blob) {
+async function prepareImage(file: Blob, maxSide: number) {
   if (file.size > IMAGE_MAX_BYTES) throw tooLarge();
   if (file.type !== IMAGE_MIME || file.size < 12) throw invalidImage();
 
@@ -36,7 +36,7 @@ async function preparePortfolioImage(file: Blob) {
     const image = sharp(input, { limitInputPixels: 16_000_000, failOn: "warning" });
     const meta = await image.metadata();
     if (meta.format !== "webp" || (meta.pages ?? 1) !== 1 ||
-        !meta.width || !meta.height || meta.width > MAX_SIDE || meta.height > MAX_SIDE) {
+        !meta.width || !meta.height || meta.width > maxSide || meta.height > maxSide) {
       throw invalidImage();
     }
     output = await image.autoOrient().webp({ quality: 82 }).toBuffer();
@@ -50,19 +50,28 @@ async function preparePortfolioImage(file: Blob) {
 type Storage = ReturnType<typeof createAdminSupabaseClient>["storage"];
 
 // Never forward provider errors, which can contain signed URLs or request details.
-async function withPortfolioBucket<T>(
+async function withBucket<T>(
+  bucketName: typeof PORTFOLIO_BUCKET | typeof PROFILE_IMAGE_BUCKET,
   operation: (bucket: ReturnType<Storage["from"]>) => Promise<T>,
 ) {
   try {
-    return await operation(createAdminSupabaseClient().storage.from(PORTFOLIO_BUCKET));
+    return await operation(createAdminSupabaseClient().storage.from(bucketName));
   } catch {
-    throw new AppError("Portfolio storage operation failed.", 500, "INTERNAL_ERROR");
+    throw new AppError(bucketName === PORTFOLIO_BUCKET ? "Portfolio storage operation failed." : "Profile storage operation failed.", 500, "INTERNAL_ERROR");
   }
 }
 
 // Request-scoped only. The API must authorize the action first and pass its
 // authenticated Vendor ID as a precondition. Never cache this across requests.
 export async function authorizePortfolioStorage(expectedVendorId: string) {
+  return authorizeImages(expectedVendorId, PORTFOLIO_BUCKET);
+}
+
+export async function authorizeAvatarStorage(expectedVendorId: string) {
+  return authorizeImages(expectedVendorId, PROFILE_IMAGE_BUCKET);
+}
+
+async function authorizeImages(expectedVendorId: string, bucket: typeof PORTFOLIO_BUCKET | typeof PROFILE_IMAGE_BUCKET) {
   const user = await requireAuth();
   requireRole(user, "vendor");
   if (user.account_status !== "active") {
@@ -76,10 +85,16 @@ export async function authorizePortfolioStorage(expectedVendorId: string) {
     throw new AppError("Vendor session changed.", 409, "CONFLICT");
   }
 
+  const avatar = bucket === PROFILE_IMAGE_BUCKET;
+  const owner = avatar ? user.user_id : vendorId;
+  if (!owner || !UUID.test(owner)) throw new AppError("Invalid image owner.", 403, "FORBIDDEN");
+  const withOwnedBucket = <T>(operation: (client: ReturnType<Storage["from"]>) => Promise<T>) =>
+    withBucket(bucket, operation);
+
   // Signing and removal accept only keys from owner-filtered records or
   // this request's own upload result. Never pass a request body or URL here.
   function requireOwnedKey(key: string) {
-    const prefix = vendorId + "/";
+    const prefix = owner + "/";
     if (typeof key !== "string" || !key.startsWith(prefix) || !key.endsWith(".webp") ||
         !UUID.test(key.slice(prefix.length, -".webp".length))) {
       throw new AppError("Portfolio image not found.", 404, "NOT_FOUND");
@@ -87,14 +102,15 @@ export async function authorizePortfolioStorage(expectedVendorId: string) {
   }
 
   return {
+    requireOwnedKey,
     // The caller can record the key before attempting a write whose outcome
     // may be unknown if Storage accepts it but the response is lost.
     async prepareUpload(file: Blob) {
-      const bytes = await preparePortfolioImage(file);
-      const key = vendorId + "/" + randomUUID() + ".webp";
+      const bytes = await prepareImage(file, avatar ? 512 : MAX_SIDE);
+      const key = owner + "/" + randomUUID() + ".webp";
       return Object.freeze({
         key,
-        upload: () => withPortfolioBucket(async (bucket) => {
+        upload: () => withOwnedBucket(async (bucket) => {
           const { data, error } = await bucket.upload(key, bytes, {
             contentType: IMAGE_MIME, upsert: false,
           });
@@ -105,7 +121,7 @@ export async function authorizePortfolioStorage(expectedVendorId: string) {
     },
     async sign(key: string) {
       requireOwnedKey(key);
-      return withPortfolioBucket(async (bucket) => {
+      return withOwnedBucket(async (bucket) => {
         const { data, error } = await bucket.createSignedUrl(key, SIGNED_URL_SECONDS);
         if (error || !data?.signedUrl || new URL(data.signedUrl).protocol !== "https:") {
           throw new Error();
@@ -115,7 +131,7 @@ export async function authorizePortfolioStorage(expectedVendorId: string) {
     },
     async remove(key: string) {
       requireOwnedKey(key);
-      return withPortfolioBucket(async (bucket) => {
+      return withOwnedBucket(async (bucket) => {
         const { data, error } = await bucket.remove([key]);
         if (error || data?.length !== 1 || data[0].name !== key) throw new Error();
       });

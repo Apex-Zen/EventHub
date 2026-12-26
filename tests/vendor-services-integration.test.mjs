@@ -401,6 +401,7 @@ test("Dashboard and Profile previews consume the same confirmed names, prices an
   const { render, modules } = components(app);
   const DashboardCard = load("components/vendor/VendorServicesCard.tsx", modules).default;
   const Profile = load("app/vendor/profile/page.tsx", {
+    "../portfolio/store": { useVendorPortfolio: () => ({ photos: [] }) },
     ...modules, "./client": { categoryName: () => "Photo" },
     "./store": { useVendorProfile: () => ({ profile: { form: { businessName: "Business" } } }) },
   }).default;

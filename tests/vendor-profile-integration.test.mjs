@@ -184,6 +184,7 @@ function editForm({ api, store }) {
   let cursor = 0;
   const react = {
     useEffect() {},
+    useRef(initial) { return { current: initial }; },
     useState(initial) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = initial;
@@ -223,7 +224,7 @@ function editForm({ api, store }) {
   };
 }
 
-test("edit form disables uploads and keeps unsaved fields only for the same Vendor", async () => {
+test("edit form enables photo selection and keeps unsaved fields only for the same Vendor", async () => {
   const app = harness();
   const render = editForm(app);
   await app.store.load();
@@ -231,8 +232,9 @@ test("edit form disables uploads and keeps unsaved fields only for the same Vend
   assert.equal(form("profile-category").value, vendor.category_id);
   assert.equal(form("Lighting").value, vendor.category_id);
   assert.equal(form("profile-age"), undefined);
-  assert.equal(form("Change photo").disabled, true);
-  assert.match(form(form("Change photo")["aria-describedby"]).children, /unavailable/);
+  assert.equal(form("Change photo").disabled, false);
+  assert.equal(typeof form("Change photo").onClick, "function");
+  assert.match(form(form("Change photo")["aria-describedby"]).children, /JPG or PNG/);
   form("profile-business-name").onChange({ target: { value: "Unsaved studio" } });
   app.handlers.profile = () => ok({ ...vendor, full_name: "Refreshed" });
   await app.store.load();
@@ -270,6 +272,9 @@ test("last consumer cleanup cancels pending work and removes browser listeners",
   let resolve;
   handlers.profile = () => new Promise((done) => { resolve = done; });
   const events = new EventTarget();
+  let timerActive = false;
+  events.setInterval = () => { timerActive = true; return 1; };
+  events.clearInterval = id => { assert.equal(id, 1); timerActive = false; };
   const hooks = {};
   const file = new URL("../app/vendor/profile/store.ts", import.meta.url);
   const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -283,7 +288,9 @@ test("last consumer cleanup cancels pending work and removes browser listeners",
   });
   let calls = 0;
   const unmount = hooks.useVendorProfile()(() => calls++);
+  assert.equal(timerActive, true);
   unmount();
+  assert.equal(timerActive, false);
   const before = calls;
   events.dispatchEvent(new Event("visibilitychange"));
   resolve(ok(vendor));

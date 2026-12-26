@@ -4,8 +4,9 @@ import Image from 'next/image';
 import React, { useEffect, useRef, useState } from 'react';
 
 type PendingPhoto = { id: string; file: File; url: string };
-import { preparePhoto } from '../prepare-photo';
-import { portfolioStore } from './store';
+import { useVendorPortfolio } from './store';
+import { useVendorProfile } from '../profile/store';
+import { changeImage } from '../image-client';
 
 function TrashIcon({ className }: { className: string }) {
   return (
@@ -24,10 +25,18 @@ function formatFileSize(size: number): string {
 }
 
 export default function VendorPortfolio() {
+  const { profile, session, error } = useVendorProfile();
+  if (!profile) return <div className="max-w-6xl mx-auto p-6 bg-page" role={error ? 'alert' : 'status'}>
+    {error || 'Loading portfolio…'}
+  </div>;
+  return <Gallery key={session} vendorId={profile.vendorId} />;
+}
+
+function Gallery({ vendorId }: { vendorId: string }) {
   const [pending, setPending] = useState<PendingPhoto[]>([]);
-  const photos = portfolioStore.useValue();
+  const { photos, loading, error, reload } = useVendorPortfolio();
   const [uploading, setUploading] = useState(false);
-  const uploadingRef = useRef(false);
+  const mutation = useRef<AbortController | null>(null);
   const [photoToDeleteId, setPhotoToDeleteId] = useState<string | null>(null);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -41,6 +50,7 @@ export default function VendorPortfolio() {
   useEffect(() => {
     const objectUrls = objectUrlsRef.current;
     return () => {
+      mutation.current?.abort();
       objectUrls.forEach((url) => URL.revokeObjectURL(url));
       objectUrls.clear();
     };
@@ -60,7 +70,7 @@ export default function VendorPortfolio() {
   }, [photoToDeleteId]);
 
   function addFiles(files: FileList | File[]) {
-    if (uploadingRef.current) return;
+    if (mutation.current) return;
     const availableSlots = Math.max(0, 12 - pending.length);
     const addedPhotos: PendingPhoto[] = [];
     const errors: string[] = [];
@@ -99,7 +109,7 @@ export default function VendorPortfolio() {
   }
 
   function removePendingPhoto(id: string) {
-    if (uploadingRef.current) return;
+    if (mutation.current) return;
     const photo = pending.find((item) => item.id === id);
     if (photo) {
       URL.revokeObjectURL(photo.url);
@@ -109,7 +119,7 @@ export default function VendorPortfolio() {
   }
 
   function handleCancel() {
-    if (!uploadingRef.current) clearPending();
+    clearPending();
   }
 
   function clearPending() {
@@ -122,40 +132,29 @@ export default function VendorPortfolio() {
   }
 
   async function handleUpload() {
-    if (pending.length === 0 || uploadingRef.current) return;
-
-    uploadingRef.current = true;
+    if (mutation.current || !pending.length) return;
+    const controller = new AbortController();
+    mutation.current = controller;
     setUploading(true);
+    setUploadErrors([]);
     try {
-      const uploadedPhotos: Array<{ id: string; url: string; alt: string }> = [];
       for (const photo of pending) {
-        uploadedPhotos.push({
-          id: photo.id,
-          url: await preparePhoto(photo.file, 1_280),
-          alt: photo.file.name.replace(/\.[^.]+$/, '') || 'Uploaded portfolio photo',
-        });
+        if (controller.signal.aborted) return;
+        await changeImage(vendorId, controller.signal, { method: 'POST', file: photo.file });
+        if (controller.signal.aborted) return;
+        URL.revokeObjectURL(photo.url);
+        objectUrlsRef.current.delete(photo.url);
+        setPending(items => items.filter(item => item.id !== photo.id));
       }
-
-      if (!portfolioStore.set((current) => [...uploadedPhotos, ...current])) {
-        setUploadErrors(['Photos could not be saved. Browser storage is unavailable or full.']);
-        return;
-      }
-      clearPending();
-      setToast({ title: 'Photos saved', message: 'Your portfolio was updated in this browser.' });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      setUploadErrors([message.startsWith('Image dimensions')
-        ? 'One or more images exceed 16 megapixels.'
-        : message.startsWith('Image input exceeds')
-          ? 'One or more image files exceed 10 MB.'
-          : message.startsWith('The compressed image exceeds')
-            ? 'A compressed image exceeds the 1 MB storage limit. Your selections are unchanged.'
-            : message.startsWith('Unsupported or malformed image')
-              ? 'One or more files are not valid JPEG or PNG images.'
-              : 'Photo processing failed. Your selections are unchanged.']);
+      setToast({ title: 'Photos saved', message: 'Your portfolio was updated.' });
+    } catch {
+      if (!controller.signal.aborted) setUploadErrors(['Upload not confirmed. Check your gallery before retrying the remaining photos.']);
     } finally {
-      uploadingRef.current = false;
-      setUploading(false);
+      mutation.current = null;
+      if (!controller.signal.aborted) {
+        setUploading(false);
+        reload();
+      }
     }
   }
 
@@ -164,17 +163,26 @@ export default function VendorPortfolio() {
     setPhotoToDeleteId(null);
   }
 
-  function deletePhoto() {
-    if (!photoToDelete) return;
-
-    if (!portfolioStore.set((current) => current.filter((photo) => photo.id !== photoToDelete.id))) {
-      closePhotoDialog();
-      setToast({ title: 'Photo could not be deleted', message: 'Browser storage is unavailable.' });
-      return;
+  async function deletePhoto() {
+    if (!photoToDelete || mutation.current) return;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setUploading(true);
+    try {
+      const result = await changeImage(vendorId, controller.signal, { method: 'DELETE', id: photoToDelete.id });
+      if (!controller.signal.aborted) setToast({ title: 'Photo removed', message: result.cleanupFailed ?
+        'Removed from the gallery, but file cleanup failed.' : 'The photo was removed from your portfolio.' });
+    } catch {
+      if (!controller.signal.aborted) setToast({ title: 'Deletion not confirmed', message: 'Check your gallery before retrying.' });
+    } finally {
+      mutation.current = null;
+      if (!controller.signal.aborted) {
+        closePhotoDialog();
+        setUploading(false);
+        reload();
+        uploadButtonRef.current?.focus({ preventScroll: true });
+      }
     }
-    closePhotoDialog();
-    uploadButtonRef.current?.focus({ preventScroll: true });
-    setToast({ title: 'Photo deleted', message: 'The photo was removed from your portfolio.' });
   }
 
   return (
@@ -199,19 +207,13 @@ export default function VendorPortfolio() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Portfolio</h1>
-          <p className="text-sm text-ink-600">Gallery changes are saved in this browser.</p>
+          <p className="text-sm text-ink-600">Gallery changes are saved to your portfolio.</p>
         </div>
         <button
           ref={uploadButtonRef}
           type="button"
           disabled={uploading}
-          onClick={() => {
-            if (pending.length > 0) {
-              handleUpload();
-            } else {
-              inputRef.current?.click();
-            }
-          }}
+          onClick={() => pending.length ? handleUpload() : inputRef.current?.click()}
           className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm"
         >
           Upload photo
@@ -290,8 +292,8 @@ export default function VendorPortfolio() {
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
-              onClick={handleUpload}
               disabled={uploading}
+              onClick={handleUpload}
               className="px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm"
             >
               Upload {pending.length} photo{pending.length === 1 ? '' : 's'}
@@ -309,7 +311,9 @@ export default function VendorPortfolio() {
       )}
 
       {/* Portfolio Photo Grid */}
-      {photos.length > 0 ? (
+      {loading || error ? (
+        <p role={error ? 'alert' : 'status'} className="text-sm text-ink-600">{error || 'Loading portfolio…'}</p>
+      ) : photos.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {photos.map((photo) => (
             <div key={photo.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-green-50/40 shadow-sm hover:border-green-500/40 hover:shadow-md motion-safe:transition-shadow">
@@ -323,6 +327,7 @@ export default function VendorPortfolio() {
               />
               <button
                 type="button"
+                disabled={uploading}
                 aria-label="Delete photo"
                 aria-describedby={`portfolio-photo-${photo.id}`}
                 title="Delete photo"
@@ -376,6 +381,7 @@ export default function VendorPortfolio() {
               </button>
               <button
                 type="button"
+                disabled={uploading}
                 onClick={deletePhoto}
                 className="px-5 py-2.5 rounded-md bg-green-600 text-sm font-medium text-white hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-500 motion-safe:transition-colors"
               >

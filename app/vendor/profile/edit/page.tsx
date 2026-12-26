@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { changeImage } from '../../image-client';
 import Link from 'next/link';
 import { profileStore, useVendorProfile } from '../store';
 import { categoryName, validateForm, type ProfileForm } from '../client';
@@ -9,6 +10,10 @@ const districts = ['Colombo', 'Gampaha', 'Kandy'];
 
 export default function EditVendorProfile() {
   const state = useVendorProfile();
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = useRef<AbortController | null>(null);
+  const [changing, setChanging] = useState(false);
+  useEffect(() => () => { upload.current?.abort(); }, [state.session]);
   const { profile, categories, categoryError, error, saving, session } = state;
   const [draft, setDraft] = useState<{ session: number; fields: Partial<ProfileForm> } | null>(null);
   const [validation, setValidation] = useState<{ session: number; errors: ReturnType<typeof validateForm> } | null>(null);
@@ -29,6 +34,24 @@ export default function EditVendorProfile() {
   );
 
   const { vendorId, form: saved, photoUrl } = profile;
+  async function changePhoto(file: File) {
+    if (saving || upload.current) return;
+    const controller = new AbortController();
+    upload.current = controller;
+    setChanging(true);
+    try {
+      const result = await changeImage(vendorId, controller.signal, { method: 'PUT', file });
+      if (!controller.signal.aborted) setToast({ session, title: 'Photo updated',
+        message: result.cleanupFailed ? 'Previous file cleanup failed.' : 'Your profile photo was updated.' });
+    } catch {
+      if (!controller.signal.aborted) setToast({ session, title: 'Photo update not confirmed',
+        message: 'Check your profile and image before retrying.' });
+    } finally {
+      upload.current = null;
+      setChanging(false);
+      if (!controller.signal.aborted && session === profileStore.snapshot().session) void profileStore.load();
+    }
+  }
   // Background refreshes can update untouched fields but never another Vendor's draft.
   const form = { ...saved, ...(draft?.session === session ? draft.fields : {}) };
   const category = categoryName(categories, form.category);
@@ -88,7 +111,7 @@ export default function EditVendorProfile() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || changing}
             aria-busy={saving}
             className="px-5 py-2.5 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm"
           >
@@ -109,15 +132,21 @@ export default function EditVendorProfile() {
               {photoUrl && <img src={photoUrl} alt="Profile" className="w-full h-full object-cover" />}
             </div>
             <div>
+              <input hidden type="file" ref={picker} accept="image/jpeg,image/png" onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void changePhoto(file);
+              }} />
               <button
                 type="button"
-                disabled
+                disabled={saving || changing}
+                onClick={() => picker.current?.click()}
                 aria-describedby="profile-photo-help"
                 className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-sm hover:bg-gray-50 mb-1"
               >
                 Change photo
               </button>
-              <p id="profile-photo-help" className="text-xs text-gray-400" role="note">Photo uploads are unavailable for now.</p>
+              <p id="profile-photo-help" className="text-xs text-gray-400" role="note">JPG or PNG, up to 10 MB.</p>
             </div>
           </div>
 

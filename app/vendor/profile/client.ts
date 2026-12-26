@@ -219,8 +219,22 @@ export function createProfileStore() {
       if (!controller.signal.aborted) publish({ ...current, saving: false });
     }
   }
+  async function refreshPhoto() {
+    const { profile } = current;
+    if (!profile || current.saving) return;
+    const controller = new AbortController();
+    pending = controller;
+    try {
+      const fresh = readProfile(await request('profile', controller.signal));
+      if (controller.signal.aborted || pending !== controller || current.profile !== profile) return;
+      if (fresh.vendorId !== profile.vendorId) return invalidate(sessionChanged);
+      if (fresh.photoUrl !== profile.photoUrl) publish({ ...current, profile: { ...profile, photoUrl: fresh.photoUrl } });
+    } catch (error) {
+      if (!controller.signal.aborted && pending === controller && error instanceof AccessError) invalidate(error.message);
+    }
+  }
   return {
-    load, suspend, clear: () => invalidate(''), save, snapshot: () => current,
+    load, refreshPhoto, suspend, clear: () => invalidate(''), save, snapshot: () => current,
     subscribe(notify: () => void) {
       listeners.add(notify);
       return () => { listeners.delete(notify); };
