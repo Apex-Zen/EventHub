@@ -1,12 +1,7 @@
-'use client';
+import type { VendorData } from "@/lib/server/dashboard-page";
+import Link from "next/link";
 
-import React from 'react';
-import Link from 'next/link';
-
-import { portfolioStore } from '@/app/vendor/portfolio/store';
-
-export default function VendorPortfolioCard() {
-  const photos = portfolioStore.useValue();
+export default function VendorPortfolioCard({ photos }: { photos: VendorData["portfolio"] }) {
   return (
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-fit">
       <div className="flex items-center justify-between mb-4">
@@ -17,11 +12,12 @@ export default function VendorPortfolioCard() {
       </div>
 
       <div className="grid grid-cols-4 gap-3">
+        {!photos.length && <p className="col-span-full text-sm text-gray-500">No photos yet.</p>}
         {photos.slice(0, 4).map((photo) => (
-          <div key={photo.id} className="aspect-[4/3] rounded-lg overflow-hidden bg-gray-100">
+          <div key={photo.portfolio_id} className="aspect-[4/3] rounded-lg overflow-hidden bg-gray-100">
             <img
-              src={photo.url}
-              alt={photo.alt}
+              src={photo.image_url}
+              alt={photo.description ?? ""}
               className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
             />
           </div>

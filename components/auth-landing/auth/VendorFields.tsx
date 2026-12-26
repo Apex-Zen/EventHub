@@ -3,6 +3,7 @@ import TextField from "@/components/auth-landing/TextField";
 
 
 export type VendorFieldsProps = {
+  hideEmail?: boolean;
   values: {
     firstName: string;
     lastName: string;
@@ -27,7 +28,7 @@ export type VendorFieldsProps = {
   };
 };
 
-export default function VendorFields({ values, actions }: VendorFieldsProps) {
+export default function VendorFields({ values, actions, hideEmail }: VendorFieldsProps) {
   const { firstName, lastName, email, phoneNumber, serviceCategory, businessRegistrationNumber, nicNumber, identityDocument } = values;
   const { setFirstName, setLastName, setEmail, setPhoneNumber, setServiceCategory, setBusinessRegistrationNumber, setNicNumber, setIdentityDocument, setError, resetMessages } = actions;
   return (
@@ -60,7 +61,7 @@ export default function VendorFields({ values, actions }: VendorFieldsProps) {
         </div>
       </div>
       <div className="field-row">
-        <div className="field">
+        {!hideEmail && (<div className="field">
           <TextField
             id="email"
             label="Email"
@@ -71,7 +72,7 @@ export default function VendorFields({ values, actions }: VendorFieldsProps) {
             onValueChange={setEmail}
             required
           />
-        </div>
+        </div>)}
         <div className="field">
           <TextField
             id="phone-number"
