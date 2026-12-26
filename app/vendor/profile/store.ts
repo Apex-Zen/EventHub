@@ -1,22 +1,39 @@
-import { createBrowserStore, isPhotoUrl, isRecord, isText } from '../browser-store';
+'use client';
 
-const initialProfile = {
-  form: {
-    businessName: 'Lens & Light Studio',
-    contactName: 'Demo Vendor',
-    category: 'Photography',
-    district: 'Colombo',
-    age: '34',
-    description:
-      'Wedding and event photography since 2014. Two photographers, drone coverage on request, edited album in four weeks. Based in Nugegoda, travel anywhere in the Western Province.',
-  },
-  photoUrl: '/vendor-images/studioprofile.jpg',
-};
+import { useSyncExternalStore } from 'react';
+import { createProfileStore, initial } from './client';
 
-export const profileStore = createBrowserStore('profile', initialProfile, (value): value is typeof initialProfile =>
-  isRecord(value) && isPhotoUrl(value.photoUrl) && isRecord(value.form) &&
-  isText(value.form.businessName, 120) && isText(value.form.contactName, 120) &&
-  isText(value.form.category, 80) && isText(value.form.district, 80) &&
-  typeof value.form.age === 'string' && /^(?:1[89]|[2-7]\d|80)$/.test(value.form.age) &&
-  isText(value.form.description, 600),
-{ memoryOnly: true });
+export const profileStore = createProfileStore();
+let consumers = 0;
+
+function refreshSession() {
+  if (document.hidden) profileStore.suspend();
+  else void profileStore.load();
+}
+
+function restorePage(event: PageTransitionEvent) {
+  if (event.persisted) refreshSession();
+}
+
+function subscribe(notify: () => void) {
+  const unsubscribe = profileStore.subscribe(notify);
+  if (++consumers === 1) {
+    document.addEventListener('visibilitychange', refreshSession);
+    window.addEventListener('pagehide', profileStore.suspend);
+    window.addEventListener('pageshow', restorePage);
+    refreshSession();
+  }
+  return () => {
+    unsubscribe();
+    if (--consumers === 0) {
+      document.removeEventListener('visibilitychange', refreshSession);
+      window.removeEventListener('pagehide', profileStore.suspend);
+      window.removeEventListener('pageshow', restorePage);
+      profileStore.clear();
+    }
+  };
+}
+
+export function useVendorProfile() {
+  return useSyncExternalStore(subscribe, profileStore.snapshot, () => initial);
+}

@@ -10,6 +10,13 @@ import VendorDiaryCard from '@/components/vendor/VendorDiaryCard';
 
 export default async function DashboardPage() {
   const {dashboard, score, month, today, photo, request} = await vendorDashboard();
+  // Pass only the display fields to the client-side stores.
+  const { vendor_id, business_name, category, district, verification_status } = dashboard.profile;
+  const profile = { vendor_id, business_name, category, district, verification_status };
+  const services = dashboard.services.filter(row => row.is_active).map(row => ({
+    id: row.service_id, name: row.service_name, duration: row.duration ?? "",
+    price: row.base_price.toLocaleString("en-LK", { maximumFractionDigits: 2 }),
+  }));
   const hour = Number(new Date().toLocaleString("en-GB",{timeZone:"Asia/Colombo",hour:"2-digit",hourCycle:"h23"}));
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -28,14 +35,14 @@ export default async function DashboardPage() {
           <VendorPackageRequest request={request} count={dashboard.pendingRequests} />
         </div>
         <div className="lg:col-span-1">
-          <VendorProfileCard profile={dashboard.profile} photoUrl={photo} score={score} />
+          <VendorProfileCard profile={profile} photoUrl={photo} score={score} />
         </div>
       </div>
 
       {/* Row 2: Services & Reviews */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         <div className="lg:col-span-2">
-          <VendorServicesCard services={dashboard.services} />
+          <VendorServicesCard initial={services} />
         </div>
         <div className="lg:col-span-1">
           <VendorReviewsCard reviews={dashboard.reviews} score={score} />

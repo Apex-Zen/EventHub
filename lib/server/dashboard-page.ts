@@ -24,8 +24,8 @@ export async function navigationAccount(role: "client" | "vendor") {
 
 export type VendorData = {
   userName: string;
-  profile: { business_name:string; category:string; district:string|null; verification_status:string };
-  services: { service_id:string; service_name:string; base_price:number; is_active:boolean }[];
+  profile: { vendor_id:string; business_name:string; category:string; district:string|null; verification_status:string };
+  services: { service_id:string; duration?:string|null; service_name:string; base_price:number; is_active:boolean }[];
   portfolio: { portfolio_id:string; image_url:string; description:string|null }[];
   reviews: { review_id:string; rating:number; comment:string|null; created_at:string }[];
   availability: { available_date:string; availability_status:string }[];

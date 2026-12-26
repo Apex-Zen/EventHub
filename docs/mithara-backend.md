@@ -2,9 +2,20 @@
 
 This branch uses the Next.js API and Supabase architecture from origin/develop. Run commands in the EventHub-mithara-backend checkout. No Express server is required. Continue with Google uses Supabase. The email/password forms and role dashboards also use Supabase. Both dashboards require an active session.
 
+## Migration order on this branch
+
+Two independent pairs use the same numeric prefixes. Identify scripts by full filename. For a fresh database, after 001–009 and the seed, apply these once in order.
+
+1. `010_document_shared_select_grants.sql` grants shared reads.
+2. `011_align_vendor_profile_and_services.sql` checks existing privileges and duplicate active names, adds service duration and grants editing rights.
+3. `010_account_onboarding.sql` adds account enrollment, login lookup and identity guards.
+4. `011_account_dashboards.sql` adds the dashboard function.
+
+On an existing database, compare the applied scripts with this list first. Do not replay the account pair if it was already applied. The vendor alignment script is not repeatable. If its checks fail, review the specific grants and records with the database owner. Do not remove the safeguards. Before adopting automation keyed by numeric versions, coordinate unique versions and reconcile the recorded migration history with the team.
+
 ## Local configuration
 
-1. Use a development Supabase project. For a new database apply database/migrations/001 through 009 in numeric order, then database/seeds/001_initial_data.sql. If the team has already applied these files, skip this step. Run 010_account_onboarding.sql and 011_account_dashboards.sql in order with the Supabase SQL editor. Use one migration path and avoid replaying the complete schema over an existing project.
+1. Use a development Supabase project. For a new database apply database/migrations/001 through 009 in numeric order, then database/seeds/001_initial_data.sql. If the team has already applied these files, skip this step. Use the full filenames and order above in the Supabase SQL editor. Use one migration path and avoid replaying the complete schema over an existing project.
 2. Create .env.local at the checkout root using the project URL and keys from Supabase. Generate the encryption key once with the command below, store it privately and back it up. Changing it without migrating existing vendor evidence makes that evidence unreadable.
 
 ~~~powershell
@@ -88,7 +99,7 @@ Send same-origin JSON requests and keep cookies. Success responses contain succe
 | client/dashboard | GET | Own events grouped by tabCategory and booking counts |
 | vendor/dashboard | GET | Profile, services, portfolio, availability, assignments, ten newest reviews, pending requests and payout totals. Totals assume gross amount less commission and Sri Lanka calendar months. |
 | client/profile | GET, PATCH | Read profile or update district and address |
-| vendor/profile | GET, PATCH | Read profile or update business_name, district and description |
+| vendor/profile | GET, PATCH | Owner profile fields are returned directly. Update full_name separately from business_name, category_id, district and description |
 
 For deployment, configure ingress rate limits on authentication requests, body limits compatible with base64 uploads, email delivery limits, and private logging that excludes credentials, codes, identity data and OAuth query strings. Existing local-storage demo accounts must register with Supabase. Payment execution and approval workflows are outside these routes.
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import LocationIcon from '@/components/shared/icons/LocationIcon';
 import { removeLegacyVendorDemoData, resetVendorDemoSession } from '@/app/vendor/browser-store';
+import { useVendorProfile } from '@/app/vendor/profile/store';
 import { logout, type NavigationAccount } from "@/lib/dashboard-session";
 
 const menuItems = [
@@ -23,7 +24,11 @@ const menuItems = [
 ];
 
 export default function VendorSidebar({account}: {account: NavigationAccount}) {
-  const photoUrl = account?.image;
+  const { profile, session, error } = useVendorProfile();
+  const initial = session === 0 && !error ? account : null;
+  const name = profile?.form.contactName ?? initial?.name;
+  const business = profile?.form.businessName ?? initial?.business;
+  const photoUrl = profile ? profile.photoUrl : initial?.image;
   const pathname = usePathname();
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -31,7 +36,7 @@ export default function VendorSidebar({account}: {account: NavigationAccount}) {
   useEffect(() => { if (!account) removeLegacyVendorDemoData(); }, [account]);
 
   async function handleLogout() {
-    if (account) {
+    if (account || profile) {
       if (!await logout()) setLogoutError(true);
     } else if (resetVendorDemoSession()) window.location.replace('/');
     else setLogoutError(true);
@@ -80,10 +85,10 @@ export default function VendorSidebar({account}: {account: NavigationAccount}) {
           className="flex flex-1 min-w-0 items-center gap-3 rounded-md p-1 -m-1 hover:bg-gray-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
         >
           {/* Profile Avatar with Initials */}
-          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm">{photoUrl ? <img src={photoUrl} alt="" className="size-full rounded-full object-cover" /> : account?.name[0]}</div>
+          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm">{photoUrl ? <img src={photoUrl} alt="" className="size-full rounded-full object-cover" /> : name?.[0]}</div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-gray-900" title={account?.name}>{account?.name}</div>
-            <div className="truncate text-xs text-gray-500" title={account?.business}>{account?.business}</div>
+            <div className="truncate text-sm font-semibold text-gray-900" title={name}>{name}</div>
+            <div className="truncate text-xs text-gray-500" title={business}>{business}</div>
           </div>
         </Link>
         <button
