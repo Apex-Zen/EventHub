@@ -1,4 +1,5 @@
 import { requireAuth, requireRole } from "@/lib/server/auth";
+import { authorizeAvatarStorage } from "@/lib/server/vendor-images";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import {
@@ -45,7 +46,13 @@ export async function GET() {
       throw new AppError("Vendor profile not found.", 404, "NOT_FOUND");
     }
 
-    return apiOk({
+    let photo = user.profile_image;
+    if (photo && !/^(https:\/\/|\/)/i.test(photo)) {
+      const storage = await authorizeAvatarStorage(vendor.vendor_id);
+      // A missing object must not lock the owner out of profile editing.
+      photo = await storage.sign(photo).catch(() => null);
+    }
+    const response = apiOk({
       vendor_id: vendor.vendor_id,
       business_name: vendor.business_name,
       category_id: vendor.category_id,
@@ -53,8 +60,10 @@ export async function GET() {
       description: vendor.description,
       verification_status: vendor.verification_status,
       full_name: user.full_name,
-      profile_image: user.profile_image,
+      profile_image: photo,
     });
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     return handleApiError(error);
   }
