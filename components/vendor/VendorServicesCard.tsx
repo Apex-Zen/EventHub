@@ -1,16 +1,12 @@
 'use client';
 
-import type { Service } from '@/app/vendor/services/client';
+import React from 'react';
 import Link from 'next/link';
 
 import { servicesStore, useVendorServices } from '@/app/vendor/services/store';
 
-export default function VendorServicesCard({ initial }: { initial?: Service[] } = {}) {
-  const live = useVendorServices();
-  const { error } = live;
-  const preview = live.session === 0 && live.loading && !error ? initial : undefined;
-  const services = preview ?? live.services;
-  const message = preview ? (preview.length ? "" : "No services yet.") : live.message;
+export default function VendorServicesCard() {
+  const { services, message, error } = useVendorServices();
   return (
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-full">
       <div className="flex items-center justify-between mb-4">
@@ -30,7 +26,7 @@ export default function VendorServicesCard({ initial }: { initial?: Service[] } 
             <span className="font-medium text-gray-800">{service.name}</span>
             <div className="flex items-center gap-6">
               <span className="text-xs text-gray-400">{service.duration || '—'}</span>
-              <span className="font-bold text-gray-900 min-w-16 text-right">LKR {service.price}</span>
+              <span className="font-bold text-gray-900 w-16 text-right">{service.price}</span>
             </div>
           </div>
         ))}
