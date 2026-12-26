@@ -99,19 +99,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number) {
   });
 }
 
-function blobToDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('The compressed image could not be read.'));
-    };
-    reader.onerror = () => reject(reader.error ?? new Error('The compressed image could not be read.'));
-    reader.onabort = () => reject(new Error('Reading the compressed image was interrupted.'));
-    reader.readAsDataURL(blob);
-  });
-}
-
 export async function preparePhoto(file: File, maxSide: number) {
   if (!Number.isFinite(maxSide) || maxSide < 1) {
     throw new Error('A valid maximum image dimension is required.');
@@ -159,15 +146,11 @@ export async function preparePhoto(file: File, maxSide: number) {
     if (!blob || blob.size > MAX_OUTPUT_BYTES) {
       throw new Error('The compressed image exceeds the 1 MB storage limit.');
     }
-    if (blob.type !== 'image/webp' && blob.type !== 'image/png') {
+    if (blob.type !== 'image/webp') {
       throw new Error('The browser returned an unsupported image format.');
     }
 
-    const dataUrl = await blobToDataUrl(blob);
-    if (dataUrl.length > 1_400_000) {
-      throw new Error('The compressed image exceeds the browser storage limit.');
-    }
-    return dataUrl;
+    return blob;
   } finally {
     if (canvas) {
       canvas.width = 0;
