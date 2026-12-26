@@ -3,12 +3,16 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { packageRequestHref, requestStatus, type PackageRequestStatus } from './request-data';
-import { usePackageRequests } from './use-package-requests';
+import { LiveRequests } from './live-requests';
+import type { LiveRequest } from './client';
 
 const filters = ['all', 'pending', 'accepted', 'rejected', 'expired'] as const;
 
 export default function VendorPackageRequestsPage() {
-  const requests = usePackageRequests();
+  return <LiveRequests view={RequestList} />;
+}
+
+function RequestList({ requests }: { requests: LiveRequest[] }) {
   const [filter, setFilter] = useState<'all' | PackageRequestStatus>('all');
   const visibleRequests = filter === 'all' ? requests : requests.filter((request) => request.status === filter);
 
@@ -43,7 +47,7 @@ export default function VendorPackageRequestsPage() {
 
       {visibleRequests.length === 0 ? (
         <p role="status" className="rounded-md border border-dashed border-line bg-white p-8 text-center text-sm text-ink-600">
-          No requests match this filter.
+          {requests.length ? 'No requests match this filter.' : 'No package requests yet.'}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -64,7 +68,7 @@ export default function VendorPackageRequestsPage() {
                   <dl className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-900">
                     <div>
                       <dt className="text-xs text-ink-500">Event date</dt>
-                      <dd>{request.date}{request.slot ? ` · ${request.slot}` : ''}</dd>
+                      <dd>{request.date}</dd>
                     </div>
                     {request.service && <div><dt className="text-xs text-ink-500">Service</dt><dd>{request.service}</dd></div>}
                     <div><dt className="text-xs text-ink-500">Price</dt><dd className="font-medium">{request.price}</dd></div>
