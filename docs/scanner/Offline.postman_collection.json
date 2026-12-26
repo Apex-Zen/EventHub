@@ -1,0 +1,228 @@
+{
+  "info": {
+    "name": "EventHub gate scanner offline",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "scannerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Issue test link",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/events/GFJN/links",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"scannerToken\", pm.response.json().path.split(\"token=\")[1]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:47832/api/scanner/events/GFJN",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VALID",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"VALID\"}"
+        }
+      }
+    },
+    {
+      "name": "Duplicate",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"VALID\"}"
+        }
+      }
+    },
+    {
+      "name": "PENDING",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"PENDING\"}"
+        }
+      }
+    },
+    {
+      "name": "REFUND",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"REFUND\"}"
+        }
+      }
+    },
+    {
+      "name": "WRONG",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"WRONG\"}"
+        }
+      }
+    },
+    {
+      "name": "UNKNOWN",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"GFJN\",\"code\":\"UNKNOWN\"}"
+        }
+      }
+    },
+    {
+      "name": "Incident",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:47832/api/scanner/events/GFJN/incidents",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{scannerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"description\":\"Queue at gate\"}"
+        }
+      }
+    },
+    {
+      "name": "Gate report",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:47832/api/scanner/events/GFJN/report",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CSV",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:47832/api/scanner/events/GFJN/report?format=csv",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    }
+  ]
+}
