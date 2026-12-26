@@ -1,6 +1,6 @@
 # Vendor and client accounts
 
-This branch uses the Next.js API and Supabase architecture from origin/develop. Run commands in the EventHub-mithara-backend checkout. No Express server is required. The existing UI still uses browser storage. None of its buttons or dashboard components call these new endpoints yet.
+This branch uses the Next.js API and Supabase architecture from origin/develop. Run commands in the EventHub-mithara-backend checkout. No Express server is required. Continue with Google uses Supabase. The email/password forms and role dashboards also use Supabase. Both dashboards require an active session.
 
 ## Local configuration
 
@@ -21,8 +21,8 @@ VENDOR_EVIDENCE_KEY=your_64_hex_characters
 
 Keep the secret and evidence key on the server. Never commit .env.local. SUPABASE_SERVICE_ROLE_KEY can replace SUPABASE_SECRET_KEY. Configure HTTPS for deployment, update the origin and allow only the exact callback URL for each environment.
 
-3. Enable Email and Confirm email in Supabase Auth. Include {{ .Token }} in the Confirm signup and Reset password email templates. Use six digits for compatibility with the existing form. Configure a sending domain and SMTP in Supabase for delivery outside your test team. The separate legacy /api/auth/email-verification endpoint cannot authenticate these users.
-4. In Google Cloud configure consent, add test users if in testing mode, and create a Web application OAuth client. Add http://localhost:3000 as the authorized JavaScript origin. For the authorized redirect URI copy the exact URL shown by the Supabase Google provider, typically https://PROJECT_REF.supabase.co/auth/v1/callback. Enable Google in Supabase and enter the Google client ID and secret there. Under Supabase Authentication URL Configuration set Site URL to http://localhost:3000 and allow http://localhost:3000/api/auth/callback. The Google secret stays in Supabase.
+3. Enable Email and Confirm email in Supabase Auth. Keep the default email links. Under Authentication → URL Configuration, add the app origin followed by /api/auth/callback and /api/auth/recovery to Redirect URLs. Keep existing team entries. Coordinate the production Site URL and SMTP with the project owner at deployment.
+4. In Google Cloud configure consent, add test users if in testing mode, and create a Web application OAuth client. Add http://localhost:3000 as the authorized JavaScript origin. For the authorized redirect URI copy the exact URL shown by the Supabase Google provider, typically https://PROJECT_REF.supabase.co/auth/v1/callback. Enable Google in Supabase and enter the Google client ID and secret there. Under Supabase Authentication URL Configuration allow http://localhost:3000/api/auth/callback. The Google secret stays in Supabase.
 5. Run npm ci on a fresh checkout, then npm run dev. Use port 3000 or update the origin and redirect settings. Run npm test for local tests.
 
 [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
@@ -40,6 +40,7 @@ function Invoke-EventHubPost($path, $body) {
 $email = Read-Host 'Test email'
 $password = Read-Host 'Test password' -MaskInput
 Invoke-EventHubPost 'auth/signup' @{email=$email; password=$password}
+# The command below requires a code template. For default email links use the browser for the whole flow.
 $code = Read-Host 'Email code'
 Invoke-EventHubPost 'auth/verify' @{email=$email; code=$code}
 Invoke-EventHubPost 'auth/onboard' @{role='Client';fullName='Test User';phoneNumber='0771234567';acceptedClientTerms=$true}
@@ -63,17 +64,9 @@ A vendor starts pending. Membership does not imply approval. Vendor registration
 
 ## Try Google
 
-Navigate to http://localhost:3000/api/auth/google in the browser. Use the same browser and host through the return from Google. Supabase handles the OAuth exchange and Next.js stores the session cookies. An enrolled user returns to the appropriate dashboard. A first-time user returns to /signup?onboarding=1. Until the frontend is integrated, complete the profile using a same-origin request in that browser, for example from the browser developer console on localhost.
+Choose Continue with Google on /login or /signup. Use the same browser and host through the return from Google. Returning users go to their dashboard. First-time users confirm their name, phone, role and terms on the profile setup page. Vendors also supply business details.
 
-~~~js
-const response = await fetch('/api/auth/onboard', {
-  method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({role:'Client',fullName:'Test User',phoneNumber:'0771234567',acceptedClientTerms:true})
-});
-console.log(await response.json());
-~~~
-
-Open /api/auth/me and /api/client/dashboard to verify the data. A request to /api/vendor/dashboard with the client session should return 403. Sign out using POST /api/auth/logout with JSON {}. The existing UI sign-out only clears its local demo state.
+Open /api/auth/me and /api/client/dashboard to verify the data. A request to /api/vendor/dashboard with the client session should return 403. Sign out using POST /api/auth/logout with JSON {}. The dashboard logout control ends the Supabase session.
 
 ## API contract
 
@@ -89,11 +82,20 @@ Send same-origin JSON requests and keep cookies. Success responses contain succe
 | auth/me | GET | Current enrolled account and destination |
 | auth/google and auth/callback | GET | Start via browser navigation. Callback is reserved for the provider. |
 | auth/forgot | POST | email |
-| auth/reset | POST | email, code, password, optional confirmPassword. Sign in again after resetting. |
+| auth/recovery | GET | Supabase password recovery callback. |
+| auth/reset | POST | fromLink true with recovery cookie, or email and code. Include password and optional confirmPassword. Sign in again after resetting. |
 | auth/logout | POST | Empty JSON object |
 | client/dashboard | GET | Own events grouped by tabCategory and booking counts |
 | vendor/dashboard | GET | Profile, services, portfolio, availability, assignments, ten newest reviews, pending requests and payout totals. Totals assume gross amount less commission and Sri Lanka calendar months. |
 | client/profile | GET, PATCH | Read profile or update district and address |
 | vendor/profile | GET, PATCH | Read profile or update business_name, district and description |
 
-For deployment, configure ingress rate limits on authentication requests, body limits compatible with base64 uploads, email delivery limits, and private logging that excludes credentials, codes, identity data and OAuth query strings. Existing local-storage demo accounts must register with Supabase. The desktop UI, SMS, payment execution and approval workflows are outside these routes.
+For deployment, configure ingress rate limits on authentication requests, body limits compatible with base64 uploads, email delivery limits, and private logging that excludes credentials, codes, identity data and OAuth query strings. Existing local-storage demo accounts must register with Supabase. Payment execution and approval workflows are outside these routes.
+
+## Password recovery
+
+Open /forgot-password or choose Forgot password on /login. Open the newest email link in the same browser that requested it. The link redirects through /api/auth/recovery to /reset-password?link=1. Submit a new password within ten minutes of opening the link. If it fails, request another email. Recovery credentials are separate from dashboard sessions.
+
+If custom templates later include {{ .Token }}, the code form also works. Use six digits for signup. After a refresh, /reset-password also accepts the email and code directly. An invalid or expired code leaves the form open. Request another reset returns to the address form without automatically sending another message. Successful resets request global sign-out. Existing access tokens can remain valid until expiry.
+
+SMS recovery is disabled by default. It requires a Supabase SMS provider, phone authentication, an existing confirmed phone in Supabase Auth and SMS_RECOVERY_ENABLED=true on the server. A profile contact number alone does not qualify. Enable SMS rate limits before deployment. Both endpoints accept method "sms" and phone in international format instead of email. No schema changes are needed.

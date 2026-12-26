@@ -1,35 +1,13 @@
-'use client';
+import type { VendorData } from "@/lib/server/dashboard-page";
 
-import React from 'react';
-import { formatLkr, useDemoPayoutSummary } from '@/app/vendor/payouts/data';
-import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
 
-export default function VendorStatCards() {
-  const pendingRequestCount = usePackageRequests().filter((request) => request.status === 'pending').length;
-  const payoutSummary = useDemoPayoutSummary();
+export default function VendorStatCards({data,month}: {data:VendorData;month:Date}) {
+  const money = (n:number) => "LKR " + n.toLocaleString("en-LK");
   const stats = [
-    {
-      title: 'Paid this month',
-      value: `LKR ${payoutSummary ? formatLkr(payoutSummary.paidAmount) : '—'}`,
-      subtext: payoutSummary
-        ? `${payoutSummary.reportingPeriod} · ${payoutSummary.paidCount} payout${payoutSummary.paidCount === 1 ? '' : 's'}`
-        : '—',
-    },
-    {
-      title: 'Pending payouts',
-      value: `LKR ${payoutSummary ? formatLkr(payoutSummary.pendingAmount) : '—'}`,
-      subtext: 'Demo ledger total · no delivery estimate',
-    },
-    {
-      title: 'Held in escrow',
-      value: `LKR ${payoutSummary ? formatLkr(payoutSummary.escrowAmount) : '—'}`,
-      subtext: 'Released at arrival and completion',
-    },
-    {
-      title: 'Requests waiting',
-      value: String(pendingRequestCount),
-      subtext: pendingRequestCount === 1 ? 'Answer within 48 hours' : 'Requests awaiting review',
-    },
+    {title:"Paid this month", value:money(data.paidThisMonth),subtext:month.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})},
+    {title:"Pending payouts",value:money(data.pendingPayouts),subtext:"Pending and processing"},
+    {title:"Held in escrow",value:money(data.heldInEscrow),subtext:"Held payment milestones"},
+    {title:"Requests waiting",value:String(data.pendingRequests),subtext:"Requests awaiting review"},
   ];
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-6">

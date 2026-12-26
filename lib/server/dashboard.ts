@@ -1,3 +1,5 @@
+import type { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SessionUser } from "./auth";
 import { endpoint } from "./account";
 import { requireAuth, requireRole } from "./auth";
 import { AppError } from "./errors";
@@ -7,6 +9,14 @@ import { requireNonEmptyString } from "./validation";
 export function dashboard(role: "client" | "vendor") {
   return endpoint(async (client) => {
     const user = await requireAuth();
+    return apiOk(await readDashboard(client,user,role));
+  });
+}
+
+export async function readDashboard(
+  client: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  user: SessionUser, role: "client" | "vendor",
+) {
     requireRole(user, role);
     if (
       user.account_status !== "active" ||
@@ -17,8 +27,7 @@ export function dashboard(role: "client" | "vendor") {
       p_role: role,
     });
     if (error || !data) throw new AppError("Dashboard unavailable.");
-    return apiOk({ userName: user.full_name, ...data });
-  });
+    return { userName: user.full_name, ...data };
 }
 
 export function profile(role: "client" | "vendor", update = false) {

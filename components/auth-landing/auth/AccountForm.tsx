@@ -43,23 +43,24 @@ export type AccountFormProps = {
     handleSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
     switchMode: (mode: Mode) => void;
   };
+  googleEmail?: string;
   vendorFields: ReactNode;
 };
 
-export default function AccountForm({ values, actions, vendorFields }: AccountFormProps) {
+export default function AccountForm({ values, actions, vendorFields, googleEmail }: AccountFormProps) {
   const { mode, role, firstName, lastName, email, phoneNumber, acceptedClientTerms, acceptedVendorTerms, password, confirmPassword, rememberEmail, error, notice, busy } = values;
   const { openForgotPassword, setFirstName, setLastName, setEmail, setPhoneNumber, setAcceptedClientTerms, setAcceptedVendorTerms, setPassword, setConfirmPassword, setRememberEmail, changeRole, openGoogle, handleSubmit, switchMode } = actions;
   return (
 
                   <>
                     <p className="eyebrow">{mode === "signup" ? "WELCOME TO EVENTHUB" : "WELCOME BACK"}</p>
-                    <h2>{mode === "signup" ? role === "Vendor" ? "Create a vendor account" : "Create your account" : "Log in"}</h2>
+                    <h2>{googleEmail ? "Finish your profile" : mode === "signup" ? role === "Vendor" ? "Create a vendor account" : "Create your account" : "Log in"}</h2>
                     <p className="form-subtitle">
-                      {mode === "signup"
+                      {googleEmail ? "Choose how you’ll use EventHub. Your email is already verified." : mode === "signup"
                         ? role === "Vendor"
                           ? "Add your contact details and the service category you work in."
                           : "Plan private events or sell tickets for public ones."
-                        : "Enter your details to continue to your account."}
+                        : "Choose how you’d like to sign in."}
                     </p>
     
                     {mode === "signup" && (
@@ -74,7 +75,7 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                               className={`role-option${role === item.id ? " role-option-selected" : ""}`}
                               type="button"
                               key={item.id}
-                              aria-pressed={role === item.id}
+                              disabled={busy} aria-pressed={role === item.id}
                               onClick={() => changeRole(item.id)}
                             >
                               <span className="role-icon" aria-hidden="true">{item.icon}</span>
@@ -119,7 +120,7 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                           </div>
                         </div>
                       )}
-                      {(mode === "login" || mode === "signup" && role === "Client") && (
+                      {!googleEmail && (mode === "login" || mode === "signup" && role === "Client") && (
                         <div className="field">
                           <TextField
                             id="email"
@@ -147,8 +148,8 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                           />
                         </div>
                       )}
-                      {mode === "signup" && role === "Vendor" && <p className="vendor-form-section">PASSWORD</p>}
-    <div className="field-row">{mode === "signup" ? <PasswordFields id="password" value={password} onValueChange={setPassword} confirmation={confirmPassword} onConfirmationChange={setConfirmPassword} /> : <PasswordField id="password" label="Password" autoComplete="current-password" value={password} onValueChange={setPassword} required />}</div>
+                      {!googleEmail && mode === "signup" && role === "Vendor" && <p className="vendor-form-section">PASSWORD</p>}
+                      {!googleEmail && (<div className="field-row">{mode === "signup" ? <PasswordFields id="password" value={password} onValueChange={setPassword} confirmation={confirmPassword} onConfirmationChange={setConfirmPassword} /> : <PasswordField id="password" label="Password" autoComplete="current-password" value={password} onValueChange={setPassword} required />}</div>)}
                       {mode === "login" && (
                         <div className="login-options">
                           <label className="remember-email">
@@ -164,9 +165,9 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                       )}
                       {mode === "signup" && (
                         <>
-                          <p className="field-hint password-hint">
+                          {!googleEmail && (<p className="field-hint password-hint">
                             Use 8+ characters, including uppercase, lowercase, and a number.
-                          </p>
+                          </p>)}
                           {role === "Client" && (
                             <label className="client-terms">
                               <input
@@ -194,19 +195,19 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                       {error && <FormAlert kind="error">{error}</FormAlert>}
                       {notice && <FormAlert kind="success">{notice}</FormAlert>}
                       <button className="primary-button" type="submit" disabled={busy}>
-                        {busy ? "Please wait..." : mode === "signup" ? role === "Vendor" ? "Create vendor account" : "Create account" : "Log in"}
+                        {busy ? "Please wait..." : googleEmail ? "Continue to dashboard" : mode === "signup" ? role === "Vendor" ? "Create vendor account" : "Create account" : "Log in"}
                       </button>
-                      {!(mode === "signup" && role === "Vendor") && (
+                      {!googleEmail && (
                         <>
                           <div className="auth-divider"><span>or</span></div>
-                          <button className="google-button" type="button" onClick={openGoogle}>
+                          <button className="google-button" style={{width:"100%",borderRadius:10,minHeight:46}} type="button" disabled={busy} onClick={openGoogle}>
                             <svg className="google-button-mark" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                               <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.5 9.5 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15Z" />
                               <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
                               <path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18l6.8-5.3Z" />
                               <path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4Z" />
                             </svg>
-                            {mode === "signup" ? "Sign up with Google" : "Google sign-in"}
+                            Continue with Google
                           </button>
                         </>
                       )}
@@ -223,7 +224,7 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                         </>
                       )}
                     </form>
-                    {mode === "signup" && role === "Client" && (
+                    {!googleEmail && mode === "signup" && role === "Client" && (
                       <p className="signup-note">We send a 6-digit code to your email before the account is active.</p>
                     )}
                     {mode === "signup" && <p className="switch-prompt">

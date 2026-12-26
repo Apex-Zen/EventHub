@@ -1,21 +1,13 @@
-'use client';
+import Link from "next/link";
+import type { vendorDashboard } from "@/lib/server/dashboard-page";
 
-import React from 'react';
-import Link from 'next/link';
-import { featuredRequestId, packageRequestHref, requestStatus } from '@/app/vendor/package-requests/request-data';
-import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
-
-export default function VendorPackageRequest() {
-  const requests = usePackageRequests();
-  const featuredRequest = requests.find((request) =>
-    request.status === 'pending' && request.id === featuredRequestId)
-    ?? requests.find((request) => request.status === 'pending');
-
-  if (!featuredRequest) {
+type Props = {request: Awaited<ReturnType<typeof vendorDashboard>>["request"]; count:number};
+export default function VendorPackageRequest({request, count}:Props) {
+  if (!request) {
     return (
       <div className="bg-white p-6 rounded-lg border border-gray-200 border-l-[4px] border-l-teal-700 shadow-sm relative my-6">
         <h2 className="text-2xl font-bold text-gray-900 font-serif">Package requests</h2>
-        <p className="mt-3 text-sm text-gray-500">No pending package requests at the moment.</p>
+        <p className="mt-3 text-sm text-gray-500">{count ? count+" pending requests. Details unavailable." : "No pending package requests at the moment."}</p>
         <Link href="/vendor/package-requests" className="mt-4 inline-block text-sm font-medium text-teal-700 hover:underline">
           View package requests
         </Link>
@@ -23,18 +15,16 @@ export default function VendorPackageRequest() {
     );
   }
 
-  const status = requestStatus[featuredRequest?.status ?? 'pending'];
-  const pending = featuredRequest?.status === 'pending';
-  const requestHref = packageRequestHref(featuredRequest.id);
+  const requestHref = "/vendor/package-requests";
 
   return (
     <div className="bg-white p-6 rounded-lg border border-gray-200 border-l-[4px] border-l-teal-700 shadow-sm relative my-6">
       
       {/* Card Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 font-serif">{pending ? 'New package request' : 'Package request'}</h2>
-        <span className={`text-xs px-3 py-1 rounded-full font-medium border ${status.className}`}>
-          {pending && featuredRequest.holdEnds ? `Hold ends ${featuredRequest.holdEnds}` : status.label}
+        <h2 className="text-2xl font-bold text-gray-900 font-serif">New package request</h2>
+        <span className={`text-xs px-3 py-1 rounded-full font-medium border bg-amber-50 text-amber-800 border-amber-200`}>
+          Pending
         </span>
       </div>
 
@@ -55,14 +45,14 @@ export default function VendorPackageRequest() {
           </div>
           
           <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-            <span className="text-gray-500">Client</span>
-            <span className="font-semibold text-gray-900 group-hover:underline">{featuredRequest.client ?? 'Client'}</span>
+            <span className="text-gray-500">Request</span>
+            <span className="font-semibold text-gray-900 group-hover:underline">{request.id.slice(0,8)}</span>
             
-            <span className="text-gray-500">Event</span>
-            <span className="font-semibold text-gray-900">{featuredRequest.event}</span>
+            <span className="text-gray-500">Package</span>
+            <span className="font-semibold text-gray-900">{request.packageId.slice(0,8)}</span>
             
-            <span className="text-gray-500">Date</span>
-            <span className="font-semibold text-gray-900">{featuredRequest.date}{featuredRequest.slot ? `, ${featuredRequest.slot.toLowerCase()}` : ''}</span>
+            <span className="text-gray-500">Reply by</span>
+            <span className="font-semibold text-gray-900">{request.deadline}</span>
           </div>
         </Link>
 
@@ -74,10 +64,10 @@ export default function VendorPackageRequest() {
           
           <div className="grid grid-cols-[max-content_1fr] gap-x-12 gap-y-2 text-sm w-full">
             <span className="text-gray-500 text-left">Service</span>
-            <span className="font-semibold text-gray-900 text-right">{featuredRequest.service ?? 'Package service'}</span>
+            <span className="font-semibold text-gray-900 text-right">{request.service}</span>
             
             <span className="text-gray-500 text-left">Price</span>
-            <span className="font-semibold text-gray-900 text-right">{featuredRequest.price}</span>
+            <span className="font-semibold text-gray-900 text-right">{request.price}</span>
           </div>
 
           {/* Action Buttons */}
@@ -86,7 +76,7 @@ export default function VendorPackageRequest() {
               href={requestHref}
               className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm"
             >
-              {pending ? 'Review request' : 'View request'}
+              View requests
             </Link>
           </div>
 

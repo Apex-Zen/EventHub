@@ -1,6 +1,10 @@
+import { cookies } from "next/headers";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createServerSupabaseClient,
+  createRecoveryClient,
+} from "@/lib/supabase/server";
 import { requireAuth, getSessionUser, type SessionUser } from "./auth";
 import { AppError } from "./errors";
 import { apiOk, handleApiError } from "./response";
@@ -18,6 +22,7 @@ const site = () =>
 
 export function endpoint(
   handler: (client: Client, body: Body) => Promise<Response>,
+  createClient: () => Promise<Client> = createServerSupabaseClient,
 ) {
   return async (request: Request) => {
     try {
@@ -35,7 +40,7 @@ export function endpoint(
           throw new AppError("Request too large.", 413, "VALIDATION_ERROR");
         body = await parseJsonBody(request);
       }
-      const result = await handler(await createServerSupabaseClient(), body);
+      const result = await handler(await createClient(), body);
       result.headers.set("Cache-Control", "private, no-store");
       return result;
     } catch (error) {
@@ -68,7 +73,7 @@ function password(body: Body, creating = true) {
 function code(body: Body) {
   const token = requireNonEmptyString(body.code, "code", 10);
   if (!/^\d{6,10}$/.test(token))
-    throw new AppError("Invalid email code.", 400, "VALIDATION_ERROR");
+    throw new AppError("Invalid verification code.", 400, "VALIDATION_ERROR");
   return token;
 }
 
@@ -109,11 +114,22 @@ async function signedIn(client: Client) {
 // Never persist unverified sign-up data in public auth metadata.
 export const signup = endpoint(async ({ auth }, body) => {
   const { data, error } = await auth.signUp({
+    options: { emailRedirectTo: site() + "/api/auth/callback" },
     email: requireEmail(body.email),
     password: password(body),
   });
   check(error, "Unable to register. Check your email and password.");
-  return apiOk({ needsVerification: !data.session, needsProfile: true }, 202);
+  const response = apiOk(
+    { needsVerification: !data.session, needsProfile: true },
+    202,
+  );
+  response.headers.append(
+    "Set-Cookie",
+    "eventhub_join=" +
+      (body.role === "Vendor" ? "Vendor" : "Client") +
+      "; Path=/signup; Max-Age=3600; HttpOnly; SameSite=Lax",
+  );
+  return response;
 });
 
 export const verify = endpoint(async (client, body) => {
@@ -130,10 +146,11 @@ export const verify = endpoint(async (client, body) => {
 
 export const resend = endpoint(async ({ auth }, body) => {
   const { error } = await auth.resend({
+    options: { emailRedirectTo: site() + "/api/auth/callback" },
     type: "signup",
     email: requireEmail(body.email),
   });
-  check(error, "Unable to resend the code.");
+  check(error, "Unable to resend the verification email.");
   return apiOk({ requested: true }, 202);
 });
 
@@ -143,6 +160,12 @@ export const onboard = endpoint(async (client, body) => {
   } = await client.auth.getUser();
   if (!user?.email_confirmed_at)
     throw new AppError("Verified sign-in required.", 401, "UNAUTHENTICATED");
+  if (body.expectedEmail && user.email !== body.expectedEmail)
+    throw new AppError(
+      "Your signed-in account changed. Please refresh.",
+      409,
+      "CONFLICT",
+    );
   await enroll(user.id, body);
   return apiOk(await signedIn(client));
 });
@@ -173,6 +196,8 @@ export const login = endpoint(async (client, body) => {
     email: requireEmail(email),
     password: password(body, false),
   });
+  if (error?.code === "email_not_confirmed" && identifier.includes("@"))
+    return apiOk({ needsVerification: true }, 202);
   if (error && [400, 401, 403].includes(error.status ?? 0))
     throw new AppError(
       "Invalid credentials or unverified email.",
@@ -194,30 +219,104 @@ export const logout = endpoint(async ({ auth }) => {
   return apiOk({ signedOut: true });
 });
 
+function recoveryTarget(body: Body) {
+  if (body.method === "sms") {
+    if (process.env.SMS_RECOVERY_ENABLED !== "true")
+      throw new AppError(
+        "Use email recovery. SMS is not enabled.",
+        400,
+        "BAD_REQUEST",
+      );
+    const phone = requireNonEmptyString(body.phone, "phone", 30).replace(
+      /[ ()-]/g,
+      "",
+    );
+    if (!/^\+[1-9]\d{7,14}$/.test(phone))
+      throw new AppError(
+        "Include your country code, e.g. +94771234567.",
+        400,
+        "VALIDATION_ERROR",
+      );
+    return { method: "sms" as const, phone };
+  }
+  if (body.method !== undefined && body.method !== "email")
+    throw new AppError("Invalid recovery method.", 400, "VALIDATION_ERROR");
+  return { method: "email" as const, email: requireEmail(body.email) };
+}
+
 export const forgot = endpoint(async ({ auth }, body) => {
-  const { error } = await auth.resetPasswordForEmail(requireEmail(body.email));
+  const target = recoveryTarget(body);
+  const { error } =
+    target.method === "sms"
+      ? await auth.signInWithOtp({
+          phone: target.phone,
+          options: { shouldCreateUser: false },
+        })
+      : await auth.resetPasswordForEmail(target.email, {
+          redirectTo: site() + "/api/auth/recovery",
+        });
+  // Keep unknown and registered contacts indistinguishable.
   if (error && (error.status === 429 || (error.status ?? 500) >= 500))
-    check(error, "Unable to send email.");
+    check(error, "Unable to send a recovery code.");
   return apiOk({ requested: true }, 202);
-});
+}, createRecoveryClient);
 
 export const reset = endpoint(async ({ auth }, body) => {
   const next = password(body);
-  const { error } = await auth.verifyOtp({
-    email: requireEmail(body.email),
-    token: code(body),
-    type: "recovery",
-  });
-  check(error, "Incorrect or expired recovery code.");
+  const target =
+    body.fromLink === true ? { method: "link" as const } : recoveryTarget(body);
+  const verify = async () => {
+    if (target.method === "link") {
+      const jar = await cookies();
+      const raw = jar.get("eventhub_reset")?.value;
+      jar.set("eventhub_reset", "", { ...resetCookieOptions, maxAge: 0 });
+      const [authorization, flowId] = raw?.split(".") ?? [];
+      if (
+        !authorization ||
+        !validCode.test(authorization) ||
+        (flowId && !validCode.test(flowId))
+      )
+        throw new AppError(
+          "Open a fresh reset link in the browser that requested it.",
+          400,
+          "VALIDATION_ERROR",
+        );
+      return auth.exchangeCodeForSession(authorization, {
+        flowId: flowId || undefined,
+      });
+    }
+    const token = code(body);
+    return auth.verifyOtp(
+      target.method === "sms"
+        ? { phone: target.phone, token, type: "sms" }
+        : { email: target.email, token, type: "recovery" },
+    );
+  };
+  const { data, error } = await verify();
+  check(
+    error,
+    "Incorrect or expired code. Request a new email or code and use the same browser.",
+  );
+  if (!data.user || !data.session)
+    throw new AppError("No verified recovery session.", 401, "UNAUTHENTICATED");
   try {
+    if (
+      target.method === "sms" &&
+      (!data.user.phone_confirmed_at ||
+        data.user.phone?.replace(/^\+/, "") !== target.phone.slice(1))
+    )
+      throw new AppError("Verified phone required.", 403, "FORBIDDEN");
     const updated = await auth.updateUser({ password: next });
-    check(updated.error, "Password could not be changed.");
+    check(
+      updated.error,
+      "Password could not be changed. Request a fresh code and try a different password.",
+    );
   } finally {
     const result = await auth.signOut({ scope: "global" });
     check(result.error, "Sign out failed.");
   }
   return apiOk({ passwordUpdated: true });
-});
+}, createRecoveryClient);
 
 export const google = endpoint(async ({ auth }) => {
   const { data, error } = await auth.signInWithOAuth({
@@ -225,6 +324,7 @@ export const google = endpoint(async ({ auth }) => {
     options: {
       redirectTo: site() + "/api/auth/callback",
       skipBrowserRedirect: true,
+      queryParams: { prompt: "select_account" },
     },
   });
   check(error, "Google sign-in is unavailable.");
@@ -247,10 +347,47 @@ export async function callback(request: Request) {
     return redirect("/login?error=google");
   try {
     const client = await createServerSupabaseClient();
-    const { error } = await client.auth.exchangeCodeForSession(code);
+    const { error } = await client.auth.exchangeCodeForSession(code, {
+      flowId: url.searchParams.get("sb_flow_id") || undefined,
+    });
     if (error) return redirect("/login?error=google");
     return redirect((await signedIn(client)).redirectTo);
   } catch {
     return redirect("/login?error=account");
   }
+}
+
+const validCode = /^[A-Za-z0-9_-]{1,256}$/;
+const resetCookieOptions = {
+  path: "/api/auth/reset",
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+};
+export function recovery(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const authorization = params.get("code");
+  const flow = params.get("sb_flow_id");
+  const valid =
+    authorization &&
+    validCode.test(authorization) &&
+    (!flow || validCode.test(flow)) &&
+    !params.has("error");
+  const response = NextResponse.redirect(
+    site() +
+      (valid ? "/reset-password?link=1" : "/forgot-password?error=expired"),
+    {
+      status: 303,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    },
+  );
+  response.cookies.set(
+    "eventhub_reset",
+    valid ? authorization + "." + (flow ?? "") : "",
+    { ...resetCookieOptions, maxAge: valid ? 600 : 0 },
+  );
+  return response;
 }
