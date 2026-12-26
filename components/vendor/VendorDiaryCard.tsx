@@ -1,16 +1,22 @@
-import type { VendorData } from "@/lib/server/dashboard-page";
-import Link from "next/link";
+'use client';
 
-export default function VendorDiaryCard({month, data}: {month: Date; data: VendorData}) {
-  const calendarWeekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-  const leadingCells = (month.getUTCDay()+6)%7;
-  const days = Array.from({length:new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate()},(_,i)=>i+1);
-  const label = month.toLocaleString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+import React from 'react';
+import Link from 'next/link';
+
+import { blockedDatesStore, calendarDays, calendarWeekdays, dateInMonth, initialMonth, useDiarySlots } from '@/app/vendor/diary/store';
+import { usePackageRequests } from '@/app/vendor/package-requests/use-package-requests';
+
+export default function VendorDiaryCard() {
+  const requests = usePackageRequests();
+  const slots = useDiarySlots(requests);
+  const blocked = blockedDatesStore.useValue();
+  const { days, leadingCells } = calendarDays(initialMonth);
+
   return (
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-bold text-gray-900 font-serif">Diary, {label}</h3>
+          <h3 className="text-xl font-bold text-gray-900 font-serif">Diary, December 2026</h3>
           <Link href="/vendor/diary" className="text-xs text-teal-700 font-semibold hover:underline">
             Open diary
           </Link>
@@ -30,18 +36,17 @@ export default function VendorDiaryCard({month, data}: {month: Date; data: Vendo
           {Array.from({ length: leadingCells }, (_, index) => <div className="h-7" key={`empty-${index}`} />)}
           
           {days.map((day) => {
-            const date = month.toISOString().slice(0,8)+String(day).padStart(2,"0");
-            const availability = data.availability.find(a=>a.available_date===date)?.availability_status;
-            const jobs = data.assignments.filter(job=>job.date===date);
-            const isBooked = availability==="booked" || jobs.some(j=>j.status!=="pending");
-            const isHeld = availability==="reserved" || jobs.some(j=>j.status==="pending");
-            const isBlocked = availability==="unavailable";
+            const date = dateInMonth(initialMonth, day);
+            const daySlots = Object.values(slots[date] ?? {});
+            const isBooked = daySlots.includes('booked');
+            const isHeld = daySlots.includes('held');
+            const isBlocked = blocked.some((entry) => entry.date === date);
             const status = [isBooked && 'Booked', isHeld && 'Held', isBlocked && 'Blocked'].filter(Boolean).join(', ') || 'Free';
 
             return (
               <div
                 key={day}
-                title={`${day} ${label} · ${status} ${jobs.map(j=>j.eventName).join(", ")}`}
+                title={`${day} December · ${status}`}
                 className={`h-7 flex items-center justify-center rounded-md font-medium ${
                   isBooked
                     ? 'bg-teal-700 text-white font-bold'

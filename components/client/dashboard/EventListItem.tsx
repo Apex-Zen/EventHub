@@ -1,26 +1,16 @@
-'use client';
-
 import React from 'react';
-import { useRef, useState } from 'react';
+import Link from 'next/link';
 import StatusBadge from '@/components/client/dashboard/StatusBadge';
 import { EventListItemProps } from '@/components/client/dashboard/types';
 
 export default function EventListItem({
   event,
+  onDelete,
+  onDownloadReceipt,
 }: EventListItemProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [details, setDetails] = useState("");
-  async function openEvent() {
-    dialog.current?.showModal();
-    setDetails("Loading event…");
-    try {
-      const response = await fetch("/api/client/events/" + encodeURIComponent(event.id), {cache:"no-store"});
-      if (!response.ok) throw new Error();
-      const {data:{event:row}} = await response.json();
-      setDetails([row.event_type,row.event_visibility,row.start_time,
-        row.expected_attendees != null ? row.expected_attendees+" guests" : null].filter(Boolean).join(" · "));
-    } catch { setDetails("Event details unavailable. Please try again."); }
-  }
+  const isDraft = event.tabCategory === 'drafts' || event.isDraft || /draft/i.test(event.statusText);
+  const isPast = event.tabCategory === 'past' || /completed/i.test(event.statusText);
+  const isCancelled = event.tabCategory === 'cancelled' || /cancelled/i.test(event.statusText);
 
   return (
     <div className="flex items-center justify-between py-4 sm:py-5 gap-4 transition hover:bg-gray-50/70 -mx-2 px-2 sm:-mx-3 sm:px-3 rounded-lg">
@@ -48,14 +38,61 @@ export default function EventListItem({
 
       {/* Status & Action Right Side */}
       <div className="flex items-center gap-4 sm:gap-5 flex-shrink-0">
-        <StatusBadge text={event.statusText} variant={event.statusVariant} />
-        <button type="button" className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)]" onClick={openEvent}>Open</button>
-        <dialog ref={dialog} aria-label={event.title} className="m-auto max-w-md p-6 rounded-lg shadow-lg backdrop:bg-black/40">
-          <h3 className="font-serif text-xl">{event.title}</h3>
-          <p className="my-3">{event.subtitle}</p>
-          <p aria-live="polite">{details}</p>
-          <button className="mt-4 text-teal-700" onClick={()=>dialog.current?.close()}>Close</button>
-        </dialog>
+        {isDraft ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onDelete && onDelete(event.id)}
+              className="text-sm font-medium text-rose-600 hover:text-rose-700 transition-colors cursor-pointer"
+            >
+              Delete
+            </button>
+            <Link
+              href={event.href || '#'}
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline hover:no-underline transition-colors"
+            >
+              Resume
+            </Link>
+          </>
+        ) : isPast ? (
+          <>
+            <StatusBadge
+              text={event.statusText}
+              variant={event.statusVariant}
+            />
+            <Link
+              href={event.href || `/client/events/${event.id}/completed`}
+              className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] no-underline hover:no-underline transition-colors"
+            >
+              Rate vendors
+            </Link>
+            <button
+              type="button"
+              onClick={() => onDownloadReceipt && onDownloadReceipt(event)}
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+            >
+              Receipt
+            </button>
+          </>
+        ) : isCancelled ? (
+          <StatusBadge
+            text={event.statusText}
+            variant={event.statusVariant}
+          />
+        ) : (
+          <>
+            <StatusBadge
+              text={event.statusText}
+              variant={event.statusVariant}
+            />
+            <Link
+              href={event.href || '#'}
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline hover:no-underline transition-colors"
+            >
+              Open
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );
