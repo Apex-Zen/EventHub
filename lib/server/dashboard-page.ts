@@ -28,7 +28,7 @@ export type VendorData = {
   services: { service_id:string; duration?:string|null; service_name:string; base_price:number; is_active:boolean }[];
   portfolio: { portfolio_id:string; image_url:string; description:string|null }[];
   reviews: { review_id:string; rating:number; comment:string|null; created_at:string }[];
-  availability: { available_date:string; availability_status:string }[];
+  availability: { available_date:string; availability_status:string }[] | null;
   assignments: { date:string; status:string; eventName:string }[];
   paidThisMonth:number; pendingPayouts:number; heldInEscrow:number; pendingRequests:number;
 };
@@ -59,29 +59,53 @@ export async function clientDashboard() {
   return {name:user.full_name,events};
 }
 
+type VendorRequestPreview = {
+  request_id: string;
+  package_name: string;
+  event_name: string;
+  event_date: string;
+  client_name: string | null;
+  response_deadline: string | null;
+  items: { service_name: string; quantity: number }[];
+  vendor_total: number;
+};
+
 export async function vendorDashboard() {
   const {user,data,db} = await load("vendor");
-  const dashboard: VendorData = data;
-  const reviews = dashboard.reviews;
+  const reviews: VendorData["reviews"] = data.reviews;
   const score = reviews.length ? (reviews.reduce((total,r)=>total+r.rating,0)/reviews.length).toFixed(1) : "—";
   const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const month = new Date(today.slice(0,7)+"-01T00:00:00Z");
-  let request = null;
-  if (dashboard.pendingRequests) {
-    const {data:row} = await db.from("package_requests").select("request_id,package_id,response_deadline")
-      .eq("vendor_id",user.vendor_id).eq("request_status","pending")
-      .or("response_deadline.is.null,response_deadline.gt."+new Date().toISOString())
-      .order("response_deadline",{nullsFirst:false}).limit(1).maybeSingle();
-    if (row) {
-      const {data:items} = await db.from("package_items").select("service_id,quantity,agreed_price")
-        .eq("vendor_id",user.vendor_id).eq("package_id",row.package_id);
-      request = {
-        id: String(row.request_id), packageId: String(row.package_id),
-        deadline: row.response_deadline ? new Date(row.response_deadline).toLocaleString("en-GB",{timeZone:"Asia/Colombo"}) : "No deadline",
-        service: items?.map(i=>dashboard.services.find(s=>s.service_id===i.service_id)?.service_name).filter(Boolean).join(", ") || "—",
-        price: items?.length ? "LKR "+items.reduce((sum,i)=>sum+Number(i.agreed_price)*i.quantity,0).toLocaleString("en-LK") : "—"
-      };
-    }
-  }
+  const nextMonth = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
+
+  // The account snapshot starts at today. Read the full calendar month, including past days.
+  // Filter the RPC's display status before limiting so expired rows cannot hide pending ones.
+  const [diary, pending] = await Promise.allSettled([
+    db.from("vendor_availability").select("available_date,availability_status")
+      .eq("vendor_id", user.vendor_id)
+      .gte("available_date", month.toISOString().slice(0, 10))
+      .lt("available_date", nextMonth.toISOString().slice(0, 10)),
+    db.rpc("vendor_package_requests", { p_request_id: null }, { count: "exact" })
+      .eq("request_status", "pending")
+      .order("response_deadline", { nullsFirst: false }).order("request_id").limit(1),
+  ]);
+  const preview = pending.status === "fulfilled" && !pending.value.error && Array.isArray(pending.value.data)
+    ? pending.value : null;
+  const dashboard: VendorData = {
+    ...data,
+    availability: diary.status === "fulfilled" && !diary.value.error ? diary.value.data : null,
+    pendingRequests: preview?.count ?? data.pendingRequests,
+  };
+  const row: VendorRequestPreview | undefined = preview?.data?.[0];
+  const request = row ? {
+    id: row.request_id,
+    event: row.event_name,
+    date: new Date(row.event_date + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC" }),
+    client: row.client_name,
+    packageName: row.package_name,
+    deadline: row.response_deadline ? new Date(row.response_deadline).toLocaleString("en-GB",{timeZone:"Asia/Colombo"}) : "No deadline",
+    service: row.items.map(item => item.service_name + " × " + item.quantity).join(", ") || "—",
+    price: "LKR " + row.vendor_total.toLocaleString("en-LK", { maximumFractionDigits: 2 }),
+  } : preview ? null : undefined;
   return {dashboard,score,month,request,today,photo:user.profile_image};
 }

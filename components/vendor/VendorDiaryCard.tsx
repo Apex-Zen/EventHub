@@ -6,6 +6,7 @@ export default function VendorDiaryCard({month, data}: {month: Date; data: Vendo
   const leadingCells = (month.getUTCDay()+6)%7;
   const days = Array.from({length:new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate()},(_,i)=>i+1);
   const label = month.toLocaleString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+  const availability = data.availability;
   return (
     <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm h-full flex flex-col justify-between">
       <div>
@@ -16,6 +17,9 @@ export default function VendorDiaryCard({month, data}: {month: Date; data: Vendo
           </Link>
         </div>
 
+        {availability === null ? (
+          <p role="alert" className="text-sm text-gray-500">Could not load diary availability.</p>
+        ) : <>
         {/* Days Header */}
         <div className="grid grid-cols-7 gap-1 text-center mb-2">
           {calendarWeekdays.map((day, idx) => (
@@ -31,17 +35,16 @@ export default function VendorDiaryCard({month, data}: {month: Date; data: Vendo
           
           {days.map((day) => {
             const date = month.toISOString().slice(0,8)+String(day).padStart(2,"0");
-            const availability = data.availability.find(a=>a.available_date===date)?.availability_status;
-            const jobs = data.assignments.filter(job=>job.date===date);
-            const isBooked = availability==="booked" || jobs.some(j=>j.status!=="pending");
-            const isHeld = availability==="reserved" || jobs.some(j=>j.status==="pending");
-            const isBlocked = availability==="unavailable";
-            const status = [isBooked && 'Booked', isHeld && 'Held', isBlocked && 'Blocked'].filter(Boolean).join(', ') || 'Free';
+            const state = availability.find(a=>a.available_date===date)?.availability_status;
+            const isBooked = state==="booked";
+            const isHeld = state==="reserved";
+            const isBlocked = state==="unavailable";
+            const status = isBooked ? "Booked" : isHeld ? "Held" : isBlocked ? "Blocked" : "Free";
 
             return (
               <div
                 key={day}
-                title={`${day} ${label} · ${status} ${jobs.map(j=>j.eventName).join(", ")}`}
+                title={`${day} ${label} · ${status}`}
                 className={`h-7 flex items-center justify-center rounded-md font-medium ${
                   isBooked
                     ? 'bg-teal-700 text-white font-bold'
@@ -55,6 +58,7 @@ export default function VendorDiaryCard({month, data}: {month: Date; data: Vendo
             );
           })}
         </div>
+        </>}
       </div>
 
       {/* Legend Footer */}
