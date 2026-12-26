@@ -7,7 +7,10 @@ export default function VendorPackageRequest({request, count}:Props) {
     return (
       <div className="bg-white p-6 rounded-lg border border-gray-200 border-l-[4px] border-l-teal-700 shadow-sm relative my-6">
         <h2 className="text-2xl font-bold text-gray-900 font-serif">Package requests</h2>
-        <p className="mt-3 text-sm text-gray-500">{count ? count+" pending requests. Details unavailable." : "No pending package requests at the moment."}</p>
+        <p className="mt-3 text-sm text-gray-500">
+          {count ? count+" pending requests. Details unavailable." : request === undefined
+            ? "Package requests unavailable." : "No pending package requests at the moment."}
+        </p>
         <Link href="/vendor/package-requests" className="mt-4 inline-block text-sm font-medium text-teal-700 hover:underline">
           View package requests
         </Link>
@@ -15,7 +18,7 @@ export default function VendorPackageRequest({request, count}:Props) {
     );
   }
 
-  const requestHref = "/vendor/package-requests";
+  const requestHref = "/vendor/package-requests/" + encodeURIComponent(request.id);
 
   return (
     <div className="bg-white p-6 rounded-lg border border-gray-200 border-l-[4px] border-l-teal-700 shadow-sm relative my-6">
@@ -39,17 +42,17 @@ export default function VendorPackageRequest({request, count}:Props) {
           <div className="w-24 h-32 rounded bg-gray-100 flex-shrink-0 overflow-hidden">
             <img
               src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=200&q=80"
-              alt="Wedding Couple"
+              alt=""
               className="w-full h-full object-cover"
             />
           </div>
           
           <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-            <span className="text-gray-500">Request</span>
-            <span className="font-semibold text-gray-900 group-hover:underline">{request.id.slice(0,8)}</span>
+            <span className="text-gray-500">Event</span>
+            <span className="font-semibold text-gray-900 group-hover:underline">{request.event} · {request.date}</span>
             
             <span className="text-gray-500">Package</span>
-            <span className="font-semibold text-gray-900">{request.packageId.slice(0,8)}</span>
+            <span className="font-semibold text-gray-900">{request.packageName}{request.client && " · " + request.client}</span>
             
             <span className="text-gray-500">Reply by</span>
             <span className="font-semibold text-gray-900">{request.deadline}</span>
@@ -76,7 +79,7 @@ export default function VendorPackageRequest({request, count}:Props) {
               href={requestHref}
               className="px-6 py-2 bg-teal-700 text-white rounded text-sm font-medium hover:bg-teal-800 transition-colors shadow-sm"
             >
-              View requests
+              View request
             </Link>
           </div>
 
