@@ -91,8 +91,9 @@ export const requestStatus = {
   pending: { label: 'Pending', className: 'border-amber-100 bg-amber-50 text-amber-800' },
   accepted: { label: 'Accepted', className: 'border-green-100 bg-green-50 text-green-600' },
   rejected: { label: 'Rejected', className: 'border-red-100 bg-red-50 text-red-700' },
+  cancelled: { label: 'Cancelled', className: 'border-line bg-gray-50 text-ink-600' },
   expired: { label: 'Expired', className: 'border-line bg-gray-50 text-ink-600' },
-} satisfies Record<PackageRequestStatus, { label: string; className: string }>;
+} satisfies Record<PackageRequestStatus | 'cancelled', { label: string; className: string }>;
 
 export function packageRequestHref(id: string) {
   return `/vendor/package-requests/${encodeURIComponent(id)}`;
