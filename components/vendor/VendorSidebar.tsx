@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import LocationIcon from '@/components/shared/icons/LocationIcon';
 import { removeLegacyVendorDemoData, resetVendorDemoSession } from '@/app/vendor/browser-store';
-import { useVendorProfile } from '@/app/vendor/profile/store';
-import { logout, type NavigationAccount } from "@/lib/dashboard-session";
+import { profileStore, useVendorProfile } from '@/app/vendor/profile/store';
 
 const menuItems = [
   { name: 'Dashboard', path: '/vendor/dashboard' },
@@ -23,23 +22,21 @@ const menuItems = [
   { name: 'Payouts', path: '/vendor/payouts' },
 ];
 
-export default function VendorSidebar({account}: {account: NavigationAccount}) {
-  const { profile, session, error } = useVendorProfile();
-  const initial = session === 0 && !error ? account : null;
-  const name = profile?.form.contactName ?? initial?.name;
-  const business = profile?.form.businessName ?? initial?.business;
-  const photoUrl = profile ? profile.photoUrl : initial?.image;
+export default function VendorSidebar() {
+  const { profile } = useVendorProfile();
   const pathname = usePathname();
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
 
   const [logoutError, setLogoutError] = useState(false);
-  useEffect(() => { if (!account) removeLegacyVendorDemoData(); }, [account]);
+  useEffect(removeLegacyVendorDemoData, []);
 
-  async function handleLogout() {
-    if (account || profile) {
-      if (!await logout()) setLogoutError(true);
-    } else if (resetVendorDemoSession()) window.location.replace('/');
-    else setLogoutError(true);
+  function handleDemoLogout() {
+    if (!resetVendorDemoSession()) {
+      setLogoutError(true);
+      return;
+    }
+    profileStore.clear();
+    window.location.replace('/');
   }
 
   return (
@@ -85,10 +82,10 @@ export default function VendorSidebar({account}: {account: NavigationAccount}) {
           className="flex flex-1 min-w-0 items-center gap-3 rounded-md p-1 -m-1 hover:bg-gray-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
         >
           {/* Profile Avatar with Initials */}
-          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm">{photoUrl ? <img src={photoUrl} alt="" className="size-full rounded-full object-cover" /> : name?.[0]}</div>
+          <div className="w-10 h-10 shrink-0 rounded-full bg-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm">{profile?.photoUrl && <img src={profile.photoUrl} alt="" className="size-full rounded-full object-cover" />}</div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-gray-900" title={name}>{name}</div>
-            <div className="truncate text-xs text-gray-500" title={business}>{business}</div>
+            <div className="truncate text-sm font-semibold text-gray-900" title={profile?.form.contactName}>{profile?.form.contactName}</div>
+            <div className="truncate text-xs text-gray-500" title={profile?.form.businessName}>{profile?.form.businessName}</div>
           </div>
         </Link>
         <button
@@ -117,9 +114,9 @@ export default function VendorSidebar({account}: {account: NavigationAccount}) {
       >
         <h2 id="vendor-logout-title" className="font-serif text-xl font-bold text-ink-900">Log out?</h2>
         <p id="vendor-logout-description" className="mt-2 text-sm leading-relaxed text-ink-600">
-          Leave the vendor dashboard and log out?
+          Leave the vendor dashboard and reset this browser tab’s demo changes?
         </p>
-        {logoutError && <p role="alert" className="mt-3 text-sm text-red-700">Could not sign out. Please try again.</p>}
+        {logoutError && <p role="alert" className="mt-3 text-sm text-red-700">The browser prevented the demo reset. Close this tab to end the session.</p>}
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button
             type="button"
@@ -130,7 +127,7 @@ export default function VendorSidebar({account}: {account: NavigationAccount}) {
           </button>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={handleDemoLogout}
             className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-500 motion-safe:transition-colors"
           >
             Log out

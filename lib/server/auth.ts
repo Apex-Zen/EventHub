@@ -48,8 +48,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     .eq("auth_user_id", authUser.id)
     .maybeSingle();
 
-  if (userError) throw new AppError("Unable to load account.");
-  if (!appUser || !appUser.auth_user_id) {
+  if (userError || !appUser || !appUser.auth_user_id) {
     return null;
   }
 
@@ -75,13 +74,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       .maybeSingle(),
   ]);
 
-  if (
-    [roleLinksRes, clientRes, vendorRes, staffRes].some(
-      (result) => result.error,
-    )
-  ) {
-    throw new AppError("Unable to load account permissions.");
-  }
   const roles: string[] = [];
   if (Array.isArray(roleLinksRes.data)) {
     for (const link of roleLinksRes.data as Array<{

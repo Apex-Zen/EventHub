@@ -50,6 +50,8 @@ export interface StatusBadgeProps {
 
 export interface EventListItemProps {
   event: EventItemData;
+  onDelete?: (id: string) => void;
+  onDownloadReceipt?: (event: EventItemData) => void;
 }
 
 export interface YourEventsSectionProps {
