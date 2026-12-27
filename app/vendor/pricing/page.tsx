@@ -2,7 +2,8 @@
 
 import React, { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { demoServices, rulesStore, type Direction, type PricingRule } from './store';
+import { profileStore, useVendorProfile } from '../profile/store';
+import { adjustedPrice, createPricingStore, pricingDay, ruleStatus, type Direction, type PricingRule } from './store';
 
 type DropdownOption<Value extends string> = { value: Value; label: string };
 
@@ -19,14 +20,12 @@ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const calendarMonthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const calendarWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const pricingDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const priceLabel = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 });
 const statusColors = {
   Active: 'bg-green-100 text-green-800',
   Scheduled: 'bg-sky-100 text-sky-800',
   Expired: 'bg-gray-100 text-gray-600',
   Paused: 'bg-gray-100 text-gray-600',
-  Recurring: 'bg-sky-100 text-sky-800',
   '—': 'bg-gray-100 text-gray-600',
 };
 
@@ -46,22 +45,9 @@ function parseDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
-function ruleStatus(rule: PricingRule, today: string): keyof typeof statusColors {
-  if (!rule.enabled) return 'Paused';
-  if (rule.period.kind === 'poya') return 'Recurring';
-  if (!today) return '—';
-  if (today < rule.period.from) return 'Scheduled';
-  if (today > rule.period.to) return 'Expired';
-  return 'Active';
-}
-
 function subscribeToPricingDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 60_000);
   return () => window.clearInterval(timer);
-}
-
-function adjustedPrice(basePrice: number, direction: Direction, amount: number) {
-  return basePrice * (1 + (direction === 'increase' ? amount : -amount) / 100);
 }
 
 function PricingDropdown<Value extends string>({ id, value, options, onChange, errorId }: {
@@ -366,12 +352,21 @@ function PricingDateField({ id, label, calendarLabel, value, placeholder, errorI
 }
 
 export default function VendorPricing() {
+  const { profile, session, error } = useVendorProfile();
+  if (!profile) return error
+    ? <p role="alert">{error} <button className="underline" onClick={profileStore.load}>Retry</button></p>
+    : <p role="status">Loading pricing…</p>;
+  return <PricingForm key={session + ':' + profile.vendorId} vendorId={profile.vendorId} session={session} />;
+}
+
+function PricingForm({ vendorId, session }: { vendorId: string; session: number }) {
+  const [store] = useState(() => createPricingStore(vendorId));
+  const { services: vendorServices, rules, loading, ready, saving, error } =
+    useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const [draft, setDraft] = useState(emptyDraft);
-  const rules = rulesStore.useValue();
-  const vendorServices = demoServices;
   const serviceOptions = [
     { value: '', label: 'All services' },
-    ...vendorServices.map((service) => ({ value: service.id, label: service.name })),
+    ...vendorServices.map((service) => ({ value: service.service_id, label: service.service_name })),
   ];
   const [errors, setErrors] = useState<Errors>({});
   const [savedMessage, setSavedMessage] = useState('');
@@ -379,14 +374,8 @@ export default function VendorPricing() {
 
   const from = parseDate(draft.from);
   const to = parseDate(draft.to);
-  const staleServiceSelection = draft.serviceId !== null &&
-    !vendorServices.some((service) => service.id === draft.serviceId);
-  const defaultServiceId = vendorServices[0]?.id ?? null;
-  const effectiveServiceId = staleServiceSelection ? defaultServiceId : draft.serviceId;
-  const selectedService = vendorServices.find((service) => service.id === effectiveServiceId);
-  const previewService = staleServiceSelection
-    ? undefined
-    : effectiveServiceId === null ? vendorServices[0] : selectedService;
+  const selectedService = vendorServices.find(service => service.service_id === draft.serviceId);
+  const previewService = draft.serviceId === null ? vendorServices[0] : selectedService;
   const amount = /^\d*\.?\d+$/.test(draft.amount.trim()) ? Number(draft.amount) : NaN;
   let amountError: string | undefined;
 
@@ -394,11 +383,10 @@ export default function VendorPricing() {
     amountError = 'Enter a percentage greater than zero.';
   } else if (draft.direction === 'decrease' && amount > 100) {
     amountError = 'A decrease cannot exceed 100%.';
-  } else if (vendorServices.some((service) =>
-    (effectiveServiceId === null || service.id === effectiveServiceId) &&
-    !Number.isFinite(adjustedPrice(service.basePrice, draft.direction, amount)),
-  )) {
-    amountError = 'Enter a smaller percentage.';
+  } else if (amount > 999999.99) {
+    amountError = 'An increase cannot exceed 999999.99%.';
+  } else if ((draft.amount.trim().split('.')[1]?.length ?? 0) > 2) {
+    amountError = 'Enter at most two decimal places.';
   }
 
   function updateDraft<K extends keyof Draft>(field: K, value: Draft[K]) {
@@ -410,33 +398,18 @@ export default function VendorPricing() {
     setSavedMessage('');
   }
 
-  function saveRule(event: FormEvent<HTMLFormElement>) {
+  function canSubmit() {
+    const owner = profileStore.snapshot();
+    return ready && !saving && owner.session === session && owner.profile?.vendorId === vendorId;
+  }
+
+  async function saveRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (staleServiceSelection) {
-      if (defaultServiceId === null) {
-        setErrors((current) => ({
-          ...current,
-          serviceId: 'The selected service is unavailable. Add a service before saving this rule.',
-        }));
-        return;
-      }
-
-      setDraft((current) => ({ ...current, serviceId: defaultServiceId }));
-      setErrors((current) => ({
-        ...current,
-        serviceId: `The selected service is unavailable. Selection reset to ${vendorServices[0].name}; review and save again.`,
-      }));
-      setSavedMessage('');
-      return;
-    }
-
+    if (!canSubmit()) return;
     const name = draft.name.trim();
-    const validDates = from !== null && to !== null && from <= to;
-    const validService = effectiveServiceId === null
-      ? draft.serviceId === null
-      : selectedService !== undefined;
+    const validService = draft.serviceId === null || selectedService !== undefined;
     const nextErrors: Errors = {
-      name: name ? undefined : 'Enter a rule name.',
+      name: !name ? 'Enter a rule name.' : [...name].length > 200 ? 'Use at most 200 characters.' : undefined,
       from: from ? undefined : 'Enter a valid start date, such as 1 Dec 2026.',
       to: !to ? 'Enter a valid end date, such as 31 Jan 2027.'
         : from && to < from ? 'The end date must be on or after the start date.' : undefined,
@@ -446,49 +419,22 @@ export default function VendorPricing() {
 
     setErrors(nextErrors);
     setSavedMessage('');
-    if (!name || !validDates || !validService || amountError) return;
+    if (!from || !to || Object.values(nextErrors).some(Boolean)) return;
 
-    const rule: PricingRule = {
-      id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
-      name,
-      category: draft.direction === 'increase' ? 'Peak' : 'Off-peak',
-      period: {
-        kind: 'range', from, to,
-        label: `${dateLabel.format(new Date(from))} – ${dateLabel.format(new Date(to))}`,
-      },
-      serviceId: effectiveServiceId,
-      rate: { type: 'percentage', direction: draft.direction, amount },
-      enabled: true,
-    };
-
-    if (rulesStore.getSnapshot().some((entry) =>
-      entry.period.kind === 'range' && entry.period.from === from && entry.period.to === to &&
-      entry.serviceId === effectiveServiceId && entry.rate.type === 'percentage' &&
-      entry.rate.direction === draft.direction && entry.rate.amount === amount
-    )) {
-      setSavedMessage('A rule with the same dates, service and adjustment already exists.');
-      return;
+    const saved = await store.save({
+      rule_name: name, service_id: draft.serviceId, start_date: from, end_date: to,
+      direction: draft.direction, adjustment_percent: amount,
+    });
+    if (saved) {
+      setDraft(emptyDraft);
+      setSavedMessage('“' + name + '” was saved.');
     }
-
-    if (!rulesStore.set((current) => [...current, rule])) {
-      setSavedMessage('The rule could not be saved. Browser storage is unavailable or full.');
-      return;
-    }
-    setDraft(emptyDraft);
-    setSavedMessage(`“${name}” was saved.`);
   }
 
-  function toggleRule(id: string) {
-    const rule = rulesStore.getSnapshot().find((entry) => entry.id === id);
-    if (!rule) return;
-    if (!rule.enabled && rule.serviceId !== null &&
-      !vendorServices.some((service) => service.id === rule.serviceId)) {
-      setSavedMessage('This rule cannot be resumed because its service is unavailable.');
-      return;
-    }
-    const saved = rulesStore.set((current) => current.map((entry) =>
-      entry.id === id ? { ...entry, enabled: !entry.enabled } : entry));
-    if (!saved) setSavedMessage('The rule could not be updated. Browser storage is unavailable or full.');
+  function toggleRule(rule: PricingRule) {
+    if (!canSubmit() || (!rule.enabled && rule.service_id && !rule.service_active)) return;
+    setSavedMessage('');
+    void store.save({ pricing_rule_id: rule.pricing_rule_id, enabled: !rule.enabled });
   }
 
   function fieldError(field: keyof Draft) {
@@ -505,11 +451,16 @@ export default function VendorPricing() {
         <p className="text-sm text-ink-600">Charge a different rate for busy dates.</p>
       </div>
 
+      {loading && <p role="status" className="text-sm text-ink-600">Loading pricing…</p>}
+      {error && <p role="alert" className="text-sm text-red-600">
+        {error} <button className="underline" onClick={profileStore.load}>Retry</button>
+      </p>}
+      {saving && <p role="status" className="text-sm text-ink-600">Saving pricing…</p>}
       {/* Main Content Layout (Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Column: Add a price rule form (5 columns) */}
-        <form aria-labelledby="pricing-rule-heading" noValidate onSubmit={saveRule} className="lg:col-span-5 bg-white p-6 rounded-sm shadow-sm border border-line space-y-5">
+        <form inert={!ready || saving} aria-labelledby="pricing-rule-heading" noValidate onSubmit={saveRule} className="lg:col-span-5 bg-white p-6 rounded-sm shadow-sm border border-line space-y-5">
           <h2 id="pricing-rule-heading" className="font-serif font-bold text-xl text-ink-900">Add a price rule</h2>
 
           {/* Rule Name */}
@@ -562,7 +513,7 @@ export default function VendorPricing() {
             <label id="pricing-rule-service-label" htmlFor="pricing-rule-service" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Applies to</label>
             <PricingDropdown
               id="pricing-rule-service"
-              value={effectiveServiceId ?? ''}
+              value={draft.serviceId ?? ''}
               options={serviceOptions}
               onChange={(value) => updateDraft('serviceId', value || null)}
               errorId={errors.serviceId ? 'pricing-serviceId-error' : undefined}
@@ -602,13 +553,14 @@ export default function VendorPricing() {
           <div className="p-4 bg-green-50/70 border border-green-600/30 rounded-sm">
             <p className="text-xs text-green-900 leading-relaxed font-medium">
               {previewService && !amountError && from && to && from <= to
-                ? `${previewService.name} becomes LKR ${priceLabel.format(adjustedPrice(previewService.basePrice, draft.direction, amount))} on these dates.`
+                ? `${previewService.service_name} becomes LKR ${priceLabel.format(adjustedPrice(previewService.base_price, draft.direction, amount))} on these dates.`
+                : ready && !vendorServices.length ? 'No active services to preview.'
                 : 'Enter valid dates and a percentage to preview the adjusted price.'}
             </p>
           </div>
 
           {/* Save Rule Button */}
-          <button type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm">
+          <button disabled={!ready || saving} type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm">
             Save rule
           </button>
           {savedMessage && <p role="status" className="text-xs text-green-700">{savedMessage}</p>}
@@ -630,30 +582,27 @@ export default function VendorPricing() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-xs">
+                {ready && !rules.length && (
+                  <tr><td colSpan={5} className="py-4 px-4 text-ink-600">No seasonal pricing rules yet.</td></tr>
+                )}
                 {rules.map((rule) => {
-                  const unavailableService = rule.serviceId !== null &&
-                    !vendorServices.some((service) => service.id === rule.serviceId);
-                  const status = unavailableService ? 'Paused' : ruleStatus(rule, today);
-                  const serviceName = unavailableService
-                    ? 'Unavailable service'
-                    : rule.serviceId === null
-                    ? 'All services'
-                    : vendorServices.find((service) => service.id === rule.serviceId)?.name ?? 'Unavailable service';
-                  const rate = rule.rate.type === 'fixed-rate'
-                    ? `LKR ${priceLabel.format(rule.rate.amount)}`
-                    : `${rule.rate.direction === 'increase' ? '+' : '-'}${rule.rate.amount}%`;
+                  const unavailableService = rule.service_id !== null && (!rule.service_active ||
+                    !vendorServices.some(service => service.service_id === rule.service_id));
+                  const status = ruleStatus(rule, today);
+                  const serviceName = rule.service_id === null ? 'All services' : rule.service_name ?? 'Unavailable service';
+                  const rate = (rule.direction === 'increase' ? '+' : '-') + rule.adjustment_percent + '%';
                   const action = rule.enabled ? 'Pause' : 'Resume';
 
                   return (
-                    <tr key={rule.id}>
+                    <tr key={rule.pricing_rule_id}>
                       <td className="py-4 px-4 font-medium text-ink-900">
-                        {rule.name}
-                        <span className="block text-[10px] text-ink-400 font-normal">{rule.category}</span>
+                        {rule.rule_name}
+                        <span className="block text-[10px] text-ink-400 font-normal">{rule.direction === 'increase' ? 'Peak' : 'Off-peak'}</span>
                       </td>
-                      <td className="py-4 px-4 text-ink-600">{rule.period.label}</td>
+                      <td className="py-4 px-4 text-ink-600">{dateLabel.format(new Date(rule.start_date))} – {dateLabel.format(new Date(rule.end_date))}</td>
                       <td className={`py-4 px-4 ${unavailableService ? 'font-medium text-red-700' : 'text-ink-600'}`}>
                         {serviceName}
-                        {unavailableService && <span className="block text-[10px]">Service deleted</span>}
+                        {unavailableService && <span className="block text-[10px]">Service inactive</span>}
                       </td>
                       <td className="py-4 px-4 font-medium text-ink-900">{rate}</td>
                       <td className="py-4 px-4">
@@ -662,10 +611,10 @@ export default function VendorPricing() {
                         </span>
                         <button
                           type="button"
-                          aria-label={`${action} rule: ${rule.name}`}
-                          onClick={() => toggleRule(rule.id)}
-                          disabled={!rule.enabled && unavailableService}
-                          title={!rule.enabled && unavailableService ? 'This rule cannot be resumed because the service was deleted.' : undefined}
+                          aria-label={`${action} rule: ${rule.rule_name}`}
+                          onClick={() => toggleRule(rule)}
+                          disabled={saving || (!rule.enabled && unavailableService)}
+                          title={!rule.enabled && unavailableService ? 'This rule cannot be resumed because the service is unavailable.' : undefined}
                           className="block mt-2 px-2.5 py-1 rounded-md border border-line text-xs font-medium text-ink-600 hover:bg-green-50 hover:text-green-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {action}
