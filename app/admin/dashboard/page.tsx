@@ -10,9 +10,7 @@ import { AlertsCard } from '@/components/admin/manager/AlertsCard';
 import { CommissionCard } from '@/components/admin/manager/CommissionCard';
 import {
   managerApi,
-  INITIAL_ALERTS,
   INITIAL_COMMISSION,
-  INITIAL_KPIS,
   INITIAL_PACKAGES,
   INITIAL_TODAY_EVENTS,
   KpiMetrics,
@@ -21,19 +19,45 @@ import {
   AlertItem,
   CommissionStats,
 } from '@/services/managerApi';
+import {
+  getEventManagerAlerts,
+  getEventManagerMetrics,
+} from '@/services/eventManagerDashboardApi';
+
+const EMPTY_KPIS: KpiMetrics = {
+  liveEvents: { count: 0, subtext: 'in progress' },
+  packagesToApprove: { count: 0, subtext: 'pending review' },
+  vendorsToVerify: { count: 0, subtext: 'awaiting verification' },
+  openDisputes: { count: 0, subtext: 'awaiting resolution' },
+};
 
 export default function EventManagerDashboardPage() {
-  const [metrics, setMetrics] = useState<KpiMetrics>(INITIAL_KPIS);
+  const [metrics, setMetrics] = useState<KpiMetrics>(EMPTY_KPIS);
   const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
   const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(INITIAL_TODAY_EVENTS);
-  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [commissionStats] = useState<CommissionStats>(INITIAL_COMMISSION);
 
-  const refreshDashboardState = () => {
-    setMetrics(managerApi.getKpiMetrics());
+  const refreshDashboardState = async () => {
     setPackages(managerApi.getPackageQueue());
     setTodayEvents(managerApi.getTodayEvents());
-    setAlerts(managerApi.getAlerts());
+
+    const [metricsResult, alertsResult] = await Promise.allSettled([
+      getEventManagerMetrics(),
+      getEventManagerAlerts(),
+    ] as const);
+
+    if (metricsResult.status === 'fulfilled') {
+      setMetrics(metricsResult.value);
+    } else {
+      console.error('Failed to load Event Manager dashboard metrics.', metricsResult.reason);
+    }
+
+    if (alertsResult.status === 'fulfilled') {
+      setAlerts(alertsResult.value);
+    } else {
+      console.error('Failed to load Event Manager alerts.', alertsResult.reason);
+    }
   };
 
   useEffect(() => {
