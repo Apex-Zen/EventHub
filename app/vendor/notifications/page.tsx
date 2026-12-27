@@ -1,184 +1,64 @@
 'use client';
 
-import { createBrowserStore, isRecord, isText } from '../browser-store';
-import { usePackageRequests } from '../package-requests/use-package-requests';
-
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { featuredRequestId, packageRequestHref } from '../package-requests/request-data';
-
-type NotificationKind = 'request' | 'payout' | 'chat' | 'other';
-
-type Trailing = { type: 'button' | 'link' | 'time' | 'badge'; label: string; href?: string };
-
-type NotificationItem = {
-  id: string;
-  kind: NotificationKind;
-  title: string;
-  detail: string;
-  italicDetail?: boolean;
-  trailing: Trailing;
-  unread: boolean;
-};
-
-const initialNotifications: NotificationItem[] = [
-  {
-    id: 'n-request-new',
-    kind: 'request',
-    title: 'New package request from Nadeesha Perera',
-    detail: 'Perera–Silva wedding · Sat 12 Dec, night · hold ends in 31 h',
-    trailing: {
-      type: 'button',
-      label: 'Open request',
-      href: packageRequestHref(featuredRequestId),
-    },
-    unread: true,
-  },
-  {
-    id: 'n-payout-released',
-    kind: 'payout',
-    title: 'Stage 1 payout released',
-    detail: 'LKR 32,400 net for Perera–Silva wedding · shows on Payouts as Pending',
-    trailing: { type: 'link', label: 'View payout', href: '/vendor/payouts' },
-    unread: true,
-  },
-  {
-    id: 'n-package-approved',
-    kind: 'request',
-    title: 'Package approved by EventHub',
-    detail: 'The Event Manager approved the Perera–Silva wedding package',
-    trailing: { type: 'time', label: '2 h ago' },
-    unread: false,
-  },
-  {
-    id: 'n-chat-dinuka',
-    kind: 'chat',
-    title: 'New message from Dinuka Wickrama',
-    detail: '“Thanks, photos look great!”',
-    italicDetail: true,
-    trailing: { type: 'link', label: 'Reply', href: '/vendor/chat' },
-    unread: true,
-  },
-  {
-    id: 'n-payout-failed',
-    kind: 'payout',
-    title: 'Payout failed',
-    detail: 'Fonseka anniversary · bank rejected the transfer. Update your payout account.',
-    trailing: { type: 'badge', label: 'Action needed' },
-    unread: true,
-  },
-  {
-    id: 'n-review-new',
-    kind: 'other',
-    title: 'New review: 5 stars',
-    detail: 'Ishara W. · “On time, album came early.”',
-    trailing: { type: 'time', label: 'Mon' },
-    unread: false,
-  },
-];
-
-const notificationsStore = createBrowserStore<NotificationItem[]>('notifications', initialNotifications, (value): value is NotificationItem[] =>
-  Array.isArray(value) && value.every((item: unknown) => isRecord(item) &&
-    isText(item.id, 100) && (item.kind === 'request' || item.kind === 'payout' || item.kind === 'chat' || item.kind === 'other') &&
-    isText(item.title, 300) && isText(item.detail, 1000) &&
-    (item.italicDetail === undefined || typeof item.italicDetail === 'boolean') &&
-    isRecord(item.trailing) && (item.trailing.type === 'button' || item.trailing.type === 'link' || item.trailing.type === 'time' || item.trailing.type === 'badge') &&
-    isText(item.trailing.label, 100) &&
-    (item.trailing.href === undefined || isText(item.trailing.href, 500)) &&
-    typeof item.unread === 'boolean'));
+import { useRouter } from 'next/navigation';
+import { profileStore, useVendorProfile } from '../profile/store';
+import { createInbox, inboxView, type Filter } from './client';
 
 export default function VendorNotifications() {
-  const notifications = notificationsStore.useValue();
-  const packageRequests = usePackageRequests();
-  const [activeTab, setActiveTab] = useState<'all' | 'requests' | 'payouts' | 'chat'>('all');
+  const { profile, session, error } = useVendorProfile();
+  if (!profile) return error
+    ? <p role="alert">{error} <button className="underline" onClick={profileStore.load}>Retry</button></p>
+    : <p role="status">Loading notifications…</p>;
+
+  return <Inbox key={session + ':' + profile.vendorId} vendorId={profile.vendorId} session={session} />;
+}
+
+function Inbox({ vendorId, session }: { vendorId: string; session: number }) {
+  const router = useRouter();
+  const [inbox] = useState(() => createInbox(vendorId));
+  const { items, loading, saving, error } = useSyncExternalStore(inbox.subscribe, inbox.snapshot, inbox.snapshot);
+  const [activeTab, setActiveTab] = useState<Filter>('all');
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
-  const featuredRequest = packageRequests.find((request) => request.id === featuredRequestId);
+  const { unreadCount, filteredNotifications } = inboxView(items, activeTab);
+  const hasUnreadNotifications = unreadCount > 0 && !saving;
 
   useEffect(() => {
     if (!toast) return;
-
     const timer = window.setTimeout(() => setToast(null), 3000);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const displayNotifications = notifications.map((item) => {
-    if (item.id !== 'n-request-new' || !featuredRequest) return item;
-    const statusLabel = featuredRequest.status === 'accepted'
-      ? 'accepted'
-      : featuredRequest.status === 'rejected'
-        ? 'rejected'
-        : featuredRequest.status === 'expired'
-          ? 'expired'
-          : 'pending';
-    const deadlineDetail = featuredRequest.status === 'pending'
-      ? featuredRequest.holdEnds ? ` · hold ends ${featuredRequest.holdEnds}` : ''
-      : featuredRequest.status === 'expired'
-        ? ' · hold expired'
-        : '';
-    return {
-      ...item,
-      title: `Package request ${statusLabel}: ${featuredRequest.client ?? featuredRequest.event}`,
-      detail: `${featuredRequest.event} · ${featuredRequest.date}${featuredRequest.slot ? ` · ${featuredRequest.slot.toLowerCase()}` : ''}${deadlineDetail}`,
-      trailing: {
-        type: 'button' as const,
-        label: featuredRequest.status === 'pending' ? 'Open request' : 'View request',
-        href: packageRequestHref(featuredRequestId),
-      },
-    };
-  });
+  function sameOwner() {
+    const owner = profileStore.snapshot();
+    return owner.session === session && owner.profile?.vendorId === vendorId;
+  }
 
-  const filteredNotifications =
-    activeTab === 'all'
-      ? displayNotifications
-      : displayNotifications.filter((item) =>
-          activeTab === 'requests'
-            ? item.kind === 'request'
-            : activeTab === 'payouts'
-              ? item.kind === 'payout'
-              : item.kind === 'chat',
-        );
-
-  const hasUnreadNotifications = notifications.some((item) => item.unread);
-
-  const handleMarkAllAsRead = () => {
-    const unreadCount = notifications.filter((item) => item.unread).length;
-    if (unreadCount === 0) return;
-
-    const saved = notificationsStore.set((current) =>
-      current.map((item) => (item.unread ? { ...item, unread: false } : item)),
-    );
-    if (!saved) {
-      setToast({
-        title: 'Notifications could not be updated',
-        message: 'Browser storage is unavailable or full. No notifications were changed.',
-      });
-      return;
-    }
+  async function handleMarkAllAsRead() {
+    if (!hasUnreadNotifications || !sameOwner()) return;
+    const count = await inbox.markAll();
+    if (count === undefined || !sameOwner()) return;
     setToast({
-      title: 'All caught up',
-      message: `${unreadCount} notification${unreadCount === 1 ? '' : 's'} marked as read.`,
+      title: inbox.snapshot().items.some(item => item.unread) ? 'Notifications updated' : 'All caught up',
+      message: `${count} notification${count === 1 ? '' : 's'} marked as read.`,
     });
+  }
 
-  };
-
-  const handleMarkAsRead = (notificationId: string) => {
-    const saved = notificationsStore.set((current) =>
-      current.map((item) =>
-        item.id === notificationId ? { ...item, unread: false } : item,
-      ),
-    );
-
-    if (!saved) setToast({ title: 'Could not mark as read', message: 'Browser storage is unavailable or full.' });
-  };
+  async function handleMarkAsRead(id: string, href?: string) {
+    if (saving || !sameOwner()) return;
+    const updated = await inbox.markRead(id);
+    if (updated && href && sameOwner()) router.push(href);
+  }
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page">
-      
+
       {/* Top Header Section */}
       <div className="flex flex-col sm:flex-row justify-between items-start gap-3 mb-6">
         <div className="min-w-0">
           <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Notifications</h1>
-          <p className="text-sm text-ink-600">Package requests, payout releases and chat alerts.</p>
+          <p className="text-sm text-ink-600">Package requests, payout releases and chat alerts.{!loading && !error && ' · ' + unreadCount + ' unread'}</p>
         </div>
         <button
           type="button"
@@ -245,7 +125,13 @@ export default function VendorNotifications() {
 
       {/* Notifications List Card */}
       <div className="bg-white rounded-sm shadow-sm border border-line divide-y divide-line">
-        {filteredNotifications.length === 0 ? (
+        {loading ? (
+          <p role="status" className="p-8 text-sm text-ink-600 text-center">Loading notifications…</p>
+        ) : error ? (
+          <p role="alert" className="p-8 text-sm text-ink-600 text-center">
+            {error} <button type="button" className="ml-2 text-green-600 hover:underline" onClick={profileStore.load}>Retry</button>
+          </p>
+        ) : filteredNotifications.length === 0 ? (
           <p className="p-8 text-sm text-ink-600 text-center">No notifications here.</p>
         ) : filteredNotifications.map((item) => (
           <div
@@ -260,6 +146,7 @@ export default function VendorNotifications() {
               {item.unread ? (
                 <button
                   type="button"
+                  disabled={saving}
                   aria-label="Mark as read"
                   title="Mark as read"
                   onClick={() => handleMarkAsRead(item.id)}
@@ -285,33 +172,40 @@ export default function VendorNotifications() {
                 </h2>
                 <p className={item.italicDetail ? 'text-xs text-ink-500 italic' : 'text-xs text-ink-500'}>
                   {item.detail}
+                  {item.trailing.type !== 'time' && <span className="text-ink-400"> · {item.timestamp}</span>}
                 </p>
               </div>
             </div>
-            {item.trailing.type === 'button' && (
+            {item.trailing.type === 'button' && item.trailing.href && (
               <Link
-                href={item.trailing.href ?? '#'}
-                onClick={() => handleMarkAsRead(item.id)}
+                href={item.trailing.href}
+                onNavigate={event => {
+                  if (item.unread) {
+                    event.preventDefault();
+                    void handleMarkAsRead(item.id, item.trailing.href);
+                  }
+                }}
                 className="px-4 py-2 bg-green-600 text-white font-medium rounded-sm text-xs hover:bg-[var(--color-primary-pressed)] transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 {item.trailing.label}
               </Link>
             )}
-            {item.trailing.type === 'link' && (
+            {item.trailing.type === 'link' && item.trailing.href && (
               <Link
-                href={
-                  item.id === 'n-chat-dinuka'
-                    ? '/vendor/chat#dinuka-wickrama'
-                    : (item.trailing.href ?? '#')
-                }
-                onClick={() => handleMarkAsRead(item.id)}
+                href={item.trailing.href}
+                onNavigate={event => {
+                  if (item.unread) {
+                    event.preventDefault();
+                    void handleMarkAsRead(item.id, item.trailing.href);
+                  }
+                }}
                 className="text-xs font-medium text-green-600 hover:underline flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
                 {item.trailing.label}
               </Link>
             )}
             {item.trailing.type === 'time' && (
-              <span className="text-xs text-ink-400 flex-shrink-0">{item.trailing.label}</span>
+              <span className="text-xs text-ink-400 flex-shrink-0">{item.timestamp}</span>
             )}
             {item.trailing.type === 'badge' && (
               <span className="px-2.5 py-1 bg-red-100 text-red-700 rounded-full text-[10px] font-bold flex-shrink-0">
