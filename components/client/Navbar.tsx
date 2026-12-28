@@ -1,12 +1,39 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import LocationIcon from '@/components/shared/icons/LocationIcon';
 import { logout, type NavigationAccount } from "@/lib/dashboard-session";
 
 export default function Navbar({account}: {account?: NavigationAccount}) {
   const pathname = usePathname();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (!showLogoutModal) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isLoggingOut) {
+        setShowLogoutModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showLogoutModal, isLoggingOut]);
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      const ok = await logout();
+      if (!ok) {
+        window.alert("Could not sign out. Try again.");
+      }
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutModal(false);
+    }
+  };
 
   const isHomeActive = pathname === '/client/dashboard' || pathname === '/';
   const isEventsActive = pathname.startsWith('/client/events');
@@ -79,11 +106,62 @@ export default function Navbar({account}: {account?: NavigationAccount}) {
             {account?.image ? <img src={account.image} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-full bg-teal-700 text-white">{account?.name[0] ?? "?"}</span>}
             <span className="text-sm font-medium text-gray-800">{account?.name ?? "Profile"}</span>
           </Link>
-          {account && <button type="button" className="text-sm text-gray-500 hover:text-teal-700" onClick={async () => {
-            if (!await logout()) window.alert("Could not sign out. Try again.");
-          }}>Log out</button>}
+          {account && (
+            <button
+              type="button"
+              className="text-sm text-gray-500 hover:text-teal-700"
+              onClick={() => setShowLogoutModal(true)}
+            >
+              Log out
+            </button>
+          )}
         </div>
       </div>
+
+      {showLogoutModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="client-logout-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => {
+            if (!isLoggingOut) setShowLogoutModal(false);
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-[4px] bg-white p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2
+              id="client-logout-title"
+              className="font-serif text-xl font-bold text-[var(--color-ink)]"
+            >
+              Log out of EventHub?
+            </h2>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              Are you sure you want to log out?
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setShowLogoutModal(false)}
+                className="px-4 py-2 text-sm font-medium text-[var(--ink-muted)] hover:text-[var(--color-ink)] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={handleConfirmLogout}
+                className="rounded-[4px] bg-[var(--color-primary)] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-pressed)] disabled:opacity-60"
+              >
+                {isLoggingOut ? 'Logging out…' : 'Log out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

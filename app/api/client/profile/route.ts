@@ -12,7 +12,7 @@ export async function GET() {
 
     const supabase = await createServerSupabaseClient();
 
-    const [userRes, clientRes, eventCountRes] = await Promise.all([
+    const [userRes, clientRes, eventCountRes, authRes] = await Promise.all([
       supabase
         .from("users")
         .select(
@@ -31,6 +31,7 @@ export async function GET() {
             .select("event_id", { count: "exact", head: true })
             .eq("client_id", user.client_id)
         : Promise.resolve({ count: 0, error: null }),
+      supabase.auth.getUser(),
     ]);
 
     if (userRes.error) {
@@ -42,6 +43,15 @@ export async function GET() {
     if (eventCountRes.error) {
       console.error("[GET /api/client/profile] events count error:", eventCountRes.error);
     }
+
+    const authUser = authRes.data?.user ?? null;
+    const identities = authUser?.identities ?? [];
+    const googleConnected = identities.some((id) => id.provider === "google");
+    const hasPassword = identities.some((id) => id.provider === "email");
+    const passwordUpdatedAt =
+      typeof authUser?.user_metadata?.password_updated_at === "string"
+        ? authUser.user_metadata.password_updated_at
+        : null;
 
     const userData = userRes.data;
     return apiOk({
@@ -56,6 +66,11 @@ export async function GET() {
         address: clientRes.data?.address ?? null,
         created_at: userData?.created_at ?? null,
         eventCount: eventCountRes.error ? 0 : (eventCountRes.count ?? 0),
+        security: {
+          googleConnected,
+          hasPassword,
+          passwordUpdatedAt,
+        },
       },
     });
   } catch (error) {
@@ -146,6 +161,131 @@ export async function PATCH(request: Request) {
     }
 
     return apiOk({ updated: true });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const user = await requireAuth();
+    requireAnyRole(user, ["client", "event_manager"]);
+
+    const body = await parseJsonBody(request);
+    const supabase = await createServerSupabaseClient();
+    const { data: authData } = await supabase.auth.getUser();
+    const identities = authData?.user?.identities ?? [];
+    const hasPasswordIdentity = identities.some((id) => id.provider === "email");
+
+    if (hasPasswordIdentity) {
+      const password =
+        typeof body.password === "string" ? body.password : "";
+      if (!password) {
+        throw new AppError(
+          "Please enter your current password to delete your account.",
+          400,
+          "VALIDATION_ERROR",
+        );
+      }
+      const { error: reauthError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password,
+      });
+      if (reauthError) {
+        throw new AppError(
+          "Incorrect password. Account deletion cancelled.",
+          401,
+          "UNAUTHENTICATED",
+        );
+      }
+    } else {
+      const confirmation =
+        typeof body.confirmation === "string" ? body.confirmation.trim() : "";
+      if (
+        confirmation !== "DELETE" &&
+        confirmation.toLowerCase() !== user.email.toLowerCase()
+      ) {
+        throw new AppError(
+          `Please type "DELETE" or your email (${user.email}) to confirm account deletion.`,
+          400,
+          "VALIDATION_ERROR",
+        );
+      }
+    }
+
+    const admin = createAdminSupabaseClient();
+
+    // 1. Best-effort cleanup of uploaded avatar files in profile-images bucket.
+    const { data: files } = await admin.storage
+      .from("profile-images")
+      .list(user.user_id);
+    if (Array.isArray(files) && files.length > 0) {
+      const paths = files.map((f) => `${user.user_id}/${f.name}`);
+      await admin.storage.from("profile-images").remove(paths);
+    }
+
+    // 2. Try hard-deleting public.clients and public.users.
+    //    If FK constraints (e.g., existing events/bookings) block deletion,
+    //    safely deactivate the account instead.
+    let deactivatedOnly = false;
+    if (user.client_id) {
+      const { error: clientDelErr } = await admin
+        .from("clients")
+        .delete()
+        .eq("client_id", user.client_id)
+        .eq("user_id", user.user_id);
+      if (clientDelErr) {
+        if (clientDelErr.code === "23503") {
+          deactivatedOnly = true;
+        } else {
+          console.error("[DELETE /api/client/profile] clients delete error:", clientDelErr);
+          throw new AppError("Failed to delete client record.", 500, "INTERNAL_ERROR");
+        }
+      }
+    }
+
+    if (deactivatedOnly) {
+      const { error: deactivateErr } = await admin
+        .from("users")
+        .update({ account_status: "deactivated", profile_image: null })
+        .eq("user_id", user.user_id);
+      if (deactivateErr) {
+        console.error("[DELETE /api/client/profile] deactivate error:", deactivateErr);
+        throw new AppError("Failed to deactivate account.", 500, "INTERNAL_ERROR");
+      }
+    } else {
+      const { error: userDelErr } = await admin
+        .from("users")
+        .delete()
+        .eq("user_id", user.user_id);
+      if (userDelErr) {
+        if (userDelErr.code === "23503") {
+          deactivatedOnly = true;
+          await admin
+            .from("users")
+            .update({ account_status: "deactivated", profile_image: null })
+            .eq("user_id", user.user_id);
+        } else {
+          console.error("[DELETE /api/client/profile] users delete error:", userDelErr);
+          throw new AppError("Failed to delete user record.", 500, "INTERNAL_ERROR");
+        }
+      }
+    }
+
+    // 3. Delete Supabase Auth user if not deactivated-only.
+    if (!deactivatedOnly && user.auth_user_id) {
+      const { error: authDelErr } = await admin.auth.admin.deleteUser(
+        user.auth_user_id,
+      );
+      if (authDelErr) {
+        console.error("[DELETE /api/client/profile] auth delete error:", authDelErr);
+      }
+    }
+
+    // 4. Sign out current session cookie.
+    await supabase.auth.signOut();
+
+    return apiOk({ deleted: true, deactivatedOnly });
   } catch (error) {
     return handleApiError(error);
   }
