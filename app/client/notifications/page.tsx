@@ -8,6 +8,7 @@ import {
   NotificationEventSidebar,
   NotificationItem,
   NotificationFilter,
+  EventSummary,
 } from '@/components/shared/notifications';
 
 interface ApiNotificationRow {
@@ -47,9 +48,60 @@ function mapNotificationType(rawType: string): {
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [activeEvent, setActiveEvent] = useState<EventSummary | null>(null);
   const [activeTab, setActiveTab] = useState<NotificationFilter>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/client/events?status=upcoming&limit=1')
+      .then(async (res) => {
+        if (!res.ok) return;
+        const result = await res.json();
+        const ev = result?.data?.events?.[0];
+        if (!ev || cancelled) return;
+
+        const waitRes = await fetch(
+          `/api/client/events/${encodeURIComponent(ev.event_id)}/waiting`
+        );
+        const waitJson = waitRes.ok ? await waitRes.json() : null;
+        if (cancelled) return;
+
+        const vendors: Array<{ status?: string }> = Array.isArray(waitJson?.data?.vendors)
+          ? waitJson.data.vendors
+          : [];
+        const acceptedCount = vendors.filter((v) => v.status === 'Accepted').length;
+        const deposit20 = Number(waitJson?.data?.deposit20 ?? 0);
+        const dateLabel = ev.event_date
+          ? new Date(`${ev.event_date}T00:00:00`).toLocaleDateString('en-US', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+          : 'TBD';
+
+        setActiveEvent({
+          title: ev.event_name || ev.event_type || 'Your event',
+          imageSrc: '/images/private-event.jpg',
+          imageAlt: ev.event_name || 'Upcoming event',
+          date: dateLabel,
+          acceptedVendorsText:
+            vendors.length > 0
+              ? `${acceptedCount} of ${vendors.length} vendors`
+              : 'No vendor requests yet',
+          depositDue: `LKR ${deposit20.toLocaleString()}`,
+          payDepositHref: `/client/events/${encodeURIComponent(ev.event_id)}/waiting`,
+        });
+      })
+      .catch(() => {
+        // Leave sidebar hidden if no active event can be loaded.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,10 +233,10 @@ export default function NotificationsPage() {
           </div>
         )}
 
-        {/* Main 2-Column Layout */}
+        {/* Main Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-1">
           {/* Left Column: Notification Item List */}
-          <div className="lg:col-span-8">
+          <div className={activeEvent ? 'lg:col-span-8' : 'lg:col-span-12'}>
             <div className="rounded-xl border border-gray-200/80 bg-white shadow-xs overflow-hidden divide-y divide-gray-100">
               {isLoading ? (
                 <div className="py-12 px-6 text-center text-sm text-[var(--ink-muted)]">
@@ -206,10 +258,12 @@ export default function NotificationsPage() {
             </div>
           </div>
 
-          {/* Right Column: Event Summary Sidebar */}
-          <div className="lg:col-span-4 lg:sticky lg:top-6">
-            <NotificationEventSidebar />
-          </div>
+          {/* Right Column: Real Event Summary Sidebar (hidden when no active event) */}
+          {activeEvent && (
+            <div className="lg:col-span-4 lg:sticky lg:top-6">
+              <NotificationEventSidebar event={activeEvent} />
+            </div>
+          )}
         </div>
       </div>
     </div>

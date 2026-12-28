@@ -5,24 +5,15 @@ import Link from 'next/link';
 import { EventSummary } from '@/components/shared/notifications/types';
 
 interface NotificationEventSidebarProps {
-  event?: EventSummary;
+  event?: EventSummary | null;
   onPayDeposit?: () => void;
 }
 
-const DEFAULT_EVENT: EventSummary = {
-  title: 'Perera–Silva wedding',
-  imageSrc: '/images/event-1.jpg',
-  imageAlt: 'Perera–Silva wedding reception',
-  date: 'Sat 12 Dec 2026, night',
-  acceptedVendorsText: '2 of 3 vendors',
-  depositDue: 'LKR 196,000',
-  payDepositHref: '/client/events/1/waiting',
-};
-
 export default function NotificationEventSidebar({
-  event = DEFAULT_EVENT,
+  event,
   onPayDeposit,
 }: NotificationEventSidebarProps) {
+  if (!event) return null;
   return (
     <aside className="rounded-xl border border-gray-200/80 bg-white p-5 shadow-xs space-y-4">
       {/* Event Cover Photo */}
