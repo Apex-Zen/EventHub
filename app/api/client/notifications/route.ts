@@ -1,7 +1,7 @@
 import { requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 const CATEGORY_TYPE_MAP: Record<string, string[]> = {
   package_responses: [
@@ -36,9 +36,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const filter = searchParams.get("filter")?.trim().toLowerCase() ?? "all";
 
-    const supabase = await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
-    let query = supabase
+    let query = admin
       .from("notifications")
       .select(
         "notification_id, user_id, title, message, notification_type, is_read, created_at",
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 
     const [listRes, unreadRes] = await Promise.all([
       query,
-      supabase
+      admin
         .from("notifications")
         .select("notification_id", { count: "exact", head: true })
         .eq("user_id", user.user_id)
@@ -64,8 +64,15 @@ export async function GET(request: Request) {
     ]);
 
     if (listRes.error || unreadRes.error) {
+      const err = listRes.error ?? unreadRes.error;
+      console.error("[GET /api/client/notifications] query error:", {
+        code: err?.code,
+        message: err?.message,
+        details: err?.details,
+        hint: err?.hint,
+      });
       throw new AppError(
-        "Failed to load notifications.",
+        `Failed to load notifications (${err?.code ?? "DB_ERROR"}: ${err?.message ?? "Unknown error"}).`,
         500,
         "INTERNAL_ERROR",
       );
