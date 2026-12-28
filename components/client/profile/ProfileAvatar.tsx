@@ -15,17 +15,18 @@ export const PROFILE_PHOTO_SRC = '/images/profile-pic.jpg';
 export default function ProfileAvatar({
   alt,
   className,
-  src = PROFILE_PHOTO_SRC,
-  fallbackText = 'NP',
+  src,
+  fallbackText = 'U',
 }: ProfileAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showFallback = !src || failedSrc === src;
 
   return (
     <div className={`relative overflow-hidden rounded-full ${className}`}>
-      {failedSrc === src ? (
+      {showFallback ? (
         <span
           aria-hidden="true"
-          className="flex h-full w-full items-center justify-center bg-[var(--color-primary-tint)] text-sm font-semibold text-[var(--color-primary)]"
+          className="flex h-full w-full items-center justify-center bg-[var(--color-primary-tint)] text-xl font-semibold text-[var(--color-primary)]"
         >
           {fallbackText}
         </span>
@@ -38,7 +39,7 @@ export default function ProfileAvatar({
           priority
           unoptimized
           onError={() => setFailedSrc(src)}
-          className="h-full w-full translate-x-[-20%] translate-y-[7%] scale-[1.5] rounded-full object-cover"
+          className="h-full w-full rounded-full object-cover"
         />
       )}
     </div>

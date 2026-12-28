@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PrimaryButton from '@/components/shared/ui/PrimaryButton';
 import ThemedSelect from '@/components/shared/ui/ThemedSelect';
-import ProfileAvatar, { PROFILE_PHOTO_SRC } from '@/components/client/profile/ProfileAvatar';
+import ProfileAvatar from '@/components/client/profile/ProfileAvatar';
 import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 
 const CURRENCY_OPTIONS = [
@@ -14,10 +14,10 @@ const CURRENCY_OPTIONS = [
 ];
 
 const initialDetails = {
-  firstName: 'Nadeesha',
-  lastName: 'Perera',
-  email: 'nadeesha.p@gmail.com',
-  phone: '+94 77 123 4567',
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
   district: 'Colombo',
   currency: 'LKR, Sri Lankan rupee',
 };
@@ -69,7 +69,8 @@ function ProfileSelect({
 
 export default function ClientProfilePage() {
   const [details, setDetails] = useState(initialDetails);
-  const [photoSrc, setPhotoSrc] = useState(PROFILE_PHOTO_SRC);
+  const [photoSrc, setPhotoSrc] = useState('');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -135,11 +136,35 @@ export default function ClientProfilePage() {
     setErrorMessage('');
   };
 
-  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
-    setPhotoSrc(URL.createObjectURL(file));
     event.target.value = '';
+    if (!file) return;
+
+    setIsUploadingPhoto(true);
+    setSaveMessage('');
+    setErrorMessage('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/client/profile/avatar', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await res.json();
+      if (!res.ok || !result?.success || !result.data?.profile_image) {
+        setErrorMessage(
+          result?.error?.message ?? 'Could not upload profile photo.'
+        );
+        return;
+      }
+      setPhotoSrc(result.data.profile_image);
+      setSaveMessage('Profile photo updated.');
+    } catch {
+      setErrorMessage('Network error while uploading profile photo.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -206,7 +231,12 @@ export default function ClientProfilePage() {
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(270px,0.69fr)_minmax(0,1.7fr)]">
             <aside className="flex flex-col items-center rounded-[4px] border border-gray-100/80 bg-white px-6 py-5 text-center shadow-sm">
               <ProfileAvatar
-                src={photoSrc}
+                src={photoSrc || undefined}
+                fallbackText={
+                  `${details.firstName?.[0] ?? ''}${details.lastName?.[0] ?? ''}`.toUpperCase() ||
+                  details.email?.[0]?.toUpperCase() ||
+                  'U'
+                }
                 alt={`${details.firstName} ${details.lastName}`.trim() || 'Client'}
                 className="h-24 w-24 bg-gray-200"
               />
@@ -219,17 +249,18 @@ export default function ClientProfilePage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handlePhotoChange}
                 className="hidden"
                 aria-label="Choose a new profile photo"
               />
               <button
                 type="button"
+                disabled={isUploadingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 inline-flex h-12 items-center justify-center border border-[var(--color-primary)] px-6 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="mt-4 inline-flex h-12 items-center justify-center border border-[var(--color-primary)] px-6 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
-                Change photo
+                {isUploadingPhoto ? 'Uploading…' : 'Change photo'}
               </button>
             </aside>
 

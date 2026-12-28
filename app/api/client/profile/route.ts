@@ -2,6 +2,7 @@ import { requireAnyRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { optionalString, parseJsonBody } from "@/lib/server/validation";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -32,25 +33,29 @@ export async function GET() {
         : Promise.resolve({ count: 0, error: null }),
     ]);
 
-    if (userRes.error || clientRes.error || eventCountRes.error) {
-      throw new AppError("Failed to load profile.", 500, "INTERNAL_ERROR");
+    if (userRes.error) {
+      console.error("[GET /api/client/profile] users query error:", userRes.error);
     }
-    if (!userRes.data) {
-      throw new AppError("User profile not found.", 404, "NOT_FOUND");
+    if (clientRes.error) {
+      console.error("[GET /api/client/profile] clients query error:", clientRes.error);
+    }
+    if (eventCountRes.error) {
+      console.error("[GET /api/client/profile] events count error:", eventCountRes.error);
     }
 
+    const userData = userRes.data;
     return apiOk({
       profile: {
-        user_id: userRes.data.user_id,
-        client_id: clientRes.data?.client_id ?? null,
-        email: userRes.data.email,
-        full_name: userRes.data.full_name,
-        phone: userRes.data.phone,
-        profile_image: userRes.data.profile_image,
+        user_id: userData?.user_id ?? user.user_id,
+        client_id: clientRes.data?.client_id ?? user.client_id ?? null,
+        email: userData?.email ?? user.email,
+        full_name: userData?.full_name ?? user.full_name,
+        phone: userData?.phone ?? user.phone ?? null,
+        profile_image: userData?.profile_image ?? user.profile_image ?? null,
         district: clientRes.data?.district ?? null,
         address: clientRes.data?.address ?? null,
-        created_at: userRes.data.created_at,
-        eventCount: eventCountRes.count ?? 0,
+        created_at: userData?.created_at ?? null,
+        eventCount: eventCountRes.error ? 0 : (eventCountRes.count ?? 0),
       },
     });
   } catch (error) {
@@ -95,29 +100,45 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const supabase = await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
     if (Object.keys(userUpdates).length > 0) {
-      const { error: userUpdateError } = await supabase
+      const { error: userUpdateError } = await admin
         .from("users")
         .update(userUpdates)
         .eq("user_id", user.user_id);
 
       if (userUpdateError) {
-        throw new AppError("Failed to update user profile.", 500, "INTERNAL_ERROR");
+        console.error("[PATCH /api/client/profile] users update error:", {
+          code: userUpdateError.code,
+          message: userUpdateError.message,
+          details: userUpdateError.details,
+          hint: userUpdateError.hint,
+        });
+        throw new AppError(
+          `Failed to update user profile (${userUpdateError.code ?? "DB_ERROR"}: ${userUpdateError.message}).`,
+          500,
+          "INTERNAL_ERROR",
+        );
       }
     }
 
     if (Object.keys(clientUpdates).length > 0 && user.client_id) {
-      const { error: clientUpdateError } = await supabase
+      const { error: clientUpdateError } = await admin
         .from("clients")
         .update(clientUpdates)
         .eq("client_id", user.client_id)
         .eq("user_id", user.user_id);
 
       if (clientUpdateError) {
+        console.error("[PATCH /api/client/profile] clients update error:", {
+          code: clientUpdateError.code,
+          message: clientUpdateError.message,
+          details: clientUpdateError.details,
+          hint: clientUpdateError.hint,
+        });
         throw new AppError(
-          "Failed to update client profile.",
+          `Failed to update client profile (${clientUpdateError.code ?? "DB_ERROR"}: ${clientUpdateError.message}).`,
           500,
           "INTERNAL_ERROR",
         );
