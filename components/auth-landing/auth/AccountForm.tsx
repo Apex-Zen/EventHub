@@ -123,10 +123,10 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                         <div className="field">
                           <TextField
                             id="email"
-                            label={mode === "login" ? "Email or username" : "Email"}
-                            type={mode === "login" ? "text" : "email"}
-                            autoComplete={mode === "login" ? "username" : "email"}
-                            placeholder={mode === "login" ? "Enter your email or username" : "you@example.com"}
+                            label="Email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder={mode === "login" ? "Enter your email" : "you@example.com"}
                             value={email}
                             onValueChange={setEmail}
                             required
@@ -224,7 +224,7 @@ export default function AccountForm({ values, actions, vendorFields }: AccountFo
                       )}
                     </form>
                     {mode === "signup" && role === "Client" && (
-                      <p className="signup-note">We send a 6-digit code to your email before the account is active.</p>
+                      <p className="signup-note">We send a confirmation link to your email before the account is active.</p>
                     )}
                     {mode === "signup" && <p className="switch-prompt">
                       Already have an account?{" "}

@@ -27,7 +27,7 @@ export default function AuthExperience({ initialMode, initialRole = "Client" }: 
 
   useEffect(() => {
     if (flow.step === "dashboard" && flow.activeAccount) {
-      router.replace(flow.activeAccount.role === "Vendor" ? "/vendor/dashboard" : "/client/dashboard");
+      router.replace(flow.dashboardPath);
     }
   }, [flow.activeAccount, flow.step, router]);
 
@@ -92,11 +92,11 @@ export default function AuthExperience({ initialMode, initialRole = "Client" }: 
               {flow.step === "verify"
                 ? "Enter the 6-digit code sent to your email to finish setting up your account."
                 : flow.step === "forgot" || flow.step === "reset"
-                  ? "Set a new password for an account saved in this browser."
+                ? "Set a new password for your EventHub account."
                   : flow.step === "google"
                     ? "Google sign-in is unavailable. Use your email and password instead."
                     : flow.mode === "login"
-                      ? "Sign in to an account saved in this browser."
+                      ? "Sign in to your EventHub account."
                       : flow.role === "Client"
                         ? "From the first idea to the final detail, plan a celebration that feels like yours."
                         : "Set up an account for your event service business."}

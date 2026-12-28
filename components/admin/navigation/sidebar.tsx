@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   BarChart3,
@@ -25,9 +25,11 @@ import {
   ChevronDown,
   Menu,
   X,
+  LogOut,
   type LucideIcon,
 } from 'lucide-react';
 import { EventHubLogoIcon } from '@/components/shared/icons/LocationIcons';
+import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 
 interface SidebarNavItem {
   label: string;
@@ -52,10 +54,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectedEventChange,
 }) => {
   const pathname = usePathname();
+  const router = useRouter();
   const [localSelectedEvent, setLocalSelectedEvent] = useState('Perera–Silva wedding');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const selectedEvent = selectedEventProp ?? localSelectedEvent;
+  const [signOutError, setSignOutError] = useState('');
+
+  async function signOut() {
+    setSignOutError('');
+    try {
+      const { error } = await createBrowserSupabaseClient().auth.signOut();
+      if (error) throw error;
+      router.replace('/login');
+      router.refresh();
+    } catch {
+      setSignOutError('Could not end your session. Please try again.');
+    }
+  }
 
   const availableEvents = [
     'All events',
@@ -221,19 +237,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        <Link
-          href="/profile"
-          onClick={() => setIsMobileOpen(false)}
-          className="flex items-center gap-3 border-t border-gray-100 bg-slate-50 px-5 py-4 transition-colors hover:bg-emerald-50"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
-            SG
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-slate-800">Shehan Gunawardena</span>
-            <span className="mt-0.5 block text-xs text-slate-500">Event Manager</span>
-          </span>
-        </Link>
+        <div className="border-t border-gray-100 bg-slate-50 px-5 py-3">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/profile"
+              onClick={() => setIsMobileOpen(false)}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-1 transition-colors hover:text-emerald-700"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
+                SG
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-800">Shehan Gunawardena</span>
+                <span className="mt-0.5 block text-xs text-slate-500">Event Manager</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Log out"
+              title="Log out"
+              className="rounded-md p-2 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
+          {signOutError && <p role="alert" className="mt-2 text-xs text-red-700">{signOutError}</p>}
+        </div>
       </aside>
     </>
   );

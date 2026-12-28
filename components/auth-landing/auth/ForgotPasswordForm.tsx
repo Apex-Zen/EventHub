@@ -23,7 +23,7 @@ export default function ForgotPasswordForm({ values, actions }: ForgotPasswordFo
   return <>
     <p className="eyebrow">ACCOUNT RECOVERY</p>
     <h2>Forgot your password?</h2>
-    <p className="form-subtitle">Enter the email or phone number saved with your account to continue.</p>
+    <p className="form-subtitle">Enter the email address saved with your account to receive a reset link.</p>
     <div className="recovery-tabs" role="tablist" aria-label="Choose password reset method">
       {methods.map(method => <button key={method} ref={element => { tabs.current[method] = element; }}
         id={"reset-" + method + "-tab"} type="button" role="tab"
@@ -44,6 +44,6 @@ export default function ForgotPasswordForm({ values, actions }: ForgotPasswordFo
       </form>}
     </div>)}
     <button className="back-button" type="button" onClick={returnToLogin}><span aria-hidden="true">←</span> Back to log in</button>
-    <p className="recovery-note">Email and SMS delivery are unavailable. If an account is found, the reset code will appear on the next screen.</p>
+    <p className="recovery-note">Password reset links are sent by email. SMS password reset is unavailable.</p>
   </>;
 }
