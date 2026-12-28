@@ -95,7 +95,7 @@ async function body(req: Request, keys: string[]) {
     invalid();
   return (key: string, max = 150) => requireNonEmptyString(data[key], key, max);
 }
-function check(error: { code: string; message: string } | null) {
+function check(error: { code: string; message: string; details?: string; hint?: string } | null) {
   if (!error) return;
   if (error.message === "missing") missing();
   if (error.message === "mismatch") invalid();
@@ -105,7 +105,15 @@ function check(error: { code: string; message: string } | null) {
       409,
       "CONFLICT",
     );
-  throw new AppError("Payment database unavailable.");
+  console.error("[payments/controller] Supabase error:", {
+    code: error.code,
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+  });
+  throw new AppError(
+    `Payment database unavailable (${error.code}: ${error.message}).`,
+  );
 }
 
 export function endpoint(

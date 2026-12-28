@@ -1,63 +1,116 @@
 "use client";
 
-import { useState } from "react";
-import { receipts, receiptYears } from "@/lib/receipt-data";
-import { PrintButton } from "@/components/shared/ui/print-button";
-import { downloadReceiptsZip } from "@/components/shared/receipts/receipt-download";
-import { PaymentEventSelector } from "@/components/shared/payments/payment-event-selector";
+import { useEffect, useState } from "react";
+import { DashboardPanel } from "@/components/shared/ui/dashboard-panel";
 import { PaymentSectionNav } from "@/components/shared/payments/payment-section-nav";
-import { ReceiptYearFilter } from "@/components/shared/receipts/receipt-filters";
-import { ReceiptTable } from "@/components/shared/receipts/receipt-table";
 
-const receiptEvents = [...new Set(receipts.map((receipt) => receipt.event))];
+interface ReceiptItem {
+  receipt_id: string;
+  receipt_number: string;
+  receipt_url: string | null;
+  issued_at: string;
+  event_name: string;
+}
 
 export function ReceiptsContent() {
-  const [eventFilter, setEventFilter] = useState("All events");
-  const [year, setYear] = useState("2026");
+  const [receipts, setReceipts] = useState<ReceiptItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const visibleReceipts = receipts.filter((receipt) => {
-    const matchesEvent =
-      eventFilter === "All events" || receipt.event === eventFilter;
-    const matchesYear = receipt.number.includes(`-${year}-`);
-    return matchesEvent && matchesYear;
-  });
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/client/bookings?limit=50")
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const result = await res.json().catch(() => null);
+        const bookings: Array<{
+          booking_id: string;
+          packages?: { package_name?: string } | Array<{ package_name?: string }> | null;
+        }> = Array.isArray(result?.data?.bookings) ? result.data.bookings : [];
+
+        const collected: ReceiptItem[] = [];
+        for (const booking of bookings) {
+          const payRes = await fetch(
+            `/api/client/bookings/${encodeURIComponent(booking.booking_id)}/payments`,
+          );
+          if (!payRes.ok) continue;
+          const payResult = await payRes.json().catch(() => null);
+          const pkg = Array.isArray(booking.packages) ? booking.packages[0] : booking.packages;
+          const rows: Array<{
+            receipt_id: string;
+            receipt_number: string;
+            receipt_url: string | null;
+            issued_at: string;
+          }> = Array.isArray(payResult?.data?.receipts) ? payResult.data.receipts : [];
+          for (const r of rows) {
+            collected.push({
+              ...r,
+              event_name: pkg?.package_name ?? "Event booking",
+            });
+          }
+        }
+        if (!cancelled) setReceipts(collected);
+      })
+      .catch(() => {
+        if (!cancelled) setReceipts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
-    <div className="receipts-page">
-      <div className="receipts-heading">
-        <div>
-          <h1>Payment receipts</h1>
-          <p>Every card payment you made on EventHub. Each receipt is a PDF.</p>
-        </div>
-        <PrintButton
-          className="download-all-button"
-          onClick={() => downloadReceiptsZip(receipts)}
-        >
-          Download all (ZIP)
-        </PrintButton>
-      </div>
-
+    <div className="payments-dashboard">
+      <h1 className="dashboard-title">Receipts</h1>
       <PaymentSectionNav />
-      <div className="payment-page-filters">
-        <PaymentEventSelector
-          events={[
-            { value: "All events", label: "All events" },
-            ...receiptEvents.map((event) => ({ value: event, label: event })),
-          ]}
-          value={eventFilter}
-          onChange={setEventFilter}
-        />
-        <ReceiptYearFilter
-          years={receiptYears}
-          year={year}
-          onYearChange={(event) => setYear(event.target.value)}
-        />
-      </div>
-      <ReceiptTable receipts={visibleReceipts} />
-      <p className="failed-payments-note">
-        Failed payments are not listed here. They show in Payments with the
-        reason.
-      </p>
+
+      <DashboardPanel headingId="receipts-list-title" title="Your receipts">
+        {isLoading ? (
+          <p className="py-6 text-sm text-[var(--ink-muted)]">Loading receipts…</p>
+        ) : receipts.length === 0 ? (
+          <p className="py-6 text-sm text-[var(--ink-muted)]">
+            No receipts available yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {receipts.map((receipt) => (
+              <div
+                key={receipt.receipt_id}
+                className="flex items-center justify-between py-4 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-[var(--color-ink)]">
+                    {receipt.receipt_number}
+                  </p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {receipt.event_name} ·{" "}
+                    {new Date(receipt.issued_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+                {receipt.receipt_url ? (
+                  <a
+                    href={receipt.receipt_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-medium text-[var(--color-primary)] hover:underline"
+                  >
+                    Download PDF
+                  </a>
+                ) : (
+                  <span className="text-xs text-[var(--ink-muted)]">Unavailable</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </DashboardPanel>
     </div>
   );
 }
