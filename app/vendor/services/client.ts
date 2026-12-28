@@ -23,14 +23,14 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const maxPrice = 9_999_999_999.99;
 
-export function validateEdit(original: Service, draft: Fields, services: Service[]) {
+export function validateEdit(original: Service | null, draft: Fields, services: Service[]) {
   const errors: Errors = {};
   const changes: Changes = {};
   const name = draft.name.trim();
   const duration = draft.duration.trim();
   const price = draft.price.trim();
   if (!name || name.length > 120) errors.name = 'Enter a service name of up to 120 characters';
-  else if (services.some((item) => item.id !== original.id && item.name.trim().toLowerCase() === name.toLowerCase())) {
+  else if (services.some((item) => item.id !== original?.id && item.name.trim().toLowerCase() === name.toLowerCase())) {
     errors.name = 'A service with this name already exists';
   }
   if (duration.length > 80) errors.duration = 'Use up to 80 characters';
@@ -40,9 +40,9 @@ export function validateEdit(original: Service, draft: Fields, services: Service
       !Number.isFinite(amount) || amount > maxPrice) {
     errors.price = 'Enter 0 to 9,999,999,999.99 with up to two decimal places';
   }
-  if (name !== original.name.trim()) changes.service_name = name;
-  if (duration !== original.duration.trim()) changes.duration = duration || null;
-  if (amount !== Number(original.price.replace(/,/g, ''))) changes.base_price = amount;
+  if (!original || name !== original.name.trim()) changes.service_name = name;
+  if (!original || duration !== original.duration.trim()) changes.duration = duration || null;
+  if (!original || amount !== Number(original.price.replace(/,/g, ''))) changes.base_price = amount;
   return { errors, changes };
 }
 
@@ -70,9 +70,9 @@ class RequestError extends Error {
   constructor(message: string, readonly invalidate = false) { super(message); }
 }
 
-async function request(vendorId: string, signal: AbortSignal, id?: string, changes?: Changes) {
+async function request(vendorId: string, signal: AbortSignal, id?: string | null, changes?: Changes) {
   const response = await fetch(id ? endpoint + '/' + id : endpoint, {
-    method: !id ? 'GET' : changes ? 'PATCH' : 'DELETE',
+    method: changes ? (id ? 'PATCH' : 'POST') : (id ? 'DELETE' : 'GET'),
     credentials: 'same-origin', cache: 'no-store', signal,
     headers: {
       'X-Expected-Vendor-Id': vendorId,
@@ -168,9 +168,10 @@ export function createServicesStore(profiles: Profiles) {
     if (owner) void refresh();
   }
 
-  async function mutate(expectedSession: number, id: string, changes?: Changes) {
-    if (!owner || expectedSession !== session || state.busy || state.loading ||
-        !state.services.some((item) => item.id === id)) return;
+  async function mutate(expectedSession: number, id: string | null, changes?: Changes) {
+    if (!owner || !state.verified || expectedSession !== session || state.busy || state.loading) return;
+    if (id !== null && !state.services.some((item) => item.id === id)) return;
+    if (id === null && (!changes?.service_name || changes.base_price === undefined)) return;
     if (changes && !Object.keys(changes).length) return 'unchanged';
     const controller = new AbortController();
     pending = controller;
@@ -180,11 +181,11 @@ export function createServicesStore(profiles: Profiles) {
       if (controller.signal.aborted) return;
       const service = data.service;
       const saved = readService(service, Boolean(changes));
-      if (saved.id !== id) throw new Error();
+      if (id === null ? state.services.some(item => item.id === saved.id) : saved.id !== id) throw new Error();
       if (changes && (!record(service) ||
           !Object.entries(changes).every(([field, value]) => service[field] === value))) throw new Error();
       // Commit only after confirmation. A failed follow-up GET must keep this result.
-      const services = changes
+      const services = id === null ? [...state.services, saved] : changes
         ? state.services.map((item) => item.id === id ? saved : item)
         : state.services.filter((item) => item.id !== id);
       publish({ ...state, services, busy: false, loading: true });
@@ -208,6 +209,7 @@ export function createServicesStore(profiles: Profiles) {
   return {
     snapshot: () => state,
     refresh,
+    create: (session: number, changes: Changes) => mutate(session, null, changes),
     update: (session: number, id: string, changes: Changes) => mutate(session, id, changes),
     deactivate: (session: number, id: string) => mutate(session, id),
     subscribe(listener: () => void) {
