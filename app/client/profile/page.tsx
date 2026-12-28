@@ -1,6 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import PrimaryButton from '@/components/shared/ui/PrimaryButton';
 import ThemedSelect from '@/components/shared/ui/ThemedSelect';
 import ProfileAvatar from '@/components/client/profile/ProfileAvatar';
@@ -68,14 +71,24 @@ function ProfileSelect({
 }
 
 export default function ClientProfilePage() {
+  const router = useRouter();
   const [details, setDetails] = useState(initialDetails);
   const [photoSrc, setPhotoSrc] = useState('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
+  const [hasPassword, setHasPassword] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [memberSince, setMemberSince] = useState('Aug 2026');
+  const [memberSince, setMemberSince] = useState('');
   const [eventCount, setEventCount] = useState(0);
+  const [googleConnected, setGoogleConnected] = useState<boolean | null>(null);
+  const [passwordUpdatedAt, setPasswordUpdatedAt] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -112,6 +125,11 @@ export default function ClientProfilePage() {
           );
         }
         setEventCount(Number(p.eventCount ?? 0));
+        if (p.security) {
+          setGoogleConnected(Boolean(p.security.googleConnected));
+          setHasPassword(Boolean(p.security.hasPassword));
+          setPasswordUpdatedAt(p.security.passwordUpdatedAt ?? null);
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -358,23 +376,44 @@ export default function ClientProfilePage() {
                 <div className="space-y-3 text-sm text-[var(--ink-muted)]">
                   <div className="flex items-center justify-between gap-4">
                     <span>Password</span>
-                    <span>Last changed 2 months ago</span>
+                    <span>
+                      {passwordUpdatedAt
+                        ? `Last changed ${new Date(passwordUpdatedAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}`
+                        : 'Not recorded'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
                     <span>Google account</span>
-                    <span>Connected</span>
+                    <span>
+                      {googleConnected === null
+                        ? 'Checking…'
+                        : googleConnected
+                          ? 'Connected'
+                          : 'Not connected'}
+                    </span>
                   </div>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
-                  <button
-                    type="button"
+                  <Link
+                    href="/client/profile/password"
                     className="inline-flex h-12 items-center justify-center border border-[var(--color-primary)] px-6 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   >
                     Change password
-                  </button>
+                  </Link>
                   <button
                     type="button"
-                    className="text-sm font-medium text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-pressed)] focus:outline-none focus-visible:underline"
+                    onClick={() => {
+                      setDeleteConfirmText('');
+                      setDeletePassword('');
+                      setShowDeletePassword(false);
+                      setDeleteError('');
+                      setShowDeleteModal(true);
+                    }}
+                    className="text-sm font-medium text-red-600 transition-colors hover:text-red-700 focus:outline-none focus-visible:underline"
                   >
                     Delete account
                   </button>
@@ -384,6 +423,120 @@ export default function ClientProfilePage() {
           </div>
         </form>
       </div>
+
+      {showDeleteModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <div className="w-full max-w-md rounded-[4px] bg-white p-6 shadow-xl">
+            <h3
+              id="delete-account-title"
+              className="font-serif text-2xl font-bold text-[var(--color-ink)]"
+            >
+              Delete account
+            </h3>
+            {hasPassword ? (
+              <>
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                  This action permanently deletes your profile (or deactivates it if you have
+                  existing bookings/events). Enter your current password to confirm.
+                </p>
+                <div className="relative mt-4">
+                  <input
+                    type={showDeletePassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={deletePassword}
+                    onChange={(event) => setDeletePassword(event.target.value)}
+                    placeholder="Current password"
+                    className="h-[45px] w-full border border-[var(--line)] px-4 pr-11 text-sm text-[var(--color-ink)] focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowDeletePassword((prev) => !prev)}
+                    aria-label={showDeletePassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink-muted)] hover:text-[var(--color-ink)] focus:outline-none"
+                  >
+                    {showDeletePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                  This action permanently deletes your profile (or deactivates it if you have
+                  existing bookings/events). Type <strong>DELETE</strong> or your email to confirm.
+                </p>
+                <input
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(event) => setDeleteConfirmText(event.target.value)}
+                  placeholder="Type DELETE or your email"
+                  className="mt-4 h-[45px] w-full border border-[var(--line)] px-4 text-sm text-[var(--color-ink)] focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600"
+                />
+              </>
+            )}
+            {deleteError && (
+              <p role="alert" className="mt-2 text-xs text-red-600">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteModal(false)}
+                className="px-4 py-2 text-sm font-medium text-[var(--ink-muted)] hover:text-[var(--color-ink)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  isDeleting ||
+                  (hasPassword
+                    ? deletePassword.length === 0
+                    : deleteConfirmText !== 'DELETE' &&
+                      deleteConfirmText.trim().toLowerCase() !== details.email.toLowerCase())
+                }
+                onClick={async () => {
+                  setIsDeleting(true);
+                  setDeleteError('');
+                  try {
+                    const res = await fetch('/api/client/profile', {
+                      method: 'DELETE',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(
+                        hasPassword
+                          ? { password: deletePassword }
+                          : { confirmation: deleteConfirmText }
+                      ),
+                    });
+                    const result = await res.json();
+                    if (!res.ok || !result?.success) {
+                      setDeleteError(
+                        result?.error?.message ?? 'Could not delete account.'
+                      );
+                      return;
+                    }
+                    router.push('/');
+                    router.refresh();
+                  } catch {
+                    setDeleteError('Network error while deleting account.');
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }}
+                className="rounded-[4px] bg-red-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting…' : 'Confirm delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
