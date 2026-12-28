@@ -38,34 +38,117 @@ function ProfileSelect({
   options: readonly string[];
   onChange: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-[var(--color-ink)]">
+    <div ref={containerRef} className="relative">
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-medium text-[var(--color-ink)]"
+      >
         {label}
       </label>
-      <div className="relative">
-        <ThemedSelect
-          id={id}
-          value={value}
-          onValueChange={onChange}
-          className="h-[49px] w-full appearance-none border border-[var(--line)] bg-white px-4 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-        >
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </ThemedSelect>
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex h-[49px] w-full items-center justify-between border border-[var(--line)] bg-white px-4 text-left text-sm text-[var(--color-ink)] transition-colors hover:border-[var(--color-primary)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+      >
+        <span className="truncate">{value}</span>
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+          className={`h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m19 9-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="m19 9-7 7-7-7"
+          />
         </svg>
-      </div>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={id}
+          className="absolute z-40 mt-1.5 max-h-60 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-lg focus:outline-none"
+        >
+          {options.map((option) => {
+            const isSelected = option === value;
+            return (
+              <li
+                key={option}
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={0}
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onChange(option);
+                    setOpen(false);
+                  }
+                }}
+                className={`flex cursor-pointer items-center justify-between rounded-md px-4 py-2 text-sm transition-colors ${
+                  isSelected
+                    ? 'bg-green-100 font-medium text-ink-900'
+                    : 'text-ink-900 hover:bg-green-100 focus:bg-green-100 focus:outline-none'
+                }`}
+              >
+                <span>{option}</span>
+                {isSelected && (
+                  <svg
+                    className="h-4 w-4 text-green-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
