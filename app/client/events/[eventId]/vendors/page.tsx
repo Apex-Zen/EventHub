@@ -70,6 +70,7 @@ function ChooseVendorsPageContent() {
   const [isLoadingVendors, setIsLoadingVendors] = useState(false);
   const [vendorsError, setVendorsError] = useState<string | null>(null);
   const [filterState, setFilterState] = useState<FilterState>(initialFilterState);
+  const [searchQuery, setSearchQuery] = useState('');
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
   const guestCount = parsePositiveInteger(searchParams.get('guests'), 250);
   const budget = parsePositiveNumber(searchParams.get('budget'), 1500000);
@@ -172,7 +173,17 @@ function ChooseVendorsPageContent() {
 
   // ----- Filter + Sort -----
   const filteredSortedVendors = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     let result = vendors.filter((v) => {
+      // Search filter
+      if (query) {
+        const haystack = [v.name, v.category]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+
       // Category filter — match vendor category to active category ids
       const activeCategoryNames = filterState.categories.map(
         (id) => CATEGORY_MAP[id] ?? id
@@ -207,7 +218,7 @@ function ChooseVendorsPageContent() {
     }
 
     return result;
-  }, [vendors, filterState]);
+  }, [vendors, filterState, searchQuery]);
 
   // ----- Package derivation -----
   const packageItems: PackageItem[] = vendors
@@ -242,6 +253,15 @@ function ChooseVendorsPageContent() {
     setFilterState((prev) => ({ ...prev, sort: value }));
   };
 
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setFilterState({
+      categories: [],
+      fourStarsOnly: false,
+      sort: 'best-match',
+    });
+  };
+
   const filterSidebarProps = {
     categories: categoryOptions,
     onToggleCategory: handleToggleCategory,
@@ -249,6 +269,8 @@ function ChooseVendorsPageContent() {
     onToggleFourStars: handleToggleFourStars,
     sortValue: filterState.sort,
     onSortChange: handleSortChange,
+    searchQuery,
+    onSearchChange: setSearchQuery,
   };
 
   const handleEventDetailsClick = () => {
@@ -349,7 +371,14 @@ function ChooseVendorsPageContent() {
           ) : filteredSortedVendors.length === 0 ? (
             <div className="text-center py-16 text-[var(--ink-muted)]">
               <p className="text-lg font-medium">No vendors match your filters.</p>
-              <p className="text-sm mt-1">Try adjusting the category or rating filters.</p>
+              <p className="text-sm mt-1">Try adjusting your search query, category, or rating filters.</p>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="mt-4 inline-flex items-center justify-center rounded-md border border-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-tint)]/50"
+              >
+                Reset filters
+              </button>
             </div>
           ) : (
             <VendorList
