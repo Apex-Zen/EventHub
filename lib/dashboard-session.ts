@@ -11,7 +11,7 @@ export async function logout() {
       method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"
     });
     if (!response.ok) return false;
-    window.location.replace("/login");
+    window.location.replace("/");
     return true;
   } catch { return false; }
 }
