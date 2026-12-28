@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { servicesStore, useVendorServices } from './store';
 import { validateEdit, type Errors, type Fields, type Service } from './client';
 
-type Draft = Fields & { original: Service; errors: Errors };
+type Draft = Fields & { original: Service | null; errors: Errors };
+const emptyDraft: Draft = { name: '', duration: '', price: '', original: null, errors: {} };
 
 export default function VendorServices() {
   const state = useVendorServices();
@@ -13,19 +14,19 @@ export default function VendorServices() {
 }
 
 function ServiceEditor({ services, session, verified, busy, loading, message, error }: ReturnType<typeof useVendorServices>) {
-  const [draft, setEditDraft] = useState<Draft | null>(null);
+  const [draft, setEditDraft] = useState<Draft>(emptyDraft);
   const [deleteId, setServiceToDelete] = useState<string | null>(null);
   // Keep the draft in this keyed session, but never render it during revalidation.
-  const editDraft = verified ? draft : null;
+  const editDraft = verified ? draft : emptyDraft;
   const serviceToDelete = services.find((service) => service.id === deleteId);
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
   const formCardRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const { name, duration, price, errors } = editDraft ?? { name: '', duration: '', price: '', errors: {} as Errors };
+  const { name, duration, price, errors, original } = editDraft;
   const locked = !verified || busy || loading;
-  const selected = services.some((service) => service.id === editDraft?.original.id);
-  const disabled = locked || !selected;
+  const editingId = original?.id;
+  const disabled = locked || (editingId !== undefined && !services.some(service => service.id === editingId));
 
   useEffect(() => {
     if (!toast) return;
@@ -37,7 +38,6 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
     if (serviceToDelete) deleteDialogRef.current?.showModal();
   }, [serviceToDelete]);
 
-  const editingId = editDraft?.original.id;
   useEffect(() => {
     if (editingId) {
       formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -46,21 +46,27 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
   }, [editingId]);
 
   function updateField(field: keyof Fields, value: string) {
-    if (!editDraft || disabled) return;
+    if (disabled) return;
     setEditDraft({ ...editDraft, [field]: value, errors: { ...errors, [field]: undefined } });
   }
 
   async function handleSave() {
-    if (!editDraft || disabled) return;
-    const { original } = editDraft;
+    if (disabled) return;
     const { changes, errors } = validateEdit(original, editDraft, services);
     if (Object.keys(errors).length) {
       setEditDraft({ ...editDraft, errors });
       return;
     }
-    const result = await servicesStore.update(session, original.id, changes);
+    const result = original
+      ? await servicesStore.update(session, original.id, changes)
+      : await servicesStore.create(session, changes);
     if (!result || result === 'failed') return;
-    setEditDraft(null);
+    setEditDraft(emptyDraft);
+    if (!original) {
+      setToast({ title: 'Service created', message: result === 'confirmed'
+        ? `"${name.trim()}" was created.` : 'Creation confirmed. Could not refresh services.' });
+      return;
+    }
     if (result === 'unchanged') {
       setToast({ title: 'No changes', message: 'The service is unchanged.' });
       return;
@@ -83,7 +89,7 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
     const result = await servicesStore.deactivate(session, serviceToDelete.id);
     closeDelete();
     if (!result || result === 'failed') return;
-    if (editingId === serviceToDelete.id) setEditDraft(null);
+    if (editingId === serviceToDelete.id) setEditDraft(emptyDraft);
     setToast({ title: 'Service deleted', message: result === 'confirmed'
       ? `"${serviceToDelete.name}" was removed from active services.` : 'Deletion confirmed. Could not refresh services.' });
   }
@@ -155,7 +161,7 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
 
         {/* Right Section: Service Form Card */}
         <div ref={formCardRef} className="lg:col-span-4 bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-5">
-          <h3 className="font-serif font-bold text-xl text-ink-900">Edit service</h3>
+          <h3 className="font-serif font-bold text-xl text-ink-900">{original ? 'Edit service' : 'New service'}</h3>
           
           <div>
             <label htmlFor="service-name" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Service name</label>
@@ -227,8 +233,8 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
           <button type="button" disabled={disabled} onClick={handleSave} className="w-full py-3 bg-green-500 text-white font-medium hover:bg-green-600 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
             Save
           </button>
-          {editDraft && (
-            <button type="button" disabled={busy} onClick={() => setEditDraft(null)} className="w-full py-3 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
+          {original && (
+            <button type="button" disabled={busy} onClick={() => setEditDraft(emptyDraft)} className="w-full py-3 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2">
               Cancel
             </button>
           )}
