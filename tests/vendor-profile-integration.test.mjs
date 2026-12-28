@@ -178,6 +178,12 @@ test("late requests cannot replace a newer Vendor session", async () => {
   assert.equal(store.snapshot().profile, null);
 });
 
+const districtModule = {};
+const districtFile = new URL("../components/client/events/create/types.ts", import.meta.url);
+vm.runInNewContext(ts.transpileModule(readFileSync(districtFile, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText, { exports: districtModule });
+
 // Exercise the actual edit form with the same hook-slot approach as auth.test.mjs.
 function editForm({ api, store }) {
   const slots = [];
@@ -198,6 +204,7 @@ function editForm({ api, store }) {
     react,
     "react/jsx-runtime": { jsx: element, jsxs: element },
     "next/link": { default: "a" },
+    "@/components/client/events/create/types": districtModule,
     "../client": api,
     "../store": { profileStore: store, useVendorProfile: store.snapshot },
   };
@@ -223,6 +230,29 @@ function editForm({ api, store }) {
     return (key) => nodes.find((props) => props.id === key || props.children === key);
   };
 }
+
+test("district selector lists all 25 districts in order and preserves legacy saved values", async () => {
+  const app = harness();
+  const render = editForm(app);
+  const expected = [
+    "Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha",
+    "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi", "Kurunegala",
+    "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa",
+    "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya",
+  ];
+  for (const district of ["Jaffna", "Moneragala"]) {
+    app.handlers.profile = () => ok({ ...vendor, district });
+    await app.store.load();
+    const select = render()("profile-district");
+    assert.equal(select.value, district);
+    const options = Array.from(select.children.flat()).filter(Boolean).map(option => option.props.children);
+    assert.deepEqual(options, ["Select district", ...(district === "Jaffna" ? [] : [district]), ...expected]);
+  }
+  render()("profile-district").onChange({ target: { value: "Nuwara Eliya" } });
+  assert.equal(render()("profile-district").value, "Nuwara Eliya");
+  await render()("Save changes").onClick();
+  assert.deepEqual(app.patches, [{ district: "Nuwara Eliya" }]);
+});
 
 test("edit form enables photo selection and keeps unsaved fields only for the same Vendor", async () => {
   const app = harness();

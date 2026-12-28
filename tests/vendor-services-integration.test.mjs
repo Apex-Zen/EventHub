@@ -362,13 +362,98 @@ test("PATCH must confirm every changed field including a cleared duration and ze
   assert.equal(app.calls.length, 4);
 });
 
-test("Services card is edit-only, initializes from the selected row and retains failed edits", async () => {
+async function emptyEditor() {
+  const app = await harness(() => ok({ services: [] }));
+  const { render, modules } = components(app);
+  const Page = load("app/vendor/services/page.tsx", modules).default;
+  const view = () => render(Page);
+  const type = (field, value) => view().find("service-" + field).onChange({ target: { value } });
+  return { ...app, view, type };
+}
+
+test("empty Services form creates once, refreshes, shows confirmation and accepts another service", async () => {
+  const { view, type, handlers, calls } = await emptyEditor();
+  for (const field of ["name", "duration", "price"]) {
+    assert.equal(view().find("service-" + field).disabled, false);
+  }
+  type("name", " Studio ");
+  type("duration", " 4 hours ");
+  type("price", "50,000.25");
+  const saved = { ...row, duration: "4 hours" };
+  const gate = Promise.withResolvers();
+  handlers.POST = () => gate.promise;
+  handlers.GET = () => ok({ services: [saved] });
+  const save = view().find("Save").onClick;
+  const pending = save();
+  assert.equal(view().find("Save").disabled, true);
+  await save();
+  gate.resolve(ok({ service: saved }));
+  await pending;
+  assert.deepEqual(calls.map(c => c.method), ["GET", "POST", "GET"]);
+  assert.equal(calls[1].url, "/api/vendor/services");
+  assert.equal(calls[1].headers["X-Expected-Vendor-Id"], vendorId);
+  assert.deepEqual(JSON.parse(calls[1].body), { service_name: "Studio", duration: "4 hours", base_price: 50000.25 });
+  assert.ok(view().find("Edit Studio"));
+  assert.ok(view().text.includes("Service created"));
+  for (const field of ["name", "duration", "price"]) assert.equal(view().find("service-" + field).value, "");
+  type("name", "studio");
+  type("price", "0");
+  await view().find("Save").onClick();
+  assert.ok(view().find("service-name-error"));
+  assert.equal(calls.length, 3);
+  type("name", "Another");
+  assert.equal(view().find("service-name").value, "Another");
+});
+
+test("creation validates details, preserves failed drafts and rejects mismatched confirmations", async () => {
+  const { view, type, handlers, calls, state } = await emptyEditor();
+  type("duration", "x".repeat(81));
+  type("price", "1.001");
+  await view().find("Save").onClick();
+  for (const field of ["name", "duration", "price"]) assert.ok(view().find("service-" + field + "-error"));
+  assert.equal(calls.length, 1);
+  type("name", "Studio");
+  type("duration", "");
+  type("price", "0");
+  for (const response of [failure(400), ok({ service: row })]) {
+    handlers.POST = () => response;
+    await view().find("Save").onClick();
+    assert.deepEqual(JSON.parse(calls.at(-1).body), { service_name: "Studio", duration: null, base_price: 0 });
+    assert.equal(state().services.length, 0);
+    assert.ok(state().error);
+    assert.equal(view().find("service-name").value, "Studio");
+    assert.equal(view().find("Save").disabled, false);
+    assert.ok(!view().text.includes("Service created"));
+  }
+});
+
+test("a stale creation and its Save handler cannot affect the next Vendor", async () => {
+  const { view, type, handlers, calls, change, state } = await emptyEditor();
+  const gate = Promise.withResolvers();
+  handlers.POST = () => gate.promise;
+  type("name", "Studio");
+  type("price", "50000.25");
+  const save = view().find("Save").onClick;
+  const pending = save();
+  change(other);
+  await flush();
+  assert.equal(calls[1].signal.aborted, true);
+  gate.resolve(ok({ service: row }));
+  await pending;
+  await save();
+  assert.deepEqual(calls.map(c => c.method), ["GET", "POST", "GET"]);
+  assert.equal(state().services.length, 0);
+  assert.equal(view().find("service-name").value, "");
+  assert.ok(!view().text.includes("Service created"));
+});
+
+test("Services card switches from creation to editing and retains failed edits", async () => {
   const app = await harness();
   const { render, modules } = components(app);
   const Page = load("app/vendor/services/page.tsx", modules).default;
   const initial = render(Page);
-  assert.equal(initial.find("Save").disabled, true);
-  assert.equal(initial.find("service-name").disabled, true);
+  assert.equal(initial.find("Save").disabled, false);
+  assert.equal(initial.find("service-name").disabled, false);
   assert.doesNotMatch(initial.text.join(" "), /\bAdd\b/i);
   initial.find("Edit Studio").onClick();
   const edit = render(Page);
@@ -380,6 +465,14 @@ test("Services card is edit-only, initializes from the selected row and retains 
   await render(Page).find("Save").onClick();
   assert.equal(render(Page).find("service-name").value, " New name ");
   assert.deepEqual(JSON.parse(app.calls.at(-1).body), { service_name: "New name" });
+  const updated = { ...row, service_name: "New name" };
+  app.handlers.PATCH = () => ok({ service: updated });
+  app.handlers.GET = () => ok({ services: [updated] });
+  await render(Page).find("Save").onClick();
+  assert.deepEqual(app.calls.map(c => c.method), ["GET", "PATCH", "PATCH", "GET"]);
+  assert.ok(render(Page).find("Edit New name"));
+  assert.equal(render(Page).find("service-name").value, "");
+  assert.equal(render(Page).find("Save").disabled, false);
 });
 
 test("selecting Delete alone does not write and Cancel leaves the service intact", async () => {

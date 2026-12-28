@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { changeImage } from '../../image-client';
 import Link from 'next/link';
+import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 import { profileStore, useVendorProfile } from '../store';
 import { categoryName, validateForm, type ProfileForm } from '../client';
 
-const districts = ['Colombo', 'Gampaha', 'Kandy'];
+const districts: readonly string[] = DISTRICT_OPTIONS;
 
 export default function EditVendorProfile() {
   const state = useVendorProfile();
