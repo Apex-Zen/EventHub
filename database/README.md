@@ -64,7 +64,9 @@ Run migrations in **strict numerical order**:
 | 6 | `006_create_payment_management.sql` | 14 | `payment_dues`, `payments`, `payment_attempts`, `payment_webhook_events`, `receipts`, `payment_allocations`, `payment_milestones`, `payment_release_decisions`, `payout_accounts`, `payouts`, `refunds`, `disputes`, `dispute_evidence`, `dispute_activity` |
 | 7 | `007_create_guest_management.sql` | 5 | `event_guests`, `invitations`, `rsvp_responses`, `event_tables`, `guest_table_assignments` |
 | 8 | `008_create_communication_and_operations.sql` | 5 | `conversations`, `conversation_participants`, `messages`, `incidents`, `incident_timeline` |
-| **Total** | | **62** | Matches all 62 entities in `docs/EventHub_ERD.puml` |
+| 9 | `009_enable_rls_and_create_policies.sql` | 0 | Enables RLS and creates helper functions/policies; requires seeded roles and permissions |
+| 10 | `010_event_manager_enhancements.sql` | 0 | Adds conversation event/channel and notification action fields; adds no tables |
+| **Base table total** | | **62** | Migrations 001–008 match the 62 entities in `docs/EventHub_ERD.puml` |
 
 ---
 
@@ -74,10 +76,13 @@ Run migrations in **strict numerical order**:
 1. Open your Supabase project → **SQL Editor** → **New Query**.
 2. Paste the contents of `database/schema/01_complete_schema.sql` and click **Run**.
 3. Run `database/seeds/001_initial_data.sql` to populate roles, permissions, and service categories.
+4. Run `database/migrations/009_enable_rls_and_create_policies.sql` to enable RLS and install policies.
+5. Run `database/migrations/010_event_manager_enhancements.sql`.
 
 ### Option B: Step-by-Step Migrations
-1. Execute each file in `database/migrations/` sequentially from `001` to `008`.
+1. Execute migrations `001` through `008` in numerical order.
 2. Execute `database/seeds/001_initial_data.sql`.
+3. Execute migrations `009` and `010` in numerical order.
 
 ---
 
@@ -107,3 +112,6 @@ Verify seeded roles and categories:
 SELECT role_name FROM public.roles ORDER BY role_name;
 SELECT category_name FROM public.service_categories ORDER BY category_name;
 ```
+
+Run [`verification/verify_event_manager_database.sql`](verification/verify_event_manager_database.sql)
+after migration 010 to verify its columns, constraints, policies, and equivalent indexes.
