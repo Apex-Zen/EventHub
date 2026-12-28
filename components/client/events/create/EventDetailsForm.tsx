@@ -16,6 +16,7 @@ interface EventDetailsFormProps {
   initialData?: Partial<EventDetailsFormData>;
   onSaveDraft?: (data: EventDetailsFormData) => void;
   onFindVendors?: (data: EventDetailsFormData) => void;
+  isSavingDraft?: boolean;
 }
 
 const defaultFormData: EventDetailsFormData = {
@@ -31,6 +32,7 @@ export default function EventDetailsForm({
   initialData,
   onSaveDraft,
   onFindVendors,
+  isSavingDraft = false,
 }: EventDetailsFormProps) {
   const [formData, setFormData] = useState<EventDetailsFormData>({
     ...defaultFormData,
@@ -173,10 +175,11 @@ export default function EventDetailsForm({
       <div className="flex items-center justify-end gap-6 pt-4">
         <button
           type="button"
+          disabled={isSavingDraft}
           onClick={() => onSaveDraft && onSaveDraft(formData)}
-          className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] no-underline transition-colors"
+          className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-pressed)] disabled:opacity-60 disabled:cursor-not-allowed no-underline transition-colors"
         >
-          Save draft
+          {isSavingDraft ? 'Saving…' : 'Save draft'}
         </button>
         <button
           type="submit"

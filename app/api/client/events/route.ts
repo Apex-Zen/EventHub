@@ -8,7 +8,7 @@ import {
   requireNonEmptyString,
   requireUuid,
 } from "@/lib/server/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 const ALLOWED_VISIBILITIES = new Set(["private", "public"]);
 const ALLOWED_CREATE_STATUSES = new Set(["draft", "submitted"]);
@@ -137,9 +137,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
-    const { data: createdEvent, error: insertError } = await supabase
+    const { data: createdEvent, error: insertError } = await admin
       .from("events")
       .insert({
         client_id: targetClientId,
@@ -161,7 +161,17 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError || !createdEvent) {
-      throw new AppError("Failed to create event.", 500, "INTERNAL_ERROR");
+      console.error("[POST /api/client/events] insert error:", {
+        code: insertError?.code,
+        message: insertError?.message,
+        details: insertError?.details,
+        hint: insertError?.hint,
+      });
+      throw new AppError(
+        `Failed to create event (${insertError?.code ?? "DB_ERROR"}: ${insertError?.message ?? "Unknown error"}).`,
+        500,
+        "INTERNAL_ERROR",
+      );
     }
 
     return apiOk({ event: createdEvent }, 201);
@@ -193,8 +203,8 @@ export async function GET(request: Request) {
       throw new AppError("Client profile not found.", 404, "NOT_FOUND");
     }
 
-    const supabase = await createServerSupabaseClient();
-    let query = supabase
+    const admin = createAdminSupabaseClient();
+    let query = admin
       .from("events")
       .select(
         "event_id, client_id, event_name, event_type, event_visibility, event_date, start_time, end_time, district, venue, expected_attendees, total_budget, event_status, created_at",

@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { useRef, useState } from 'react';
+import Link from 'next/link';
+import React, { useRef, useState } from 'react';
 import StatusBadge from '@/components/client/dashboard/StatusBadge';
 import { EventListItemProps } from '@/components/client/dashboard/types';
 
@@ -15,11 +15,34 @@ export default function EventListItem({
     setDetails("Loading event…");
     try {
       const response = await fetch("/api/client/events/" + encodeURIComponent(event.id), {cache:"no-store"});
-      if (!response.ok) throw new Error();
-      const {data:{event:row}} = await response.json();
-      setDetails([row.event_type,row.event_visibility,row.start_time,
-        row.expected_attendees != null ? row.expected_attendees+" guests" : null].filter(Boolean).join(" · "));
-    } catch { setDetails("Event details unavailable. Please try again."); }
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        console.error("[EventListItem] Failed to load event:", response.status, event.id, result);
+        setDetails(
+          result?.error?.message ??
+            `Event details unavailable (${response.status}). Please try again.`,
+        );
+        return;
+      }
+      const row = result?.data?.event;
+      if (!row) {
+        setDetails("Event details unavailable. Please try again.");
+        return;
+      }
+      setDetails(
+        [
+          row.event_type,
+          row.event_visibility,
+          row.start_time,
+          row.expected_attendees != null ? row.expected_attendees + " guests" : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "No additional details.",
+      );
+    } catch (err) {
+      console.error("[EventListItem] Network/parse error:", event.id, err);
+      setDetails("Event details unavailable. Please try again.");
+    }
   }
 
   return (
@@ -54,7 +77,23 @@ export default function EventListItem({
           <h3 className="font-serif text-xl">{event.title}</h3>
           <p className="my-3">{event.subtitle}</p>
           <p aria-live="polite">{details}</p>
-          <button className="mt-4 text-teal-700" onClick={()=>dialog.current?.close()}>Close</button>
+          <div className="mt-4 flex items-center gap-4">
+            {event.isDraft && (
+              <Link
+                href={`/client/events/create?draft=${encodeURIComponent(event.id)}`}
+                className="text-sm font-medium text-[var(--color-primary)] hover:underline"
+              >
+                Continue editing
+              </Link>
+            )}
+            <button
+              type="button"
+              className="text-sm font-medium text-teal-700"
+              onClick={() => dialog.current?.close()}
+            >
+              Close
+            </button>
+          </div>
         </dialog>
       </div>
     </div>

@@ -22,6 +22,7 @@ export default function CreatePrivateEventPage() {
   });
 
   const [draftEventId, setDraftEventId] = useState<string | null>(null);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'info' | 'error';
     message: string;
@@ -67,40 +68,49 @@ export default function CreatePrivateEventPage() {
 
     const handleSaveDraft = async (data: EventDetailsFormData) => {
       setFormData(data);
-        const { startTime, endTime } = mapTimeSlot(data.timeSlot);
-        try {
-          const response = await fetch('/api/client/events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              eventName: `${data.eventType} - ${data.district}`,
-              eventType: data.eventType,
-              eventVisibility: 'private',
-              eventDate: data.targetDate,
-              startTime,
-              endTime,
-              district: data.district,
-              expectedAttendees: data.expectedAttendance,
-              totalBudget: data.totalBudget,
-              eventStatus: 'draft',
-            }),
-          });
-          const result = await response.json();
-          if (!response.ok || !result?.success) {
-            showNotification(
-              'error',
-              result?.error?.message ?? 'Could not save draft. Please sign in and try again.'
-            );
-            return;
-          }
-          if (result.data?.event?.event_id) {
-            setDraftEventId(result.data.event.event_id);
-          }
-          showNotification('success', 'Draft saved successfully.');
-        } catch {
-          showNotification('error', 'Network error while saving draft.');
+      if (!data.targetDate) {
+        showNotification('error', 'Please select a target date before saving a draft.');
+        return;
+      }
+      setIsSavingDraft(true);
+      const { startTime, endTime } = mapTimeSlot(data.timeSlot);
+      try {
+        const response = await fetch('/api/client/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventName: `${data.eventType} - ${data.district}`,
+            eventType: data.eventType,
+            eventVisibility: 'private',
+            eventDate: data.targetDate,
+            startTime,
+            endTime,
+            district: data.district,
+            expectedAttendees: data.expectedAttendance,
+            totalBudget: data.totalBudget,
+            eventStatus: 'draft',
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result?.success) {
+          showNotification(
+            'error',
+            result?.error?.message ?? 'Could not save draft. Please sign in and try again.'
+          );
+          return;
         }
-      };
+        if (result.data?.event?.event_id) {
+          setDraftEventId(result.data.event.event_id);
+        }
+        showNotification('success', 'Draft saved successfully. Redirecting to My events…');
+        router.push('/client/events');
+        router.refresh();
+      } catch {
+        showNotification('error', 'Network error while saving draft.');
+      } finally {
+        setIsSavingDraft(false);
+      }
+    };
 
       const handleFindVendors = (data: EventDetailsFormData) => {
         setFormData(data);
@@ -127,11 +137,14 @@ export default function CreatePrivateEventPage() {
           {/* Temporary feedback banner for mock actions */}
           {notification && (
             <div
-              role="status"
-              className={`mb-6 p-4 rounded-lg text-sm font-medium transition-all ${notification.type === 'success'
+              role={notification.type === 'error' ? 'alert' : 'status'}
+              className={`mb-6 p-4 rounded-lg text-sm font-medium transition-all ${
+                notification.type === 'success'
                   ? 'bg-[var(--color-primary-tint)] text-[var(--color-primary)] border border-[var(--color-primary)]/20'
-                  : 'bg-gray-100 text-[var(--color-ink)] border border-gray-200'
-                }`}
+                  : notification.type === 'error'
+                    ? 'bg-red-50 text-red-700 border border-red-200'
+                    : 'bg-gray-100 text-[var(--color-ink)] border border-gray-200'
+              }`}
             >
               {notification.message}
             </div>
@@ -145,6 +158,7 @@ export default function CreatePrivateEventPage() {
                 initialData={formData}
                 onSaveDraft={handleSaveDraft}
                 onFindVendors={handleFindVendors}
+                isSavingDraft={isSavingDraft}
               />
             </div>
 
