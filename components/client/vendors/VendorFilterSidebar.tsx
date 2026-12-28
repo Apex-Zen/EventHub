@@ -1,4 +1,13 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+
+const SORT_OPTIONS = [
+  { value: 'best-match', label: 'Best match' },
+  { value: 'price-low', label: 'Price: Low to High' },
+  { value: 'price-high', label: 'Price: High to Low' },
+  { value: 'rating', label: 'Highest Rating' },
+] as const;
 
 interface CategoryFilterOption {
   id: string;
@@ -82,37 +91,134 @@ export default function VendorFilterSidebar({
       <div className="border-t border-gray-100" />
 
       {/* Sort By */}
-      <div className="space-y-2">
-        <label
-          htmlFor="vendor-sort"
-          className="block text-xs font-semibold uppercase tracking-wider text-gray-500"
+      <SortDropdown
+        value={sortValue}
+        onChange={(val) => onSortChange && onSortChange(val)}
+      />
+    </div>
+  );
+}
+
+function SortDropdown({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  const selectedLabel =
+    SORT_OPTIONS.find((opt) => opt.value === value)?.label ?? 'Best match';
+
+  return (
+    <div ref={containerRef} className="space-y-2 relative">
+      <label
+        htmlFor="vendor-sort"
+        className="block text-xs font-semibold uppercase tracking-wider text-gray-500"
+      >
+        SORT
+      </label>
+      <button
+        id="vendor-sort"
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] cursor-pointer"
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <svg
+          className={`w-4 h-4 shrink-0 text-gray-500 transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
         >
-          SORT
-        </label>
-        <div className="relative">
-          <select
-            id="vendor-sort"
-            value={sortValue}
-            onChange={(e) => onSortChange && onSortChange(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] appearance-none cursor-pointer"
-          >
-            <option value="best-match">Best match</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="rating">Highest Rating</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
-      </div>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby="vendor-sort"
+          className="absolute z-40 mt-1.5 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-lg focus:outline-none"
+        >
+          {SORT_OPTIONS.map((option) => {
+            const isSelected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={0}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onChange(option.value);
+                    setOpen(false);
+                  }
+                }}
+                className={`flex cursor-pointer items-center justify-between rounded-md px-4 py-2 text-sm transition-colors ${
+                  isSelected
+                    ? 'bg-green-100 font-medium text-ink-900'
+                    : 'text-ink-900 hover:bg-green-100 focus:bg-green-100 focus:outline-none'
+                }`}
+              >
+                <span>{option.label}</span>
+                {isSelected && (
+                  <svg
+                    className="h-4 w-4 text-green-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

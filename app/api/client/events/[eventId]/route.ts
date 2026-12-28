@@ -2,7 +2,7 @@ import { requireAnyRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { requireUuid } from "@/lib/server/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export async function GET(
   _request: Request,
@@ -15,8 +15,8 @@ export async function GET(
     const { eventId: rawEventId } = await context.params;
     const eventId = requireUuid(rawEventId, "eventId");
 
-    const supabase = await createServerSupabaseClient();
-    const { data: event, error: eventError } = await supabase
+    const admin = createAdminSupabaseClient();
+    const { data: event, error: eventError } = await admin
       .from("events")
       .select(
         "event_id, client_id, event_name, event_type, event_visibility, event_date, start_time, end_time, district, venue, expected_attendees, total_budget, event_status, created_at",
@@ -25,7 +25,17 @@ export async function GET(
       .maybeSingle();
 
     if (eventError) {
-      throw new AppError("Failed to retrieve event.", 500, "INTERNAL_ERROR");
+      console.error("[GET /api/client/events/[eventId]] event error:", {
+        code: eventError.code,
+        message: eventError.message,
+        details: eventError.details,
+        hint: eventError.hint,
+      });
+      throw new AppError(
+        `Failed to retrieve event (${eventError.code ?? "DB_ERROR"}: ${eventError.message}).`,
+        500,
+        "INTERNAL_ERROR",
+      );
     }
     if (!event) {
       throw new AppError("Event not found.", 404, "NOT_FOUND");
@@ -41,13 +51,13 @@ export async function GET(
     }
 
     const [tiersRes, packagesRes] = await Promise.all([
-      supabase
+      admin
         .from("ticket_tiers")
         .select(
           "tier_id, tier_name, description, price, capacity, sold_count, is_active",
         )
         .eq("event_id", eventId),
-      supabase
+      admin
         .from("packages")
         .select("package_id, package_name, total_amount, package_status, created_at")
         .eq("event_id", eventId),
