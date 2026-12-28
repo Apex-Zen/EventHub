@@ -113,9 +113,36 @@ function BuildPackagePageContent() {
     );
   }, [initialPackageVendors]);
 
-  const [message, setMessage] = useState('Venue is Waters Edge, Battaramulla. Ceremony at 7.00 pm.');
+  const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [eventSummary, setEventSummary] = useState<{
+    event_name: string;
+    event_type: string;
+    event_date: string;
+    district: string | null;
+    expected_attendees: number | null;
+    total_budget: number | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!eventId || eventId === '1') return;
+    let cancelled = false;
+    fetch(`/api/client/events/${encodeURIComponent(eventId)}`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const result = await res.json();
+        if (!cancelled && result?.success && result.data?.event) {
+          setEventSummary(result.data.event);
+        }
+      })
+      .catch(() => {
+        // Keep URL searchParam fallback when event cannot be fetched.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId]);
 
   const handleRemove = (id: string) => {
     removedVendorIds.current.add(id);
@@ -197,10 +224,22 @@ function BuildPackagePageContent() {
           Build your package
         </h1>
         <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1 font-normal">
-          Dates on hold: 31 h 12 m left
-        </p>
-        <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-0.5 font-normal">
-          Perera–Silva {eventType.toLowerCase()} &middot; {formattedDate} &middot; {timeSlot} &middot; {district} &middot; {guestCount} guests
+          {[
+            eventSummary?.event_name ?? eventType,
+            eventSummary?.event_date
+              ? new Date(`${eventSummary.event_date}T00:00:00`).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : formattedDate,
+            timeSlot,
+            eventSummary?.district ?? district,
+            `${eventSummary?.expected_attendees ?? guestCount} guests`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
 
         {/* Stepper Progress */}
@@ -230,7 +269,7 @@ function BuildPackagePageContent() {
           <PackageSummaryCard
             vendorCount={vendors.length}
             total={total}
-            budget={budget}
+            budget={eventSummary?.total_budget ?? budget}
             onSendPackageRequest={handleSendPackageRequest}
             isSubmitting={isSending}
             errorMessage={submitError}

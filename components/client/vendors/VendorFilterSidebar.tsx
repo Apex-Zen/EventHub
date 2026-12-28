@@ -22,6 +22,8 @@ interface VendorFilterSidebarProps {
   onToggleFourStars?: () => void;
   sortValue?: string;
   onSortChange?: (value: string) => void;
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 const defaultCategories: CategoryFilterOption[] = [
@@ -40,12 +42,46 @@ export default function VendorFilterSidebar({
   onToggleFourStars,
   sortValue = 'best-match',
   onSortChange,
+  searchQuery = '',
+  onSearchChange,
 }: VendorFilterSidebarProps) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm space-y-5">
       <h3 className="font-serif text-lg font-semibold text-[var(--color-ink)]">
         Filter
       </h3>
+
+      {/* Search Input */}
+      <div className="space-y-2">
+        <label
+          htmlFor="vendor-search"
+          className="block text-xs font-semibold uppercase tracking-wider text-gray-500"
+        >
+          SEARCH
+        </label>
+        <div className="relative">
+          <input
+            id="vendor-search"
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            placeholder="Search by name or keyword…"
+            className="w-full rounded-md border border-gray-300 bg-white py-2 pl-3 pr-8 text-sm text-[var(--color-ink)] placeholder:text-gray-400 focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange?.('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-[var(--color-ink)] focus:outline-none"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-gray-100" />
 
       {/* Category Checkboxes */}
       <div className="space-y-3">
