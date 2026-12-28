@@ -1,115 +1,56 @@
 'use client';
 
-import { createBrowserStore, isPhotoUrl, isRecord, isText } from '../browser-store';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Conversation, Message } from '@/app/api/vendor/chat/validation';
+import { profileStore, useVendorProfile } from '../profile/store';
+import { chatApi, chatView, displayedIds, filterChats, formatTime, mergeMessages, poll, sendOnce,
+  type Chat, type Tab } from './client';
 
-import React, { useEffect, useRef, useState } from 'react';
+function Avatar({ name }: { name: string }) {
+  return <span aria-hidden className="grid h-full place-items-center text-sm text-ink-600">
+    {name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}
+  </span>;
+}
 
-type ChatMessage = { id: string; from: 'them' | 'me'; text: string; time: string };
-type Chat = {
-  id: string;
-  name: string;
-  subtitle?: string;
-  kind: 'client' | 'team';
-  avatar: string;
-  preview: string;
-  unread: number;
-  timeLabel: string;
-  messages: ChatMessage[];
-};
-
-const initialChats: Chat[] = [
-  {
-    id: 'nadeesha-perera',
-    name: 'Demo client 1',
-    subtitle: 'Perera–Silva wedding',
-    kind: 'client',
-    avatar: '/vendor-images/portfolioimg1.jpg',
-    preview: 'Can we visit the venue on the 5th?',
-    unread: 2,
-    timeLabel: 'Today',
-    messages: [
-      { id: 'nadeesha-1', from: 'them', text: 'We are planning the Perera–Silva wedding and would like to visit the venue.', time: '9:40 am' },
-      { id: 'nadeesha-2', from: 'me', text: 'Of course. I can arrange a visit before the event details are finalized.', time: '10:03 am' },
-      { id: 'nadeesha-3', from: 'them', text: 'Can we visit the venue on the 5th?', time: '10:12 am' },
-    ],
-  },
-  {
-    id: 'shehan-event-manager',
-    name: 'Demo Event Manager',
-    kind: 'team',
-    avatar: '/vendor-images/portfolioimg2.jpg',
-    preview: 'Please confirm your call time for 12 Dec.',
-    unread: 1,
-    timeLabel: 'Mon',
-    messages: [
-      { id: 'shehan-1', from: 'them', text: 'We are putting together the photography schedule for the 12 Dec wedding.', time: '2:15 pm' },
-      { id: 'shehan-2', from: 'me', text: 'Thanks. I will coordinate the team around the confirmed coverage window.', time: '2:28 pm' },
-      { id: 'shehan-3', from: 'them', text: 'Please confirm your call time for 12 Dec.', time: '2:41 pm' },
-    ],
-  },
-  {
-    id: 'dinuka-wickrama',
-    name: 'Demo client 2',
-    subtitle: 'Wickrama birthday',
-    kind: 'client',
-    avatar: '/vendor-images/portfolioimg3.jpg',
-    preview: 'Thanks, photos look great!',
-    unread: 0,
-    timeLabel: 'Sat',
-    messages: [
-      { id: 'dinuka-1', from: 'them', text: 'Could you send the edited birthday photos when they are ready?', time: '11:06 am' },
-      { id: 'dinuka-2', from: 'me', text: 'The edited album is ready and has been shared with you.', time: '11:32 am' },
-      { id: 'dinuka-3', from: 'them', text: 'Thanks, photos look great!', time: '11:45 am' },
-    ],
-  },
-  {
-    id: 'roshan-fonseka',
-    name: 'Demo client 3',
-    subtitle: 'Fonseka anniversary',
-    kind: 'client',
-    avatar: '/vendor-images/portfolioimg4.jpg',
-    preview: 'Is the drone add-on available?',
-    unread: 0,
-    timeLabel: '12 Oct',
-    messages: [
-      { id: 'roshan-1', from: 'them', text: 'We are planning photography for our anniversary celebration.', time: '4:16 pm' },
-      { id: 'roshan-2', from: 'me', text: 'I can check availability for the drone add-on with the venue.', time: '4:32 pm' },
-      { id: 'roshan-3', from: 'them', text: 'Is the drone add-on available?', time: '4:48 pm' },
-    ],
-  },
-];
-
-const chatsStore = createBrowserStore('chats', initialChats, (value): value is Chat[] =>
-  Array.isArray(value) && value.every((chat: unknown) => isRecord(chat) &&
-    isText(chat.id, 100) && isText(chat.name, 120) && isPhotoUrl(chat.avatar) &&
-    (chat.subtitle === undefined || isText(chat.subtitle, 160)) &&
-    (chat.kind === 'client' || chat.kind === 'team') && isText(chat.preview, 2000) &&
-    typeof chat.unread === 'number' && Number.isSafeInteger(chat.unread) && chat.unread >= 0 &&
-    isText(chat.timeLabel, 80) && Array.isArray(chat.messages) &&
-    chat.messages.every((message: unknown) => isRecord(message) && isText(message.id, 100) &&
-      (message.from === 'me' || message.from === 'them') && isText(message.text, 2000) && isText(message.time, 80))),
-{ memoryOnly: true });
+function Retry({ text, retry }: { text: string; retry: () => void }) {
+  return <p role="alert" className="p-4 text-sm text-ink-600">{text}
+    <button type="button" onClick={retry} className="ml-2 text-green-600 hover:underline">Retry</button>
+  </p>;
+}
 
 export default function VendorChat() {
-  const chats = chatsStore.useValue();
-  const [saveError, setSaveError] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'clients' | 'team' | 'unread'>('all');
-  const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
-  const [searchText, setSearchText] = useState('');
-  const messageListRef = useRef<HTMLDivElement>(null);
-  const composerInputRef = useRef<HTMLTextAreaElement>(null);
-  const openedFromListRef = useRef(false);
+  const { session, profile, error } = useVendorProfile();
+  if (!profile) return error ? <Retry text={error} retry={profileStore.load} /> : <p role="status">Loading chats…</p>;
+  return <Session key={session + ':' + profile.vendorId} vendorId={profile.vendorId} />;
+}
 
-  function openChat(chatId: string) {
-    if (chatId !== activeChatId) {
-      setDraft('');
-    }
-    setActiveChatId(chatId);
-    chatsStore.set((current) =>
-      current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
-    );
-  }
+function Session({ vendorId }: { vendorId: string }) {
+  const [expired, setExpired] = useState(false);
+  const api = useMemo(() => chatApi(vendorId, () => setExpired(true)), [vendorId]);
+  const [rows, setRows] = useState<Chat[]>();
+  const [error, setError] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('all');
+  const [activeChatId, setActiveChatId] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const openedFromListRef = useRef(false);
+  const listPoll = useRef<ReturnType<typeof poll> | null>(null);
+  const refresh = useCallback(() => { void listPoll.current?.refresh(); }, []);
+
+  useEffect(() => {
+    if (expired) return;
+    const list = poll(async signal => {
+      try {
+        const result = await api<{ conversations: Conversation[] }>(signal);
+        if (signal.aborted) return;
+        setRows(result.conversations.map(chatView));
+        setError(false);
+      } catch {
+        if (!signal.aborted) setError(true);
+      }
+    });
+    listPoll.current = list;
+    return list.stop;
+  }, [api, expired]);
 
   function closeConversation() {
     if (openedFromListRef.current) {
@@ -117,113 +58,39 @@ export default function VendorChat() {
       openedFromListRef.current = false;
     } else {
       window.history.replaceState(null, '', window.location.pathname);
-      setActiveChatId(null);
+      setActiveChatId('');
     }
   }
 
   useEffect(() => {
-    const applyHash = () => {
-      const chatId = window.location.hash.replace(/^#/, '');
-      if (initialChats.some((chat) => chat.id === chatId)) {
-        setDraft('');
-        setActiveChatId(chatId);
-        chatsStore.set((current) =>
-          current.map((chat) => (chat.id === chatId ? { ...chat, unread: 0 } : chat)),
-        );
-      } else {
-        setActiveChatId(null);
-      }
+    const applyHash = () => setActiveChatId(window.location.hash.slice(1));
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && window.location.hash) closeConversation();
     };
-
     queueMicrotask(applyHash);
     window.addEventListener('hashchange', applyHash);
-    return () => window.removeEventListener('hashchange', applyHash);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('hashchange', applyHash);
+      window.removeEventListener('keydown', escape);
+    };
   }, []);
 
-  function handleSend() {
-    const text = draft.trim();
-    if (!text || !activeChatId) {
-      return;
-    }
-
-    const message: ChatMessage = {
-      id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
-      from: 'me',
-      text,
-      time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-    };
-    const saved = chatsStore.set((current) =>
-      current.map((chat) =>
-        chat.id === activeChatId
-          ? { ...chat, preview: text, messages: [...chat.messages, message] }
-          : chat,
-      ),
-    );
-    if (!saved) {
-      setSaveError('Browser storage is unavailable or full.');
-      return;
-    }
-    setSaveError('');
-    setDraft('');
-    composerInputRef.current?.focus();
-  }
-
-  const unreadCount = chats.filter((chat) => chat.unread > 0).length;
-  const searchTerm = searchText.trim().toLowerCase();
-  const filteredChats = chats.filter((chat) => {
-    const matchesTab =
-      activeTab === 'all' ||
-      (activeTab === 'clients' && chat.kind === 'client') ||
-      (activeTab === 'team' && chat.kind === 'team') ||
-      (activeTab === 'unread' && chat.unread > 0);
-    const matchesSearch =
-      !searchTerm ||
-      [chat.name, chat.subtitle ?? '', chat.preview].some((value) =>
-        value.toLowerCase().includes(searchTerm),
-      );
-
-    return matchesTab && matchesSearch;
-  });
-  const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null;
-  const activeMessageCount = activeChat?.messages.length ?? 0;
-
-  useEffect(() => {
-    const messageList = messageListRef.current;
-    if (messageList) {
-      messageList.scrollTop = messageList.scrollHeight;
-    }
-  }, [activeChatId, activeMessageCount]);
-
-  useEffect(() => {
-    if (activeChatId) {
-      composerInputRef.current?.focus();
-    }
-  }, [activeChatId]);
-
-  useEffect(() => {
-    if (!activeChatId) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (openedFromListRef.current) {
-          window.history.back();
-          openedFromListRef.current = false;
-        } else {
-          window.history.replaceState(null, '', window.location.pathname);
-          setActiveChatId(null);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeChatId]);
+  if (expired) return <Retry text="Chat access changed." retry={() => window.location.reload()} />;
+  const chats = rows ?? [];
+  const unreadCount = chats.filter(chat => chat.unread > 0).length;
+  const filteredChats = filterChats(chats, activeTab, searchText);
+  const activeChat = chats.find(chat => chat.id === activeChatId);
+  if (activeChat) return <Thread key={activeChat.id} activeChat={activeChat} api={api}
+    refresh={refresh} closeConversation={closeConversation} />;
 
   const chatList = (
     <div className="bg-white rounded-sm border border-line shadow-sm overflow-hidden divide-y divide-line">
-      {filteredChats.length === 0 && (
+      {error && <Retry text="Could not load chats." retry={refresh} />}
+      {!rows && !error && <p className="p-8 text-center text-sm" role="status">Loading chats…</p>}
+      {rows && !error && filteredChats.length === 0 && (
         <p className="p-8 text-sm text-ink-600 text-center">
-          {searchTerm ? 'No conversations match your search.' : 'No conversations here.'}
+          {searchText.trim() ? 'No conversations match your search.' : 'No conversations here.'}
         </p>
       )}
       {filteredChats.map((chat) => (
@@ -234,26 +101,24 @@ export default function VendorChat() {
           onClick={() => {
             openedFromListRef.current = true;
             window.location.hash = chat.id;
-            openChat(chat.id);
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
               openedFromListRef.current = true;
               window.location.hash = chat.id;
-              openChat(chat.id);
             }
           }}
           className={`p-4 flex items-center justify-between hover:bg-green-50/30 transition-colors cursor-pointer ${activeChatId === chat.id ? 'bg-green-50' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600`}
         >
           <div className="flex items-center space-x-4 min-w-0">
             <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src={chat.avatar} alt={chat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
+              <Avatar name={chat.name} />
             </div>
             <div className="min-w-0">
               <h2 className={chat.unread > 0 ? 'text-sm font-bold text-ink-900' : 'text-sm font-medium text-ink-900'}>{chat.name}</h2>
               <p className={chat.unread > 0 ? 'text-xs text-ink-600' : 'text-xs text-ink-500'}>
-                {chat.subtitle ? `${chat.subtitle} · ${chat.preview}` : chat.preview}
+                {chat.preview}
               </p>
             </div>
           </div>
@@ -271,88 +136,9 @@ export default function VendorChat() {
     </div>
   );
 
-  if (activeChat) {
-    return (
-      <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page min-w-0">
-        <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-0">
-          <div className="p-4 border-b border-line flex items-center gap-3 flex-shrink-0">
-            <button
-              type="button"
-              aria-label="Back to chats"
-              onClick={closeConversation}
-              className="p-2 -ml-2 text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-            >
-              ←
-            </button>
-            <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-              <img src={activeChat.avatar} alt={activeChat.name.replace(' · Event Manager', '')} className="w-full h-full object-cover" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-bold text-ink-900 break-words">{activeChat.name}</h2>
-              {activeChat.subtitle && (
-                <p className="text-xs text-ink-600">{activeChat.subtitle}</p>
-              )}
-            </div>
-          </div>
-          <div ref={messageListRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 bg-gray-50" role="log" aria-live="polite">
-            {activeChat.messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div className="max-w-[85%] sm:max-w-[70%]">
-                  <div
-                    className={
-                      message.from === 'me'
-                        ? 'bg-green-600 text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm break-words'
-                        : 'bg-white text-ink-900 border border-line rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words'
-                    }
-                  >
-                    {message.text}
-                  </div>
-                  <p
-                    className={`text-[10px] text-ink-400 mt-1 ${message.from === 'me' ? 'text-right' : 'text-left'}`}
-                  >
-                    {message.time}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-line p-2 sm:p-4 flex flex-wrap items-end gap-2 sm:gap-3 flex-shrink-0 bg-white">
-            <textarea
-              ref={composerInputRef}
-              rows={2}
-              value={draft}
-              onChange={(event) => setDraft(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  handleSend();
-                }
-              }}
-              placeholder="Type a message"
-              aria-label="Message"
-              className="flex-1 min-w-0 resize-y px-4 py-3 border border-line rounded-xl text-sm focus:outline-none focus:border-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-            />
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!draft.trim()}
-              className="shrink-0 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-full px-4 sm:px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-            >
-              Save demo message
-            </button>
-            {saveError && <p role="alert" className="basis-full text-sm text-red-700">{saveError}</p>}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page min-w-0">
-      
+
       {/* Top Header Section */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1">Chat</h1>
@@ -410,6 +196,229 @@ export default function VendorChat() {
 
       {chatList}
 
+    </div>
+  );
+}
+
+function Thread({ activeChat, api, refresh, closeConversation }: {
+  activeChat: Chat; api: ReturnType<typeof chatApi>; refresh: () => void; closeConversation: () => void;
+}) {
+  const id = activeChat.id;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [older, setOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const [readError, setReadError] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const lock = useRef(false);
+  const messageListRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
+  const historyPoll = useRef<ReturnType<typeof poll> | null>(null);
+  const seen = useRef(new Set<string>());
+  const scrollBottom = useRef(true);
+  const anchor = useRef<number | null>(null);
+  const newest = useRef<string | undefined>(undefined);
+
+  const page = useCallback(async (signal: AbortSignal, before?: Message) => {
+    const cursor = before ? { before_sent_at: before.sent_at, before_message_id: before.message_id } : {};
+    const result = await api<{ messages: Message[] }>(signal, '/' + id + '/messages', cursor);
+    return result.messages;
+  }, [api, id]);
+
+  useEffect(() => {
+    composerInputRef.current?.focus();
+    const history = poll(async signal => {
+      try {
+        let batch = await page(signal);
+        const incoming = [...batch];
+        // Catch up across a burst larger than one page without skipping the gap.
+        const previous = newest.current;
+        while (previous && batch.length === 50 && !batch.some(row => row.message_id === previous)) {
+          batch = await page(signal, batch[batch.length - 1]);
+          incoming.push(...batch);
+        }
+        if (signal.aborted) return;
+        if (!previous) setOlder(batch.length === 50);
+        newest.current = incoming[0]?.message_id;
+        setMessages(current => mergeMessages(current, incoming));
+        setLoaded(true);
+        setHistoryError(false);
+      } catch {
+        if (!signal.aborted) setHistoryError(true);
+      }
+    });
+    historyPoll.current = history;
+    return history.stop;
+  }, [page]);
+
+  async function loadOlder() {
+    const signal = historyPoll.current?.signal;
+    if (!signal || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const batch = await page(signal, messages[0]);
+      if (signal.aborted) return;
+      anchor.current = messageListRef.current?.scrollHeight ?? null;
+      setMessages(current => mergeMessages(current, batch));
+      setOlder(batch.length === 50);
+      setHistoryError(false);
+    } catch {
+      if (!signal.aborted) setHistoryError(true);
+    } finally {
+      if (!signal.aborted) setLoadingOlder(false);
+    }
+  }
+
+  useLayoutEffect(() => {
+    const list = messageListRef.current;
+    if (!list) return;
+    if (anchor.current !== null) list.scrollTop += list.scrollHeight - anchor.current;
+    else if (scrollBottom.current) list.scrollTop = list.scrollHeight;
+    anchor.current = null;
+  }, [messages]);
+
+  useEffect(() => {
+    const root = messageListRef.current;
+    const signal = historyPoll.current?.signal;
+    if (!root || !signal || readError) return;
+    const observer = new IntersectionObserver(async entries => {
+      const ids = displayedIds(entries, seen.current, id);
+      if (!ids.length || signal.aborted) return;
+      ids.forEach(key => seen.current.add(key));
+      try {
+        await api(signal, '/' + id + '/read', { message_ids: ids });
+        if (!signal.aborted) refresh();
+      } catch {
+        ids.forEach(key => seen.current.delete(key));
+        if (!signal.aborted) setReadError(true);
+      }
+    }, { root });
+    function observe() {
+      observer.disconnect();
+      root?.querySelectorAll('[data-incoming]').forEach(node => observer.observe(node));
+    }
+    observe();
+    window.addEventListener('focus', observe);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('focus', observe);
+    };
+  }, [api, id, messages, readError, refresh]);
+
+  function handleSend() {
+    const signal = historyPoll.current?.signal;
+    const text = draft.trim();
+    if (!signal || !text || sending || location.hash !== '#' + id) return;
+    if (Array.from(text).length > 2000) {
+      setSaveError('Messages can contain up to 2,000 characters.');
+      return;
+    }
+    void sendOnce(lock, async () => {
+      setSending(true);
+      setSaveError('');
+      try {
+        const result = await api<{ message: Message }>(signal, '/' + id + '/send', { message_text: text });
+        if (signal.aborted) return;
+        scrollBottom.current = true;
+        setMessages(current => mergeMessages(current, [result.message]));
+        setDraft('');
+        refresh();
+      } catch {
+        if (!signal.aborted) setSaveError('Send not confirmed. Check the conversation before sending again.');
+      } finally {
+        if (!signal.aborted) {
+          setSending(false);
+          composerInputRef.current?.focus();
+        }
+      }
+    });
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-page min-w-0">
+      <div className="bg-white rounded-sm border border-line shadow-sm flex flex-col h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7rem)] min-h-0">
+        <div className="p-4 border-b border-line flex items-center gap-3 flex-shrink-0">
+          <button
+            type="button"
+            aria-label="Back to chats"
+            onClick={closeConversation}
+            className="p-2 -ml-2 text-ink-600 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+          >
+            ←
+          </button>
+          <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+            <Avatar name={activeChat.name} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-sm font-bold text-ink-900 break-words">{activeChat.name}</h2>
+          </div>
+        </div>
+        <div ref={messageListRef} onScroll={({ currentTarget: list }) => {
+          scrollBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        }} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 bg-gray-50" role="log" aria-live="polite">
+          {historyError && <Retry text="Could not load messages." retry={() => void historyPoll.current?.refresh()} />}
+          {!loaded && !historyError && <p role="status">Loading messages…</p>}
+          {loaded && !messages.length && <p className="text-center text-sm text-ink-600">No messages yet.</p>}
+          {older && <button type="button" disabled={loadingOlder} onClick={loadOlder}
+            className="block mx-auto text-sm text-green-600">{loadingOlder ? 'Loading…' : 'Load older messages'}</button>}
+          {messages.map((message) => (
+            <div
+              key={message.message_id}
+              data-incoming={message.is_mine ? undefined : message.message_id}
+              className={`flex ${message.is_mine ? 'justify-end' : 'justify-start'}`}
+            >
+              <div className="max-w-[85%] sm:max-w-[70%]">
+                <div
+                  className={
+                    message.is_mine
+                      ? 'bg-green-600 text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm break-words'
+                      : 'bg-white text-ink-900 border border-line rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words'
+                  }
+                >
+                  {!message.is_mine && <span className="block text-xs font-medium">{message.sender_name}</span>}
+                  <span className="whitespace-pre-wrap">{message.message_text}</span>
+                </div>
+                <p
+                  className={`text-[10px] text-ink-400 mt-1 ${message.is_mine ? 'text-right' : 'text-left'}`}
+                >
+                  {formatTime(message.sent_at)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-line p-2 sm:p-4 flex flex-wrap items-end gap-2 sm:gap-3 flex-shrink-0 bg-white">
+          {readError && <Retry text="Could not update unread counts." retry={() => setReadError(false)} />}
+          <textarea
+            readOnly={sending}
+            ref={composerInputRef}
+            rows={2}
+            value={draft}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder="Type a message"
+            aria-label="Message"
+            className="flex-1 min-w-0 resize-y px-4 py-3 border border-line rounded-xl text-sm focus:outline-none focus:border-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+          />
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={sending || !draft.trim()}
+            className="shrink-0 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-full px-4 sm:px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+          >
+            {sending ? 'Sending…' : 'Send'}
+          </button>
+          {saveError && <p role="alert" className="basis-full text-sm text-red-700">{saveError}</p>}
+        </div>
+      </div>
     </div>
   );
 }
