@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/shared/layout/dashboard-layout";
+import type { NavigationAccount } from "@/lib/dashboard-session";
 import {
   isPaymentEventId,
   isPaymentType,
@@ -11,7 +12,11 @@ import {
 } from "@/lib/payment-data";
 import { PaymentProgress } from "@/components/shared/payments/payment-progress";
 
-export function PaymentProgressPage() {
+export function PaymentProgressPage({
+  account,
+}: {
+  account?: NavigationAccount;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const eventParam = searchParams.get("event");
@@ -36,7 +41,7 @@ export function PaymentProgressPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout account={account}>
       <PaymentProgress
         activeEvent={activeEvent}
         onEventChange={setSelectedEvent}
