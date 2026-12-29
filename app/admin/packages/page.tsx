@@ -4,25 +4,29 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sidebar } from '@/components/admin/navigation/sidebar';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { INITIAL_PACKAGES, PackageRecord } from '@/services/packagesApi';
-import { managerApi } from '@/services/managerApi';
+import { getManagerPackage, getManagerPackages, type PackageListItem, type PackageRecord } from '@/services/packagesApi';
 import { PackageListTable } from '@/components/admin/packages/PackageListTable';
 import { PackageDetailPanel } from '@/components/admin/packages/PackageDetailPanel';
 import { RejectPackageModal } from '@/components/admin/packages/RejectPackageModal';
 
 export default function PackageApprovalsPage() {
-  const [packages, setPackages] = useState<PackageRecord[]>(INITIAL_PACKAGES);
+  const [packages, setPackages] = useState<PackageListItem[]>([]);
   const [activeTab, setActiveTab] = useState<'waiting' | 'approved' | 'rejected'>('waiting');
-  const [selectedId, setSelectedId] = useState<string | null>('pkg-01');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPackage, setSelectedPackage] = useState<PackageRecord | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
-  const [rejectReason, setRejectReason] = useState('Documents do not match the business name');
-  const [rejectDetails, setRejectDetails] = useState(
-    'The BRN certificate is for "Lens and Light (Pvt) Ltd". Please upload the'
-  );
+  const [rejectReason, setRejectReason] = useState('Other operational concern');
+  const [rejectDetails, setRejectDetails] = useState('');
   const [toastMessage, setToastMessage] = useState<{ message: string; isError: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reviewedId = useRef<string | null>(null);
 
   const showToast = useCallback((message: string, isError = false) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -38,129 +42,70 @@ export default function PackageApprovalsPage() {
   );
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const storedPackages = managerApi.getPackageQueue();
-      setPackages((current) =>
-        current.filter((pkg) => storedPackages.some((stored) => stored.id === pkg.id))
-          .map((pkg) => {
-            const stored = storedPackages.find((item) => item.id === pkg.id);
-            if (!stored) return pkg;
-            const status = stored.status === 'pending'
-              ? 'waiting'
-              : stored.status === 'approved'
-                ? 'approved'
-                : 'rejected';
-            return {
-              ...pkg,
-              status,
-              rejectionReason: status === 'rejected' ? stored.statusNote || 'Declined' : undefined,
-            };
-          })
-      );
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError('');
+    setTotalCount(0);
+    setPackages([]);
+    setSelectedId(null);
+    setSelectedPackage(null);
+    const status = activeTab === 'waiting' ? 'pending_review' : activeTab;
+    getManagerPackages({ page, limit: 20, status })
+      .then((result) => {
+        if (cancelled) return;
+        setPackages(result.packages);
+        setTotalCount(result.pagination.total);
+        setTotalPages(result.pagination.totalPages);
+        const reviewId = new URLSearchParams(window.location.search).get('review');
+        const target = reviewId ? result.packages.find((pkg) => pkg.id === reviewId) : undefined;
+        setSelectedId((current) =>
+          (target?.id ?? (current && result.packages.some((pkg) => pkg.id === current) ? current : undefined) ?? result.packages[0]?.id) ?? null,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError('Packages could not be loaded. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeTab, page]);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const reviewId = new URLSearchParams(window.location.search).get('review');
-      if (!reviewId || reviewedId.current === reviewId) return;
-      reviewedId.current = reviewId;
-
-      const target = packages.find((pkg) => pkg.id === reviewId);
-      if (!target) {
-        showToast('That package could not be found. The current queue is unchanged.', true);
-        return;
-      }
-
-      setActiveTab(target.status);
-      setSelectedId(target.id);
-      showToast(`Reviewing ${target.name}`);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [packages, showToast]);
-
-  const waitingPackages = packages.filter((p) => p.status === 'waiting');
-  const approvedPackages = packages.filter((p) => p.status === 'approved');
-  const rejectedPackages = packages.filter((p) => p.status === 'rejected');
-
-  const currentTabPackages =
-    activeTab === 'waiting'
-      ? waitingPackages
-      : activeTab === 'approved'
-      ? approvedPackages
-      : rejectedPackages;
-
-  const selectedPackage =
-    currentTabPackages.find((p) => p.id === selectedId) ||
-    currentTabPackages[0] ||
-    null;
-
-  const handleApprove = (pkgId: string) => {
-    const target = packages.find((p) => p.id === pkgId);
-    if (!target || target.status !== 'waiting') {
-      showToast('This package is no longer waiting for approval.', true);
+    if (!selectedId) {
+      setSelectedPackage(null);
+      setDetailError('');
+      setIsDetailLoading(false);
       return;
     }
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const updated = packages.map((p) =>
-      p.id === pkgId ? { ...p, status: 'approved' as const, approvedAt: `Today at ${now}` } : p
-    );
-    managerApi.approvePackage(pkgId);
-    setPackages(updated);
-    showToast(`Package for "${target?.name || 'Event'}" approved! Vendors notified.`);
-    const remainingWaiting = updated.filter((p) => p.status === 'waiting');
-    setSelectedId(remainingWaiting[0]?.id ?? null);
+    let cancelled = false;
+    setIsDetailLoading(true);
+    setDetailError('');
+    getManagerPackage(selectedId)
+      .then((detail) => { if (!cancelled) setSelectedPackage(detail); })
+      .catch(() => { if (!cancelled) setDetailError('Package details could not be loaded. Please try again.'); })
+      .finally(() => { if (!cancelled) setIsDetailLoading(false); });
+    return () => { cancelled = true; };
+  }, [selectedId]);
+
+  const currentTabPackages = packages;
+  const visiblePackage = selectedPackage?.id === selectedId ? selectedPackage : null;
+
+  const handleApprove = (_pkgId: string) => {
+    showToast('Package review actions are not available yet.', true);
   };
 
   const handleConfirmReject = () => {
-    if (!selectedPackage || selectedPackage.status !== 'waiting') {
-      showToast('This package is no longer waiting for review.', true);
-      return;
-    }
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const updated = packages.map((p) =>
-      p.id === selectedPackage.id
-        ? {
-            ...p,
-            status: 'rejected' as const,
-            rejectionReason: rejectReason,
-            rejectionDetails: rejectDetails,
-            rejectedAt: `Today at ${now}`,
-          }
-        : p
-    );
-    managerApi.declinePackage(selectedPackage.id, `${rejectReason}: ${rejectDetails}`);
-    setPackages(updated);
     setIsRejectModalOpen(false);
-    showToast(`Package for "${selectedPackage.name}" rejected. Logged to audit log.`);
-    const remainingWaiting = updated.filter((p) => p.status === 'waiting');
-    setSelectedId(remainingWaiting[0]?.id ?? null);
+    showToast('Package review actions are not available yet.', true);
   };
 
-  const handleReopen = (pkgId: string, pkgName: string) => {
-    if (!packages.some((pkg) => pkg.id === pkgId)) {
-      showToast('This package is no longer available.', true);
-      return;
-    }
-    const updated = packages.map((p) =>
-      p.id === pkgId ? { ...p, status: 'waiting' as const } : p
-    );
-    managerApi.setPackageStatus(pkgId, 'pending');
-    setPackages(updated);
-    setActiveTab('waiting');
-    showToast(`Re-opened "${pkgName}" into Waiting queue.`);
+  const handleReopen = (_pkgId: string, _pkgName: string) => {
+    showToast('Package review actions are not available yet.', true);
   };
 
-  const handleRemove = (pkgId: string, pkgName: string) => {
-    if (!window.confirm(`Remove "${pkgName}" from package approvals?`)) return;
-    managerApi.removePackage(pkgId);
-    const updated = packages.filter((pkg) => pkg.id !== pkgId);
-    setPackages(updated);
-    if (selectedId === pkgId) {
-      setSelectedId(updated.find((pkg) => pkg.status === activeTab)?.id ?? null);
-    }
-    showToast(`Removed "${pkgName}" from package approvals.`);
+  const handleRemove = (_pkgId: string, _pkgName: string) => {
+    showToast('Package removal is not available yet.', true);
   };
 
   return (
@@ -192,7 +137,7 @@ export default function PackageApprovalsPage() {
             Package approvals
           </h1>
           <p className="text-slate-500 text-sm">
-            Stage 1: the client paid 20%. Approve before vendors are told the booking is confirmed.
+            Review package details, vendor responses, and event information.
           </p>
         </div>
 
@@ -201,7 +146,8 @@ export default function PackageApprovalsPage() {
             type="button"
             onClick={() => {
               setActiveTab('waiting');
-              setSelectedId(waitingPackages[0]?.id ?? null);
+              setPage(1);
+              setSelectedId(null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'waiting'
@@ -209,13 +155,14 @@ export default function PackageApprovalsPage() {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Waiting ({waitingPackages.length})
+            Waiting {activeTab === 'waiting' && `(${totalCount})`}
           </button>
           <button
             type="button"
             onClick={() => {
               setActiveTab('approved');
-              setSelectedId(approvedPackages[0]?.id ?? null);
+              setPage(1);
+              setSelectedId(null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'approved'
@@ -223,13 +170,14 @@ export default function PackageApprovalsPage() {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Approved {approvedPackages.length > 0 && `(${approvedPackages.length})`}
+            Approved {activeTab === 'approved' && `(${totalCount})`}
           </button>
           <button
             type="button"
             onClick={() => {
               setActiveTab('rejected');
-              setSelectedId(rejectedPackages[0]?.id ?? null);
+              setPage(1);
+              setSelectedId(null);
             }}
             className={`pb-3 font-medium transition-colors cursor-pointer relative ${
               activeTab === 'rejected'
@@ -237,7 +185,7 @@ export default function PackageApprovalsPage() {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Rejected (log) {rejectedPackages.length > 0 && `(${rejectedPackages.length})`}
+            Rejected (log) {activeTab === 'rejected' && `(${totalCount})`}
           </button>
         </div>
 
@@ -245,13 +193,20 @@ export default function PackageApprovalsPage() {
           <PackageListTable
             packages={currentTabPackages}
             activeTab={activeTab}
-            selectedId={selectedPackage?.id}
+            selectedId={selectedId ?? undefined}
             onSelectPackage={setSelectedId}
             onReviewPackage={(pkg) => showToast(`Reviewing ${pkg.name}`)}
+            loaded={!isLoading}
+            error={loadError}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
           />
 
           <PackageDetailPanel
-            selectedPackage={selectedPackage}
+            selectedPackage={visiblePackage}
+            loading={isDetailLoading}
+            error={detailError}
             onApprove={handleApprove}
             onOpenRejectModal={() => setIsRejectModalOpen(true)}
             onReopen={handleReopen}
@@ -261,7 +216,7 @@ export default function PackageApprovalsPage() {
       </main>
 
       <RejectPackageModal
-        isOpen={isRejectModalOpen && Boolean(selectedPackage)}
+        isOpen={isRejectModalOpen && Boolean(visiblePackage)}
         rejectReason={rejectReason}
         rejectDetails={rejectDetails}
         onReasonChange={setRejectReason}

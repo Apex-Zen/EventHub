@@ -17,7 +17,7 @@ export interface PackageItem {
   name: string;
   dateStr: string;
   vendorsCount: number;
-  amountLkr: number;
+  amountLkr?: number;
   stageNote: string;
   status: 'pending' | 'approved' | 'changes_requested';
   statusNote?: string;
@@ -44,7 +44,7 @@ export interface TodayEventItem {
   name: string;
   location: string;
   statusNote: string;
-  badge: 'Live' | 'Stage 3' | 'Completed';
+  badge?: 'Live' | 'Stage 3' | 'Completed';
   category: 'private' | 'public';
   checkedInVendors?: number;
   totalVendors?: number;

@@ -7,6 +7,8 @@ import { PackageRecord } from '@/services/packagesApi';
 
 interface PackageDetailPanelProps {
   selectedPackage: PackageRecord | null;
+  loading?: boolean;
+  error?: string;
   onApprove: (pkgId: string) => void;
   onOpenRejectModal: () => void;
   onReopen: (pkgId: string, pkgName: string) => void;
@@ -15,6 +17,8 @@ interface PackageDetailPanelProps {
 
 export function PackageDetailPanel({
   selectedPackage,
+  loading = false,
+  error,
   onApprove,
   onOpenRejectModal,
   onReopen,
@@ -22,7 +26,11 @@ export function PackageDetailPanel({
 }: PackageDetailPanelProps) {
   return (
     <div className="lg:col-span-5 bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
-      {selectedPackage ? (
+      {error ? (
+        <div role="alert" className="p-8 text-center text-rose-700 text-xs">{error}</div>
+      ) : loading ? (
+        <div role="status" className="p-8 text-center text-slate-400 text-xs">Loading package details…</div>
+      ) : selectedPackage ? (
         <div className="space-y-6">
           <div>
             <h2 className="font-serif text-2xl font-bold text-slate-900 tracking-tight">
@@ -37,7 +45,7 @@ export function PackageDetailPanel({
             <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-xs flex items-center gap-2">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
               <span>
-                <strong>Approved by Shehan:</strong> Vendors have been officially notified of booking confirmation.
+                <strong>Package approved.</strong> An approval record is available in the review history.
               </span>
             </div>
           )}

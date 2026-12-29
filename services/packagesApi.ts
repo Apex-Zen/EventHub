@@ -21,11 +21,92 @@ export interface PackageRecord {
   vendors: VendorItem[];
   stage1Paid: string;
   checks: CheckItem[];
-  status: 'waiting' | 'approved' | 'rejected';
+  status: 'waiting' | 'approved' | 'rejected' | 'other';
   rejectionReason?: string;
   rejectionDetails?: string;
   approvedAt?: string;
   rejectedAt?: string;
+}
+
+export type PackageListItem = Pick<
+  PackageRecord,
+  'id' | 'name' | 'clientSubtitle' | 'date' | 'total' | 'waitingTime' | 'status' | 'rejectionReason'
+>;
+
+export interface PackageListResult {
+  packages: PackageListItem[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface PackageListOptions {
+  page?: number;
+  limit?: number;
+  status?: 'draft' | 'pending_review' | 'proposed' | 'approved' | 'rejected' | 'booked' | 'cancelled';
+  eventId?: string;
+  search?: string;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isListItem(value: unknown): value is PackageListItem {
+  return isObject(value) && typeof value.id === 'string' && typeof value.name === 'string' &&
+    typeof value.clientSubtitle === 'string' && typeof value.date === 'string' &&
+    typeof value.total === 'string' && typeof value.waitingTime === 'string' &&
+    (value.status === 'waiting' || value.status === 'approved' || value.status === 'rejected' || value.status === 'other') &&
+    (value.rejectionReason === undefined || typeof value.rejectionReason === 'string');
+}
+
+function isDetail(value: unknown): value is PackageRecord {
+  if (!isObject(value) || !isListItem(value)) return false;
+  const detail = value as Record<string, unknown>;
+  return typeof detail.fullDateVenueSubtitle === 'string' && typeof detail.stage1Paid === 'string' &&
+    Array.isArray(detail.vendors) && detail.vendors.every((vendor) =>
+      isObject(vendor) && typeof vendor.name === 'string' && typeof vendor.amount === 'string') &&
+    Array.isArray(detail.checks) && detail.checks.every((check) =>
+      isObject(check) && typeof check.title === 'string' && typeof check.subtitle === 'string' &&
+      (check.status === 'OK' || check.status === 'Watch'));
+}
+
+async function responseData<T>(url: string, isData: (value: unknown) => value is T): Promise<T> {
+  const response = await fetch(url, { method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' } });
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error('The Package Management API returned an invalid response.');
+  }
+  if (!response.ok || !isObject(body) || body.success !== true || !isData(body.data)) {
+    throw new Error('The Package Management API request failed.');
+  }
+  return body.data;
+}
+
+function isListResult(value: unknown): value is PackageListResult {
+  if (!isObject(value) || !Array.isArray(value.packages) || !value.packages.every(isListItem) || !isObject(value.pagination)) return false;
+  const { page, limit, total, totalPages } = value.pagination;
+  return typeof page === 'number' && Number.isInteger(page) && page >= 1 &&
+    typeof limit === 'number' && Number.isInteger(limit) && limit >= 1 && limit <= 100 &&
+    typeof total === 'number' && Number.isInteger(total) && total >= 0 &&
+    typeof totalPages === 'number' && Number.isInteger(totalPages) && totalPages >= 0;
+}
+
+export function getManagerPackages(options: PackageListOptions = {}): Promise<PackageListResult> {
+  const params = new URLSearchParams();
+  if (options.page !== undefined) params.set('page', String(options.page));
+  if (options.limit !== undefined) params.set('limit', String(options.limit));
+  if (options.status) params.set('status', options.status);
+  if (options.eventId) params.set('eventId', options.eventId);
+  if (options.search?.trim()) params.set('search', options.search.trim());
+  const query = params.toString();
+  return responseData(`/api/manager/packages${query ? `?${query}` : ''}`, isListResult);
+}
+
+export async function getManagerPackage(packageId: string): Promise<PackageRecord> {
+  const data = await responseData(`/api/manager/packages/${encodeURIComponent(packageId)}`, (value): value is { package: PackageRecord } =>
+    isObject(value) && isDetail(value.package));
+  return data.package;
 }
 
 export const INITIAL_PACKAGES: PackageRecord[] = [

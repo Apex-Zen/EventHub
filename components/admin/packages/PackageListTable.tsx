@@ -2,14 +2,19 @@
 'use client';
 
 import React from 'react';
-import { PackageRecord } from '@/services/packagesApi';
+import { PackageListItem } from '@/services/packagesApi';
 
 interface PackageListTableProps {
-  packages: PackageRecord[];
+  packages: PackageListItem[];
   activeTab: 'waiting' | 'approved' | 'rejected';
   selectedId?: string;
   onSelectPackage: (id: string) => void;
-  onReviewPackage?: (pkg: PackageRecord) => void;
+  onReviewPackage?: (pkg: PackageListItem) => void;
+  loaded?: boolean;
+  error?: string;
+  page?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
 }
 
 export function PackageListTable({
@@ -18,6 +23,11 @@ export function PackageListTable({
   selectedId,
   onSelectPackage,
   onReviewPackage,
+  loaded = true,
+  error,
+  page = 1,
+  totalPages = 1,
+  onPageChange,
 }: PackageListTableProps) {
   const safePackages = Array.isArray(packages)
     ? packages.filter(
@@ -31,7 +41,11 @@ export function PackageListTable({
 
   return (
     <div className="lg:col-span-7 bg-white rounded-lg border border-gray-100 shadow-2xs overflow-hidden">
-      {safePackages.length === 0 ? (
+      {error ? (
+        <div role="alert" className="p-12 text-center text-rose-700 text-xs">{error}</div>
+      ) : !loaded ? (
+        <div role="status" className="p-12 text-center text-slate-400 text-xs">Loading packages…</div>
+      ) : safePackages.length === 0 ? (
         <div className="p-12 text-center text-slate-400 text-xs">
           No packages in the {activeTab} queue.
         </div>
@@ -115,6 +129,15 @@ export function PackageListTable({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {loaded && !error && totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-slate-500">
+          <span>Page {page} of {totalPages}</span>
+          <div className="flex gap-2">
+            <button type="button" disabled={page <= 1} onClick={() => onPageChange?.(page - 1)} className="rounded border border-slate-200 px-3 py-1.5 disabled:opacity-40">Previous</button>
+            <button type="button" disabled={page >= totalPages} onClick={() => onPageChange?.(page + 1)} className="rounded border border-slate-200 px-3 py-1.5 disabled:opacity-40">Next</button>
+          </div>
         </div>
       )}
     </div>
