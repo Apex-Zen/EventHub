@@ -25,19 +25,40 @@ WHERE table_schema = 'public'
   )
 ORDER BY table_name, ordinal_position;
 
--- 2. New constraints, including semantically equivalent constraints under a
--- different name. Expected: event FK with RESTRICT delete/CASCADE update;
--- event/channel/event_group check; internal-path check. There is intentionally
--- no action_label check.
+-- 2. New constraints. Check-constraint markers bind the full PostgreSQL
+-- deparse, not selected text fragments. The FK's catalog attributes are checked
+-- directly. An equivalent FK under another name is also shown.
 SELECT
     c.conrelid::regclass AS table_name,
     c.conname,
     c.contype,
     pg_get_constraintdef(c.oid) AS definition,
     c.convalidated,
+    obj_description(c.oid, 'pg_constraint') AS ownership_marker,
+    CASE
+        WHEN c.conrelid = 'public.conversations'::regclass
+         AND c.conname = 'fk_conversations_event'
+         AND c.contype = 'f'
+            THEN obj_description(c.oid, 'pg_constraint') = 'EventHub Migration 010 managed constraint'
+        WHEN c.contype = 'c'
+         AND (
+             (c.conrelid = 'public.conversations'::regclass AND c.conname = 'ck_conversations_event_channel')
+             OR (c.conrelid = 'public.notifications'::regclass AND c.conname = 'ck_notifications_target_path_internal')
+         )
+            THEN obj_description(c.oid, 'pg_constraint') IS NOT NULL
+             AND length(obj_description(c.oid, 'pg_constraint')) =
+                 length('EventHub Migration 010 managed constraint; check_md5=') + 32
+             AND left(obj_description(c.oid, 'pg_constraint'),
+                      length('EventHub Migration 010 managed constraint; check_md5=')) =
+                 'EventHub Migration 010 managed constraint; check_md5='
+             AND right(obj_description(c.oid, 'pg_constraint'), 32) ~ '^[0-9a-f]{32}$'
+             AND right(obj_description(c.oid, 'pg_constraint'), 32) = md5(pg_get_constraintdef(c.oid))
+        ELSE FALSE
+    END AS ownership_marker_valid,
     CASE
         WHEN c.contype = 'f'
          AND c.conrelid = 'public.conversations'::regclass
+         AND c.conname = 'fk_conversations_event'
          AND c.confrelid = 'public.events'::regclass
          AND c.conkey = ARRAY[(
              SELECT a.attnum FROM pg_attribute a
@@ -50,27 +71,61 @@ SELECT
                 AND a.attname = 'event_id' AND NOT a.attisdropped
          )]::SMALLINT[]
          AND c.confdeltype = 'r' AND c.confupdtype = 'c'
+         AND c.confmatchtype = 's'
+         AND NOT c.condeferrable AND NOT c.condeferred
          AND c.convalidated
-            THEN 'event_fk_equivalent'
+         AND obj_description(c.oid, 'pg_constraint') = 'EventHub Migration 010 managed constraint'
+            THEN 'event_fk_valid'
+        WHEN c.contype = 'f'
+         AND c.conrelid = 'public.conversations'::regclass
+         AND c.confrelid = 'public.events'::regclass
+         AND c.conkey = ARRAY[(SELECT a.attnum FROM pg_attribute a
+             WHERE a.attrelid = 'public.conversations'::regclass AND a.attname = 'event_id' AND NOT a.attisdropped)]::SMALLINT[]
+         AND c.confkey = ARRAY[(SELECT a.attnum FROM pg_attribute a
+             WHERE a.attrelid = 'public.events'::regclass AND a.attname = 'event_id' AND NOT a.attisdropped)]::SMALLINT[]
+         AND c.confdeltype = 'r' AND c.confupdtype = 'c'
+         AND c.confmatchtype = 's' AND NOT c.condeferrable AND NOT c.condeferred
+         AND c.convalidated
+            THEN 'equivalent_event_fk_under_other_name'
         WHEN c.contype = 'c'
          AND c.conrelid = 'public.conversations'::regclass
+         AND c.conname = 'ck_conversations_event_channel'
          AND c.convalidated
-         AND pg_get_constraintdef(c.oid) ILIKE '%event_id IS NULL%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%event_channel IS NULL%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%event_channel IS NOT NULL%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%event_id IS NOT NULL%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%conversation_type%event_group%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%client%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%vendor%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%staff%'
-            THEN 'event_channel_check_candidate'
+         AND cardinality(c.conkey) = 3
+         AND c.conkey @> ARRAY[
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_id' AND NOT attisdropped),
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_channel' AND NOT attisdropped),
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'conversation_type' AND NOT attisdropped)
+         ]::SMALLINT[]
+         AND c.conkey <@ ARRAY[
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_id' AND NOT attisdropped),
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_channel' AND NOT attisdropped),
+             (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'conversation_type' AND NOT attisdropped)
+         ]::SMALLINT[]
+         AND obj_description(c.oid, 'pg_constraint') IS NOT NULL
+         AND length(obj_description(c.oid, 'pg_constraint')) =
+             length('EventHub Migration 010 managed constraint; check_md5=') + 32
+         AND left(obj_description(c.oid, 'pg_constraint'),
+                  length('EventHub Migration 010 managed constraint; check_md5=')) =
+             'EventHub Migration 010 managed constraint; check_md5='
+         AND right(obj_description(c.oid, 'pg_constraint'), 32) ~ '^[0-9a-f]{32}$'
+         AND right(obj_description(c.oid, 'pg_constraint'), 32) = md5(pg_get_constraintdef(c.oid))
+            THEN 'event_channel_check_valid'
         WHEN c.contype = 'c'
          AND c.conrelid = 'public.notifications'::regclass
+         AND c.conname = 'ck_notifications_target_path_internal'
          AND c.convalidated
-         AND pg_get_constraintdef(c.oid) ILIKE '%left(target_path, 1)%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%left(target_path, 2)%'
-         AND pg_get_constraintdef(c.oid) ILIKE '%chr(92)%'
-            THEN 'target_path_check_candidate'
+         AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute
+             WHERE attrelid = 'public.notifications'::regclass AND attname = 'target_path' AND NOT attisdropped)]::SMALLINT[]
+         AND obj_description(c.oid, 'pg_constraint') IS NOT NULL
+         AND length(obj_description(c.oid, 'pg_constraint')) =
+             length('EventHub Migration 010 managed constraint; check_md5=') + 32
+         AND left(obj_description(c.oid, 'pg_constraint'),
+                  length('EventHub Migration 010 managed constraint; check_md5=')) =
+             'EventHub Migration 010 managed constraint; check_md5='
+         AND right(obj_description(c.oid, 'pg_constraint'), 32) ~ '^[0-9a-f]{32}$'
+         AND right(obj_description(c.oid, 'pg_constraint'), 32) = md5(pg_get_constraintdef(c.oid))
+            THEN 'target_path_check_valid'
         ELSE 'other'
     END AS migration_010_match
 FROM pg_constraint c
@@ -99,30 +154,12 @@ WHERE c.conrelid IN (
                  AND a.attname = 'event_id' AND NOT a.attisdropped
           )]::SMALLINT[]
       )
-      OR (
-          c.contype = 'c'
-          AND c.conrelid = 'public.conversations'::regclass
-          AND c.conkey @> ARRAY[
-              (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_id' AND NOT attisdropped),
-              (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'event_channel' AND NOT attisdropped),
-              (SELECT attnum FROM pg_attribute WHERE attrelid = 'public.conversations'::regclass AND attname = 'conversation_type' AND NOT attisdropped)
-          ]::SMALLINT[]
-      )
-      OR (
-          c.contype = 'c'
-          AND c.conrelid = 'public.notifications'::regclass
-          AND c.conkey @> ARRAY[(
-              SELECT attnum FROM pg_attribute
-               WHERE attrelid = 'public.notifications'::regclass
-                 AND attname = 'target_path' AND NOT attisdropped
-          )]::SMALLINT[]
-      )
   )
 ORDER BY table_name, c.conname;
 
 -- 3. RLS enablement and the conversation insert policy.
--- Expected: all *_valid fields true. The completion comment is checked against
--- the actual normalized WITH CHECK expression, not treated as proof by itself.
+-- Expected: all *_valid fields true. The exact marker format and checksum bind
+-- the complete normalized WITH CHECK deparse; fragment-only checks are avoided.
 SELECT
     c.relname AS table_name,
     c.relrowsecurity AS rls_enabled,
@@ -142,27 +179,29 @@ SELECT
     cardinality(p.polroles) = 1
       AND p.polroles[1] = (SELECT oid FROM pg_roles WHERE rolname = 'authenticated')
         AS authenticated_role_only,
-    position('current_user_id()isnotnull' IN normalized.check_expression) > 0
-      AND position('event_idisnull' IN normalized.check_expression) > 0
-      AND position('event_idisnotnull' IN normalized.check_expression) > 0
-      AND position('conversation_type=''event_group''' IN normalized.check_expression) > 0
-      AND position('event_channel=''client''' IN normalized.check_expression) > 0
-      AND position('event_channel=''vendor''' IN normalized.check_expression) > 0
-      AND position('event_channel=''staff''' IN normalized.check_expression) > 0
-      AND position('has_permission(''events.manage_all''' IN normalized.check_expression) > 0
-      AND position('current_client_id()' IN normalized.check_expression) > 0
-      AND position('current_vendor_id()' IN normalized.check_expression) > 0
-      AND position('is_assigned_to_event(' IN normalized.check_expression) > 0
-      AND position('assignment_status' IN normalized.check_expression) > 0
-      AND position('''pending''' IN normalized.check_expression) > 0
-      AND position('''confirmed''' IN normalized.check_expression) > 0
-      AND position('''in_progress''' IN normalized.check_expression) > 0
-      AND position('''completed''' IN normalized.check_expression) > 0
-        AS policy_definition_valid,
-    left(obj_description(p.oid, 'pg_policy'),
-         length('EventHub Migration 010: authorized event conversation creation; check_md5='))
-        = 'EventHub Migration 010: authorized event conversation creation; check_md5='
-      AND right(obj_description(p.oid, 'pg_policy'), 32) = md5(normalized.check_expression)
+    CASE
+        WHEN p.oid IS NULL
+          OR obj_description(p.oid, 'pg_policy') IS NULL
+          OR deparsed.check_expression IS NULL THEN FALSE
+        ELSE length(obj_description(p.oid, 'pg_policy')) =
+                 length('EventHub Migration 010: authorized event conversation creation; check_md5=') + 32
+         AND left(obj_description(p.oid, 'pg_policy'),
+                  length('EventHub Migration 010: authorized event conversation creation; check_md5=')) =
+             'EventHub Migration 010: authorized event conversation creation; check_md5='
+         AND right(obj_description(p.oid, 'pg_policy'), 32) ~ '^[0-9a-f]{32}$'
+         AND right(obj_description(p.oid, 'pg_policy'), 32) = md5(deparsed.check_expression)
+    END AS policy_definition_valid,
+    CASE
+        WHEN p.oid IS NULL OR deparsed.check_expression IS NULL THEN FALSE
+        ELSE obj_description(p.oid, 'pg_policy') IS NOT NULL
+         AND length(obj_description(p.oid, 'pg_policy')) =
+                 length('EventHub Migration 010: authorized event conversation creation; check_md5=') + 32
+         AND left(obj_description(p.oid, 'pg_policy'),
+                  length('EventHub Migration 010: authorized event conversation creation; check_md5=')) =
+             'EventHub Migration 010: authorized event conversation creation; check_md5='
+         AND right(obj_description(p.oid, 'pg_policy'), 32) ~ '^[0-9a-f]{32}$'
+         AND right(obj_description(p.oid, 'pg_policy'), 32) = md5(deparsed.check_expression)
+    END
         AS completion_marker_matches_definition
 FROM pg_class c
 LEFT JOIN pg_policy p
@@ -170,13 +209,16 @@ LEFT JOIN pg_policy p
       AND p.polname = 'conversations_insert'
 CROSS JOIN LATERAL (
     SELECT replace(
-        regexp_replace(
-            lower(pg_get_expr(p.polwithcheck, p.polrelid)),
-            '[[:space:]()]', '', 'g'
-        ),
-        'public.', ''
-    ) AS check_expression
-) AS normalized
+        replace(
+            replace(
+                replace(
+                    replace(pg_get_expr(p.polwithcheck, p.polrelid),
+                            'public.current_user_id(', 'current_user_id('),
+                    'public.has_permission(', 'has_permission('),
+                'public.current_client_id(', 'current_client_id('),
+            'public.current_vendor_id(', 'current_vendor_id('),
+        'public.is_assigned_to_event(', 'is_assigned_to_event(') AS check_expression
+) AS deparsed
 WHERE c.oid = 'public.conversations'::regclass;
 
 -- 3b. Participant writes must remain behind the server-side API. Expected:
@@ -189,23 +231,40 @@ WHERE schemaname = 'public'
   AND tablename = 'conversation_participants'
   AND cmd = 'INSERT';
 
--- 4. Verify equivalent composite indexes, including indexes under another
--- name. Expected: one row per target if a valid, non-partial B-tree index has
--- the listed leading keys. Existing indexes with different names are valid.
-WITH wanted(table_name, key_columns) AS (
+-- 4. Verify indexes using the same key layout and catalog properties as the
+-- migration: ready/valid, non-unique, non-partial, no expressions or included
+-- columns, default opclasses/collations, and accepted sort options.
+WITH wanted(table_name, key_columns, descending_options, ascending_options) AS (
     VALUES
-        ('conversations', ARRAY['event_id', 'event_channel', 'created_at']::TEXT[]),
-        ('messages', ARRAY['conversation_id', 'sent_at']::TEXT[]),
-        ('ticket_checkins', ARRAY['gate_id', 'scanned_at']::TEXT[])
+        ('conversations', ARRAY['event_id', 'event_channel', 'created_at']::TEXT[], ARRAY[0, 0, 3]::SMALLINT[], ARRAY[0, 0, 0]::SMALLINT[]),
+        ('messages', ARRAY['conversation_id', 'sent_at']::TEXT[], ARRAY[0, 3]::SMALLINT[], ARRAY[0, 0]::SMALLINT[]),
+        ('ticket_checkins', ARRAY['gate_id', 'scanned_at']::TEXT[], ARRAY[0, 3]::SMALLINT[], ARRAY[0, 0]::SMALLINT[])
 ), index_keys AS (
     SELECT
         w.table_name,
         w.key_columns,
         index_class.relname AS index_name,
         i.indnkeyatts,
+        i.indnatts,
         i.indisvalid,
+        i.indisready,
+        i.indisunique,
         i.indpred IS NULL AS is_non_partial,
+        i.indexprs IS NULL AS has_no_expressions,
+        i.indoption::SMALLINT[] AS sort_options,
         am.amname AS access_method,
+        NOT EXISTS (
+            SELECT 1
+              FROM unnest(i.indkey::SMALLINT[]) WITH ORDINALITY AS k(attnum, ordinality)
+              JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+              JOIN unnest(i.indclass::OID[]) WITH ORDINALITY AS o(opclass_oid, ordinality)
+                ON o.ordinality = k.ordinality
+              JOIN pg_opclass opc ON opc.oid = o.opclass_oid
+              JOIN unnest(i.indcollation::OID[]) WITH ORDINALITY AS col(collation_oid, ordinality)
+                ON col.ordinality = k.ordinality
+             WHERE k.ordinality <= i.indnkeyatts
+               AND (NOT opc.opcdefault OR opc.opcmethod <> am.oid OR col.collation_oid <> a.attcollation)
+        ) AS default_opclasses_and_collations,
         ARRAY(
             SELECT a.attname::TEXT
             FROM unnest(i.indkey::SMALLINT[]) WITH ORDINALITY AS k(attnum, ordinality)
@@ -228,9 +287,15 @@ SELECT
     COALESCE(
         array_agg(k.index_name) FILTER (
             WHERE k.indisvalid
+              AND k.indisready
+              AND NOT k.indisunique
               AND k.is_non_partial
+              AND k.has_no_expressions
               AND k.access_method = 'btree'
-              AND k.indnkeyatts >= cardinality(w.key_columns)
+              AND k.indnkeyatts = cardinality(w.key_columns)
+              AND k.indnatts = cardinality(w.key_columns)
+              AND k.default_opclasses_and_collations
+              AND (k.sort_options = w.descending_options OR k.sort_options = w.ascending_options)
               AND k.leading_columns = w.key_columns
         ),
         ARRAY[]::NAME[]
@@ -239,9 +304,15 @@ SELECT
         COALESCE(
             array_agg(k.index_name) FILTER (
                 WHERE k.indisvalid
+                  AND k.indisready
+                  AND NOT k.indisunique
                   AND k.is_non_partial
+                  AND k.has_no_expressions
                   AND k.access_method = 'btree'
-                  AND k.indnkeyatts >= cardinality(w.key_columns)
+                  AND k.indnkeyatts = cardinality(w.key_columns)
+                  AND k.indnatts = cardinality(w.key_columns)
+                  AND k.default_opclasses_and_collations
+                  AND (k.sort_options = w.descending_options OR k.sort_options = w.ascending_options)
                   AND k.leading_columns = w.key_columns
             ),
             ARRAY[]::NAME[]

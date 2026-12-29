@@ -55,3 +55,4 @@ frontend/node_modules/
 # Private guest data
 /.guest-data/
 frontend/.next/
+supabase/.temp/
