@@ -6,9 +6,10 @@ import { TodayEventItem } from '@/services/managerApi';
 
 interface TodayEventsCardProps {
   events: TodayEventItem[];
+  loaded?: boolean;
 }
 
-export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
+export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events, loaded = true }) => {
   const safeEvents = Array.isArray(events)
     ? events.filter(
         (evt) =>
@@ -32,9 +33,11 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
       </div>
 
       <div className="divide-y divide-gray-100">
+        {loaded && safeEvents.length === 0 && (
+          <p className="py-5 text-sm text-slate-500">No events are scheduled for today.</p>
+        )}
         {safeEvents.map((evt) => {
           const isLive = evt.badge === 'Live';
-          const isStage3 = evt.badge === 'Stage 3';
 
           return (
             <Link
@@ -57,9 +60,9 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
                     Live
                   </span>
                 )}
-                {isStage3 && (
+                {evt.badge === 'Completed' && (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200">
-                    Stage 3
+                    Completed
                   </span>
                 )}
               </div>

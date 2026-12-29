@@ -6,10 +6,11 @@ import { AlertItem } from '@/services/managerApi';
 
 interface AlertsCardProps {
   alerts: AlertItem[];
+  loaded?: boolean;
   onAlertUpdated?: () => void;
 }
 
-export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
+export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts, loaded = true }) => {
   const safeAlerts = Array.isArray(alerts)
     ? alerts.filter(
         (alert) =>
@@ -38,6 +39,9 @@ export const AlertsCard: React.FC<AlertsCardProps> = ({ alerts }) => {
 
       {/* Alerts List */}
       <div className="divide-y divide-gray-100">
+        {loaded && safeAlerts.length === 0 && (
+          <p className="py-5 text-sm text-slate-500">No active alerts.</p>
+        )}
         {safeAlerts.map((alt) => {
           if (alt.resolved) return null;
 

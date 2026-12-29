@@ -76,3 +76,64 @@ test("operational alerts map source records without changing source state", () =
   assert.equal(alerts[2].time, "");
   assert.equal(alerts.some((alert) => "resolved" in alert), false);
 });
+
+test("dashboard date bounds use Colombo today and a Monday-to-Monday week", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(dashboard.getDashboardDateBounds(new Date("2026-12-30T14:30:00.000Z")))), {
+    today: "2026-12-30",
+    weekStart: "2026-12-28",
+    weekEnd: "2027-01-04",
+    dateLabel: "Wednesday, December 30, 2026",
+  });
+});
+
+test("package review rows map to event names and unique vendor counts", () => {
+  const packages = dashboard.mapPackageReviewQueue([{
+    package_id: "package-1",
+    package_name: "Client package",
+    events: [{ event_name: "Sample wedding", event_date: "2026-12-30" }],
+    package_items: [{ vendor_id: "vendor-1" }, { vendor_id: "vendor-1" }, { vendor_id: "vendor-2" }],
+  }]);
+
+  assert.equal(packages.length, 1);
+  assert.equal(packages[0].id, "package-1");
+  assert.equal(packages[0].name, "Sample wedding");
+  assert.equal(packages[0].vendorsCount, 2);
+  assert.equal(packages[0].status, "pending");
+  assert.equal(packages[0].dateStr, "Wed, Dec 30, 2026");
+  assert.equal("amountLkr" in packages[0], false);
+});
+
+test("today events use repository fields and do not invent payout-stage badges", () => {
+  const events = dashboard.mapTodayEvents([
+    {
+      event_id: "event-live",
+      event_name: "Live reception",
+      venue: "Colombo",
+      event_status: "in_progress",
+      event_visibility: "private",
+    },
+    {
+      event_id: "event-confirmed",
+      event_name: "Confirmed concert",
+      venue: null,
+      event_status: "confirmed",
+      event_visibility: "public",
+    },
+  ]);
+
+  assert.equal(events[0].badge, "Live");
+  assert.equal(events[0].statusNote, "Colombo Â· in progress");
+  assert.equal("badge" in events[1], false);
+  assert.equal(events[1].location, "Venue not provided");
+  assert.equal(events[1].category, "public");
+});
+
+test("commission fields are marked unavailable instead of using demo values", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(dashboard.unavailableCommissionStats())), {
+    grossBookings: "Not available",
+    commission: "Not available",
+    paidOutVendors: "Not available",
+    heldInEscrow: "Not available",
+    commissionRateText: "Commission (not available)",
+  });
+});

@@ -8,20 +8,16 @@ import { PackageApprovalQueue } from '@/components/admin/manager/PackageApproval
 import { TodayEventsCard } from '@/components/admin/manager/TodayEventsCard';
 import { AlertsCard } from '@/components/admin/manager/AlertsCard';
 import { CommissionCard } from '@/components/admin/manager/CommissionCard';
-import {
-  managerApi,
-  INITIAL_COMMISSION,
-  INITIAL_PACKAGES,
-  INITIAL_TODAY_EVENTS,
+import type {
+  AlertItem,
+  CommissionStats,
   KpiMetrics,
   PackageItem,
   TodayEventItem,
-  AlertItem,
-  CommissionStats,
 } from '@/services/managerApi';
 import {
   getEventManagerAlerts,
-  getEventManagerMetrics,
+  getEventManagerDashboard,
 } from '@/services/eventManagerDashboardApi';
 
 const EMPTY_KPIS: KpiMetrics = {
@@ -31,79 +27,107 @@ const EMPTY_KPIS: KpiMetrics = {
   openDisputes: { count: 0, subtext: 'awaiting resolution' },
 };
 
+const UNAVAILABLE_COMMISSION: CommissionStats = {
+  grossBookings: 'Not available',
+  commission: 'Not available',
+  paidOutVendors: 'Not available',
+  heldInEscrow: 'Not available',
+  commissionRateText: 'Commission (not available)',
+};
+
 export default function EventManagerDashboardPage() {
   const [metrics, setMetrics] = useState<KpiMetrics>(EMPTY_KPIS);
-  const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
-  const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(INITIAL_TODAY_EVENTS);
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [commissionStats] = useState<CommissionStats>(INITIAL_COMMISSION);
+  const [commissionStats, setCommissionStats] = useState<CommissionStats>(UNAVAILABLE_COMMISSION);
+  const [managerName, setManagerName] = useState('');
+  const [dateLabel, setDateLabel] = useState('');
+  const [eventsThisWeek, setEventsThisWeek] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dashboardLoaded, setDashboardLoaded] = useState(false);
+  const [alertsLoaded, setAlertsLoaded] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
+  const [alertsError, setAlertsError] = useState('');
 
   const refreshDashboardState = async () => {
-    setPackages(managerApi.getPackageQueue());
-    setTodayEvents(managerApi.getTodayEvents());
-
-    const [metricsResult, alertsResult] = await Promise.allSettled([
-      getEventManagerMetrics(),
+    setIsLoading(true);
+    setDashboardError('');
+    setAlertsError('');
+    const [dashboardResult, alertsResult] = await Promise.allSettled([
+      getEventManagerDashboard(),
       getEventManagerAlerts(),
     ] as const);
 
-    if (metricsResult.status === 'fulfilled') {
-      setMetrics(metricsResult.value);
+    if (dashboardResult.status === 'fulfilled') {
+      const data = dashboardResult.value;
+      setManagerName(data.managerName);
+      setDateLabel(data.dateLabel);
+      setEventsThisWeek(data.eventsThisWeek);
+      setMetrics(data.metrics);
+      setPackages(data.packages);
+      setTodayEvents(data.todayEvents);
+      setCommissionStats(data.commissionStats);
+      setDashboardLoaded(true);
     } else {
-      console.error('Failed to load Event Manager dashboard metrics.', metricsResult.reason);
+      setDashboardError('Dashboard data could not be loaded. Please try again.');
     }
 
     if (alertsResult.status === 'fulfilled') {
       setAlerts(alertsResult.value);
+      setAlertsLoaded(true);
     } else {
-      console.error('Failed to load Event Manager alerts.', alertsResult.reason);
+      setAlertsError('Alerts could not be loaded. Please try again.');
     }
+    setIsLoading(false);
   };
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(refreshDashboardState);
+    const frame = window.requestAnimationFrame(() => void refreshDashboardState());
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans antialiased">
-      {/* 1. Left Navigation Sidebar */}
       <Sidebar />
 
-      {/* 2. Main Dashboard Content Area */}
       <main className="flex-1 p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-        {/* Top Header */}
-        <DashboardHeader />
-
-        {/* 4 KPI Summary Grid */}
-        <KpiSummaryGrid
-          metrics={metrics}
-          onFilterClick={() => refreshDashboardState()}
+        <DashboardHeader
+          managerName={managerName || undefined}
+          dateLabel={dateLabel || undefined}
+          eventsThisWeek={eventsThisWeek}
         />
 
-        {/* Main 2-Column Content Grid matching UI Wireframe Screenshot */}
+        {(isLoading || dashboardError || alertsError) && (
+          <div
+            className={`text-sm ${dashboardError || alertsError ? 'text-rose-700' : 'text-slate-500'}`}
+            role={dashboardError || alertsError ? 'alert' : 'status'}
+          >
+            {dashboardError || alertsError || 'Loading dashboard data…'}
+          </div>
+        )}
+
+        <KpiSummaryGrid
+          metrics={metrics}
+          onFilterClick={() => void refreshDashboardState()}
+        />
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (Approx 60% Width / 7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Package Approval Queue */}
             <PackageApprovalQueue
               packages={packages}
-              onPackageUpdated={refreshDashboardState}
+              loaded={dashboardLoaded}
+              onPackageUpdated={() => void refreshDashboardState()}
             />
-
-            {/* Alerts Card */}
             <AlertsCard
               alerts={alerts}
-              onAlertUpdated={refreshDashboardState}
+              loaded={alertsLoaded}
+              onAlertUpdated={() => void refreshDashboardState()}
             />
           </div>
 
-          {/* Right Column (Approx 40% Width / 5 Cols) */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Today's Events */}
-            <TodayEventsCard events={todayEvents} />
-
-            {/* Commission This Month */}
+            <TodayEventsCard events={todayEvents} loaded={dashboardLoaded} />
             <CommissionCard stats={commissionStats} />
           </div>
         </div>

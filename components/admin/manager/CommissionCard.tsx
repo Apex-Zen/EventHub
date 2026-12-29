@@ -1,14 +1,14 @@
 'use client';
 
 import React from 'react';
-import { CommissionStats, INITIAL_COMMISSION } from '@/services/managerApi';
+import { CommissionStats } from '@/services/managerApi';
 
 interface CommissionCardProps {
   stats: CommissionStats;
 }
 
 export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
-  const safeStats = stats ?? INITIAL_COMMISSION;
+  const safeStats = stats;
   const rows = [
     { label: 'Gross bookings', value: safeStats.grossBookings, highlight: false },
     { label: safeStats.commissionRateText, value: safeStats.commission, highlight: true },

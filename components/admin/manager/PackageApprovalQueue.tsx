@@ -7,11 +7,13 @@ import { CheckCircle2 } from 'lucide-react';
 
 interface PackageApprovalQueueProps {
   packages: PackageItem[];
+  loaded?: boolean;
   onPackageUpdated?: () => void;
 }
 
 export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
   packages,
+  loaded = true,
 }) => {
   const safePackages = Array.isArray(packages)
     ? packages.filter(
@@ -40,6 +42,9 @@ export const PackageApprovalQueue: React.FC<PackageApprovalQueueProps> = ({
 
       {/* Queue List */}
       <div className="divide-y divide-gray-100">
+        {loaded && safePackages.length === 0 && (
+          <p className="py-5 text-sm text-slate-500">No packages are waiting for review.</p>
+        )}
         {safePackages.map((pkg, index) => {
           const isPrimary = index === 0;
           const isApproved = pkg.status === 'approved';

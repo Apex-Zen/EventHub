@@ -1,4 +1,9 @@
-import type { AlertItem } from "@/services/managerApi";
+import type {
+  AlertItem,
+  CommissionStats,
+  PackageItem,
+  TodayEventItem,
+} from "@/services/managerApi";
 
 export const LIVE_EVENT_STATUS = "in_progress" as const;
 export const PACKAGE_REVIEW_STATUS = "pending_review" as const;
@@ -17,6 +22,100 @@ export const ACTIVE_DISPUTE_STATUSES = [
   "awaiting_response",
   "escalated",
 ] as const;
+
+export function getDashboardDateBounds(now = new Date()) {
+  const dateParts = new Intl.DateTimeFormat("en", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Colombo",
+  }).formatToParts(now);
+  const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? "";
+  const today = `${part("year")}-${part("month")}-${part("day")}`;
+  const day = new Date(`${today}T00:00:00.000Z`);
+  const weekday = day.getUTCDay();
+  day.setUTCDate(day.getUTCDate() - ((weekday + 6) % 7));
+  const weekStart = day.toISOString().slice(0, 10);
+  day.setUTCDate(day.getUTCDate() + 7);
+  const weekEnd = day.toISOString().slice(0, 10);
+  const dateLabel = new Intl.DateTimeFormat("en", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Colombo",
+  }).format(now);
+  return { today, weekStart, weekEnd, dateLabel };
+}
+
+export interface PackageReviewRecord {
+  package_id: string;
+  package_name: string;
+  events?: { event_name?: string; event_date?: string } | Array<{ event_name?: string; event_date?: string }> | null;
+  package_items?: Array<{ vendor_id?: string }> | null;
+}
+
+export interface TodayEventRecord {
+  event_id: string;
+  event_name: string;
+  venue: string | null;
+  event_status: string;
+  event_visibility: string;
+}
+
+function displayEventDate(value: string | undefined): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "Event date unavailable";
+  const date = new Date(`${value}T12:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return "Event date unavailable";
+  return new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function mapPackageReviewQueue(records: PackageReviewRecord[]): PackageItem[] {
+  return records.map((record) => {
+    const event = firstRelation(record.events);
+    const vendorsCount = new Set(
+      (record.package_items ?? []).map((item) => item.vendor_id).filter(Boolean),
+    ).size;
+    return {
+      id: record.package_id,
+      name: event?.event_name || record.package_name,
+      dateStr: displayEventDate(event?.event_date),
+      vendorsCount,
+      stageNote: "",
+      status: "pending",
+    };
+  });
+}
+
+export function mapTodayEvents(records: TodayEventRecord[]): TodayEventItem[] {
+  return records.map((event) => ({
+    id: event.event_id,
+    name: event.event_name,
+    location: event.venue ?? "Venue not provided",
+    statusNote: [event.venue, event.event_status.replaceAll("_", " ")]
+      .filter(Boolean)
+      .join(" Â· "),
+    ...(event.event_status === "in_progress" ? { badge: "Live" as const } : {}),
+    ...(event.event_status === "completed" ? { badge: "Completed" as const } : {}),
+    category: event.event_visibility === "public" ? "public" : "private",
+  }));
+}
+
+export function unavailableCommissionStats(): CommissionStats {
+  return {
+    grossBookings: "Not available",
+    commission: "Not available",
+    paidOutVendors: "Not available",
+    heldInEscrow: "Not available",
+    commissionRateText: "Commission (not available)",
+  };
+}
 
 export interface IncidentAlertRecord {
   incident_id: string;

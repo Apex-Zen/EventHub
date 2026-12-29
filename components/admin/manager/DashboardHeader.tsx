@@ -11,18 +11,18 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({
-  managerName = 'Shehan',
-  dateLabel = 'Saturday 24 October 2026',
-  eventsThisWeek = 6,
+  managerName,
+  dateLabel,
+  eventsThisWeek = 0,
 }: DashboardHeaderProps) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Good morning, {managerName}
+          {managerName ? `Good morning, ${managerName}` : 'Event Manager dashboard'}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          {dateLabel} · {eventsThisWeek} events this week
+          {dateLabel ? `${dateLabel} · ${eventsThisWeek} events this week` : 'Loading dashboard…'}
         </p>
       </div>
 
