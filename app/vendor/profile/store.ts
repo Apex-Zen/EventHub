@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_REFRESH_MS } from '@/lib/vendor-limits';
 import { useSyncExternalStore } from 'react';
 import { createProfileStore, initial } from './client';
 
@@ -22,7 +23,7 @@ function subscribe(notify: () => void) {
     renewal = window.setInterval(() => {
       const { profile, saving } = profileStore.snapshot();
       if (!document.hidden && !saving && profile) void profileStore.refreshPhoto();
-    }, 10 * 60_000);
+    }, IMAGE_REFRESH_MS);
     document.addEventListener('visibilitychange', refreshSession);
     window.addEventListener('pagehide', profileStore.suspend);
     window.addEventListener('pageshow', restorePage);

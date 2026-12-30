@@ -1,5 +1,6 @@
 'use client';
 
+import { TOAST_DURATION_MS } from '@/lib/vendor-limits';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,7 +27,7 @@ function Inbox({ vendorId, session }: { vendorId: string; session: number }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3000);
+    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
 

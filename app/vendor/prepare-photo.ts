@@ -1,6 +1,6 @@
-const MAX_INPUT_BYTES = 10 * 1024 * 1024;
-const MAX_OUTPUT_BYTES = 1_000_000;
-const MAX_DECODED_PIXELS = 16_000_000;
+import { MAX_DECODED_PIXELS, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES } from '@/lib/vendor-limits';
+
+const WEBP_QUALITY_STEPS = [0.82, 0.76, 0.7, 0.64];
 const MAX_JPEG_HEADER_BYTES = 256 * 1024;
 const JPEG_DIMENSION_MARKERS = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
@@ -139,7 +139,7 @@ export async function preparePhoto(file: File, maxSide: number) {
     context.drawImage(source, 0, 0, canvas.width, canvas.height);
 
     let blob: Blob | null = null;
-    for (const quality of [0.82, 0.76, 0.7, 0.64]) {
+    for (const quality of WEBP_QUALITY_STEPS) {
       blob = await canvasToBlob(canvas, quality);
       if (blob.size <= MAX_OUTPUT_BYTES || blob.type !== 'image/webp') break;
     }

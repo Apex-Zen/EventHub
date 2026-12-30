@@ -1,5 +1,6 @@
 'use client';
 
+import { CHAT_PAGE_SIZE, MAX_MESSAGE_LENGTH } from '@/lib/vendor-limits';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Conversation, Message } from '@/app/api/vendor/chat/validation';
 import { profileStore, useVendorProfile } from '../profile/store';
@@ -222,7 +223,7 @@ function Thread({ activeChat, api, refresh, closeConversation }: {
   const anchor = useRef<number | null>(null);
   const newest = useRef<string | undefined>(undefined);
 
-  const page = useCallback(async (signal: AbortSignal, before?: Message) => {
+  const loadMessagePage = useCallback(async (signal: AbortSignal, before?: Message) => {
     const cursor = before ? { before_sent_at: before.sent_at, before_message_id: before.message_id } : {};
     const result = await api<{ messages: Message[] }>(signal, '/' + id + '/messages', cursor);
     return result.messages;
@@ -232,16 +233,16 @@ function Thread({ activeChat, api, refresh, closeConversation }: {
     composerInputRef.current?.focus();
     const history = poll(async signal => {
       try {
-        let batch = await page(signal);
+        let batch = await loadMessagePage(signal);
         const incoming = [...batch];
         // Catch up across a burst larger than one page without skipping the gap.
         const previous = newest.current;
-        while (previous && batch.length === 50 && !batch.some(row => row.message_id === previous)) {
-          batch = await page(signal, batch[batch.length - 1]);
+        while (previous && batch.length === CHAT_PAGE_SIZE && !batch.some(row => row.message_id === previous)) {
+          batch = await loadMessagePage(signal, batch[batch.length - 1]);
           incoming.push(...batch);
         }
         if (signal.aborted) return;
-        if (!previous) setOlder(batch.length === 50);
+        if (!previous) setOlder(batch.length === CHAT_PAGE_SIZE);
         newest.current = incoming[0]?.message_id;
         setMessages(current => mergeMessages(current, incoming));
         setLoaded(true);
@@ -252,18 +253,18 @@ function Thread({ activeChat, api, refresh, closeConversation }: {
     });
     historyPoll.current = history;
     return history.stop;
-  }, [page]);
+  }, [loadMessagePage]);
 
   async function loadOlder() {
     const signal = historyPoll.current?.signal;
     if (!signal || loadingOlder) return;
     setLoadingOlder(true);
     try {
-      const batch = await page(signal, messages[0]);
+      const batch = await loadMessagePage(signal, messages[0]);
       if (signal.aborted) return;
       anchor.current = messageListRef.current?.scrollHeight ?? null;
       setMessages(current => mergeMessages(current, batch));
-      setOlder(batch.length === 50);
+      setOlder(batch.length === CHAT_PAGE_SIZE);
       setHistoryError(false);
     } catch {
       if (!signal.aborted) setHistoryError(true);
@@ -312,8 +313,8 @@ function Thread({ activeChat, api, refresh, closeConversation }: {
     const signal = historyPoll.current?.signal;
     const text = draft.trim();
     if (!signal || !text || sending || location.hash !== '#' + id) return;
-    if (Array.from(text).length > 2000) {
-      setSaveError('Messages can contain up to 2,000 characters.');
+    if (Array.from(text).length > MAX_MESSAGE_LENGTH) {
+      setSaveError(`Messages can contain up to ${MAX_MESSAGE_LENGTH.toLocaleString('en-US')} characters.`);
       return;
     }
     void sendOnce(lock, async () => {

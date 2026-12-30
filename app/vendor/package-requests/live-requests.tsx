@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { profileStore, useVendorProfile } from '../profile/store';
 import { fetchRequests, RequestError, type Action, type LiveRequest } from './client';
 
+const EXPIRY_GRACE_MS = 100;
+const MAX_TIMER_MS = 2_147_483_647;
+
 type Props = {
   id?: string;
   view: ComponentType<{ requests: LiveRequest[]; decide: (action: Action) => void }>;
@@ -64,7 +67,7 @@ function SessionRequests({ id, vendorId, session, view: View }: Props & { vendor
     const next = rows.reduce((time, row) => row.status === 'pending' && row.expires && row.expires > now
       ? Math.min(time, row.expires) : time, Infinity);
     if (Number.isFinite(next)) {
-      const timer = window.setTimeout(reload, Math.min(next - now + 100, 2147483647));
+      const timer = window.setTimeout(reload, Math.min(next - now + EXPIRY_GRACE_MS, MAX_TIMER_MS));
       return () => window.clearTimeout(timer);
     }
   }, [rows]);

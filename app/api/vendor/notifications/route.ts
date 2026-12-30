@@ -1,3 +1,4 @@
+import { QUERY_PAGE_SIZE } from "@/lib/vendor-limits";
 import { apiOk } from "@/lib/server/response";
 import { isRecord, requireUuid } from "@/lib/server/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export function GET(request: Request) {
       const offset = rows.size;
       const { data, count, error } = await client.rpc("vendor_notifications", {}, { count: "exact" })
         .order("created_at", { ascending: false }).order("notification_id", { ascending: false })
-        .range(offset, offset + 99);
+        .range(offset, offset + QUERY_PAGE_SIZE - 1);
       if (error) notificationError(error.code);
       if (!Array.isArray(data) || count === null || !Number.isSafeInteger(count)) notificationError();
       total ??= count;

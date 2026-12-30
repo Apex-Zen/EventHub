@@ -1,3 +1,4 @@
+import { MAX_DURATION_LENGTH, MAX_SERVICE_NAME_LENGTH, MAX_SERVICE_PRICE } from "@/lib/vendor-limits";
 import { requireAuth, requireRole } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { isRecord, requireNonEmptyString } from "@/lib/server/validation";
@@ -23,7 +24,7 @@ export async function requireActiveVendorId(request: Request) {
 // Check the original JSON token before floating-point conversion can hide
 // fractional cents. Account for exponent notation and insignificant zeros.
 function validatePrice(value: unknown, source: string) {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 9_999_999_999.99) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_SERVICE_PRICE) {
     throw new AppError("Invalid base_price.", 400, "VALIDATION_ERROR");
   }
   const [mantissa, exponent = "0"] = source.toLowerCase().split("e");
@@ -82,11 +83,11 @@ export async function parseService(request: Request, mode?: "patch") {
   }
   const input: Partial<ServiceInput> = {};
   if (!mode || "service_name" in body) {
-    input.service_name = requireNonEmptyString(body.service_name, "service_name", 120);
+    input.service_name = requireNonEmptyString(body.service_name, "service_name", MAX_SERVICE_NAME_LENGTH);
   }
   // Only creation defaults an omitted duration to null.
   if (!mode || "duration" in body) {
-    input.duration = body.duration == null ? null : requireNonEmptyString(body.duration, "duration", 80);
+    input.duration = body.duration == null ? null : requireNonEmptyString(body.duration, "duration", MAX_DURATION_LENGTH);
   }
   if (!mode || "base_price" in body) {
     input.base_price = validatePrice(body.base_price, priceSource);

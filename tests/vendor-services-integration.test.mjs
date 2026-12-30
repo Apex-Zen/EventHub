@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 function load(path, modules = {}, globals = {}) {
   const source = readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -13,7 +14,7 @@ function load(path, modules = {}, globals = {}) {
   });
   const exports = {};
   vm.runInNewContext(outputText, {
-    exports, require: (name) => modules[name], AbortController, ...globals,
+    exports, require: vendorRequire(modules), AbortController, ...globals,
   });
   return exports;
 }

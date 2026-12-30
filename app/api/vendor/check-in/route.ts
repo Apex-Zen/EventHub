@@ -1,3 +1,4 @@
+import { QUERY_PAGE_SIZE } from "@/lib/vendor-limits";
 import { requireAuth, requireRole } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
@@ -51,7 +52,7 @@ export function GET(request: Request) {
       const offset = rows.size;
       const { data, error, count } = await client.rpc("vendor_checkin_assignments", {}, { count: "exact" })
         .order("event_date").order("start_time", { nullsFirst: false }).order("assignment_id")
-        .range(offset, offset + 99);
+        .range(offset, offset + QUERY_PAGE_SIZE - 1);
       checkError(error);
       if (!Array.isArray(data) || count === null || !Number.isSafeInteger(count)) malformed();
       total ??= count;

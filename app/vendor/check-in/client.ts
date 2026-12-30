@@ -1,3 +1,4 @@
+import { MAX_ACCURACY_METERS } from '@/lib/vendor-limits';
 import type { Assignment, Confirmation } from '@/app/api/vendor/check-in/validation';
 
 type Coordinates = { latitude: number; longitude: number };
@@ -7,8 +8,12 @@ export type LocationCheck =
   | { status: 'within' | 'outside'; measurement: LocationMeasurement }
   | { status: 'unavailable' | 'unreliable'; message: string; measurement?: LocationMeasurement };
 
-export const radiusMeters = 200;
-const maxAccuracyMeters = 50;
+// Migration 021 repeats the distance check on the server using the stored venue.
+const CHECK_IN_RADIUS_METERS = 200;
+export { CHECK_IN_RADIUS_METERS as radiusMeters };
+const EARTH_RADIUS_METERS = 6_371_000;
+const GPS_TIMEOUT_MS = 12_000;
+const MAX_FIX_AGE_MS = 15_000;
 const zone = 'Asia/Colombo';
 
 export function eventTime(row: Assignment) {
@@ -69,7 +74,8 @@ function distanceBetween(from: Coordinates, to: Coordinates) {
   const haversine = Math.sin(latitudeDifference / 2) ** 2
     + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(longitudeDifference / 2) ** 2;
 
-  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(haversine)));
+  // Clamp rounding drift near antipodal points before applying asin.
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(haversine)));
 }
 
 export function evaluateLocation(position: GeolocationPosition, requestedAt: number, venue: Coordinates): LocationCheck {
@@ -77,24 +83,28 @@ export function evaluateLocation(position: GeolocationPosition, requestedAt: num
   const receivedAt = Date.now();
   const { timestamp } = position;
 
-  if (!Number.isFinite(timestamp) || timestamp < requestedAt || timestamp > receivedAt || receivedAt - timestamp > 15_000) {
+  if (!Number.isFinite(timestamp) || timestamp < requestedAt
+      || timestamp > receivedAt || receivedAt - timestamp > MAX_FIX_AGE_MS) {
     return { status: 'unreliable', message: 'The browser did not return a fresh location reading. Retry location.' };
   }
 
-  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 || !Number.isFinite(accuracy) || accuracy <= 0) {
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90
+      || !Number.isFinite(longitude) || Math.abs(longitude) > 180
+      || !Number.isFinite(accuracy) || accuracy <= 0) {
     return { status: 'unreliable', message: 'The device returned an invalid location reading. Retry location.' };
   }
 
   const distance = distanceBetween({ latitude, longitude }, venue);
   const measurement = { latitude, longitude, accuracy, distance, measuredAt: timestamp };
 
-  if (accuracy > maxAccuracyMeters) {
-    return { status: 'unreliable', measurement, message: `This reading is too imprecise. Aim for ${maxAccuracyMeters} m accuracy or better.` };
+  if (accuracy > MAX_ACCURACY_METERS) {
+    return { status: 'unreliable', measurement, message: `This reading is too imprecise. Aim for ${MAX_ACCURACY_METERS} m accuracy or better.` };
   }
 
-  if (distance - accuracy > radiusMeters) return { status: 'outside', measurement };
+  // An overlapping accuracy circle cannot establish either inside or outside.
+  if (distance - accuracy > CHECK_IN_RADIUS_METERS) return { status: 'outside', measurement };
 
-  if (distance + accuracy > radiusMeters) {
+  if (distance + accuracy > CHECK_IN_RADIUS_METERS) {
     return { status: 'unreliable', measurement, message: 'The accuracy range overlaps the zone boundary. Move closer and retry.' };
   }
 
@@ -120,7 +130,7 @@ export function readLocation(venue: Coordinates): Promise<LocationCheck> {
 
           resolve({ status: 'unavailable', message });
         },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 12_000 },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_TIMEOUT_MS },
       );
     } catch {
       resolve({ status: 'unavailable', message: 'GPS is unavailable in this browser.' });

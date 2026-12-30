@@ -1,3 +1,4 @@
+import { MAX_REASON_LENGTH } from '@/lib/vendor-limits';
 import { createBrowserStore, isRecord, isText } from '../browser-store';
 import type { PackageRequest } from '../package-requests/request-data';
 
@@ -39,7 +40,7 @@ export const blockedDatesStore = createBrowserStore<BlockedEntry[]>('blocked-dat
   Array.isArray(value) && value.every((entry: unknown) => isRecord(entry) &&
     isText(entry.id, 100) && typeof entry.date === 'number' && Number.isSafeInteger(entry.date) &&
     Array.isArray(entry.slots) && entry.slots.every((slot) => slot === 'Day' || slot === 'Night') &&
-    isText(entry.reason, 500)));
+    isText(entry.reason, MAX_REASON_LENGTH)));
 
 export function useDiarySlots(requests: readonly PackageRequest[]) {
   const slots = { ...baseSlots };

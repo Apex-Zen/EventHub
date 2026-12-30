@@ -5,6 +5,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import sharp from "sharp";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 function load(file, dependencies = {}, globals = {}) {
   const source = readFileSync(new URL("../" + file + ".ts", import.meta.url), "utf8");
@@ -13,7 +14,7 @@ function load(file, dependencies = {}, globals = {}) {
   });
   const exports = {};
   vm.runInNewContext(outputText, { exports, URL, Blob, Buffer, crypto, ...globals,
-    require: name => dependencies[name] });
+    require: vendorRequire(dependencies) });
   return exports;
 }
 
@@ -269,4 +270,20 @@ test("photo actions send prepared binary data and stop after an account change",
     ["/api/vendor/profile/image", "PUT", "512", vendor],
     ["/api/vendor/portfolio/" + id, "DELETE", undefined, vendor],
   ]);
+});
+
+test("portfolio previews respect pending capacity and register only accepted URLs", () => {
+  const { preparePreviews } = load("app/vendor/portfolio/pending-photos", {}, {
+    URL: { createObjectURL: file => "blob:" + file.name },
+  });
+  const photo = { name: "one.jpg", type: "image/jpeg", size: 10 * 1024 * 1024 };
+  const urls = new Set();
+  const result = preparePreviews([
+    { ...photo, size: photo.size + 1 }, photo, photo, photo,
+  ], 11, urls);
+  assert.equal(result.addedPhotos.length, 1);
+  assert.deepEqual([...urls], ["blob:one.jpg"]);
+  assert.equal(result.errors.length, 2);
+  assert.match(result.errors[0], /10 MB/);
+  assert.match(result.errors[1], /12 photos/);
 });

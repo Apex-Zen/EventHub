@@ -1,3 +1,4 @@
+import { AVATAR_SIDE, MAX_DECODED_PIXELS, MAX_OUTPUT_BYTES, PORTFOLIO_SIDE } from "@/lib/vendor-limits";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -7,9 +8,9 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export const PORTFOLIO_BUCKET = "vendor-portfolio";
 export const PROFILE_IMAGE_BUCKET = "profile-images";
-export const IMAGE_MAX_BYTES = 1_000_000;
+export const IMAGE_MAX_BYTES = MAX_OUTPUT_BYTES;
 export const IMAGE_MIME = "image/webp";
-const MAX_SIDE = 1_280;
+const WEBP_QUALITY = 82;
 const SIGNED_URL_SECONDS = 15 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -18,7 +19,7 @@ function invalidImage() {
 }
 
 function tooLarge() {
-  return new AppError("Image exceeds 1000000 bytes.", 413, "VALIDATION_ERROR");
+  return new AppError(`Image exceeds ${IMAGE_MAX_BYTES} bytes.`, 413, "VALIDATION_ERROR");
 }
 
 // Only accept prepared still images. Re-encode decoded pixels without metadata.
@@ -33,13 +34,13 @@ async function prepareImage(file: Blob, maxSide: number) {
         input.readUInt32LE(4) !== input.length - 8 || input.toString("latin1", 8, 12) !== "WEBP") {
       throw invalidImage();
     }
-    const image = sharp(input, { limitInputPixels: 16_000_000, failOn: "warning" });
+    const image = sharp(input, { limitInputPixels: MAX_DECODED_PIXELS, failOn: "warning" });
     const meta = await image.metadata();
     if (meta.format !== "webp" || (meta.pages ?? 1) !== 1 ||
         !meta.width || !meta.height || meta.width > maxSide || meta.height > maxSide) {
       throw invalidImage();
     }
-    output = await image.autoOrient().webp({ quality: 82 }).toBuffer();
+    output = await image.autoOrient().webp({ quality: WEBP_QUALITY }).toBuffer();
   } catch {
     throw invalidImage();
   }
@@ -106,7 +107,7 @@ async function authorizeImages(expectedVendorId: string, bucket: typeof PORTFOLI
     // The caller can record the key before attempting a write whose outcome
     // may be unknown if Storage accepts it but the response is lost.
     async prepareUpload(file: Blob) {
-      const bytes = await prepareImage(file, avatar ? 512 : MAX_SIDE);
+      const bytes = await prepareImage(file, avatar ? AVATAR_SIDE : PORTFOLIO_SIDE);
       const key = owner + "/" + randomUUID() + ".webp";
       return Object.freeze({
         key,

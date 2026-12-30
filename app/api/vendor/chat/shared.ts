@@ -1,3 +1,4 @@
+import { CHAT_PAGE_SIZE, QUERY_PAGE_SIZE } from "@/lib/vendor-limits";
 import { requireAuth, requireRole } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
@@ -39,7 +40,7 @@ async function run(request: Request, action: Action, context?: ChatContext) {
       const offset = rows.size;
       const { data, count, error } = await client.rpc("vendor_conversations", {}, { count: "exact" })
         .order("latest_sent_at", { ascending: false, nullsFirst: false })
-        .order("conversation_id").range(offset, offset + 99);
+        .order("conversation_id").range(offset, offset + QUERY_PAGE_SIZE - 1);
       checkError(error);
       if (!Array.isArray(data) || count === null || !Number.isSafeInteger(count)) malformed();
       total ??= count;
@@ -77,7 +78,7 @@ async function run(request: Request, action: Action, context?: ChatContext) {
   const { data, error, count } = await client.rpc("vendor_conversation_messages", params, { count: "exact" })
     .order("sent_at", { ascending: false }).order("message_id", { ascending: false });
   checkError(error);
-  if (!Array.isArray(data) || count !== data.length || data.length > (args.p_limit ?? 50)) malformed();
+  if (!Array.isArray(data) || count !== data.length || data.length > (args.p_limit ?? CHAT_PAGE_SIZE)) malformed();
   return apiOk({ messages: data.map(message) });
 }
 

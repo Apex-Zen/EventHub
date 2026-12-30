@@ -1,3 +1,9 @@
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_DISTRICT_LENGTH,
+  MAX_PROFILE_NAME_LENGTH,
+  MIN_BUSINESS_NAME_LENGTH,
+} from '@/lib/vendor-limits';
 export type Category = { category_id: string; category_name: string };
 export type ProfileForm = {
   businessName: string;
@@ -68,13 +74,19 @@ export function validateForm(form: ProfileForm, saved: ProfileForm, categories: 
   const errors: Partial<Record<keyof ProfileForm, string>> = {};
   const business = form.businessName.trim();
   const contact = form.contactName.trim();
-  if (business.length < 2 || business.length > 120) errors.businessName = 'Enter a business name of 2–120 characters';
-  if (!contact || contact.length > 120) errors.contactName = 'Enter a contact name of up to 120 characters';
+  if (business.length < MIN_BUSINESS_NAME_LENGTH || business.length > MAX_PROFILE_NAME_LENGTH) {
+    errors.businessName = `Enter a business name of ${MIN_BUSINESS_NAME_LENGTH}–${MAX_PROFILE_NAME_LENGTH} characters`;
+  }
+  if (!contact || contact.length > MAX_PROFILE_NAME_LENGTH) {
+    errors.contactName = `Enter a contact name of up to ${MAX_PROFILE_NAME_LENGTH} characters`;
+  }
   if (form.category !== saved.category && !categoryName(categories, form.category)) {
     errors.category = 'Choose an available category';
   }
-  if (form.district.trim().length > 80) errors.district = 'Choose a valid district';
-  if (form.description.trim().length > 600) errors.description = 'Use up to 600 characters';
+  if (form.district.trim().length > MAX_DISTRICT_LENGTH) errors.district = 'Choose a valid district';
+  if (form.description.trim().length > MAX_DESCRIPTION_LENGTH) {
+    errors.description = `Use up to ${MAX_DESCRIPTION_LENGTH} characters`;
+  }
   return errors;
 }
 
