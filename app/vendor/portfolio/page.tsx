@@ -1,9 +1,10 @@
 'use client';
 
+import { TOAST_DURATION_MS } from '@/lib/vendor-limits';
 import Image from 'next/image';
 import React, { useEffect, useRef, useState } from 'react';
 
-type PendingPhoto = { id: string; file: File; url: string };
+import { preparePreviews, type PendingPhoto } from './pending-photos';
 import { useVendorPortfolio } from './store';
 import { useVendorProfile } from '../profile/store';
 import { changeImage } from '../image-client';
@@ -61,7 +62,7 @@ function Gallery({ vendorId }: { vendorId: string }) {
       return;
     }
 
-    const timeoutId = window.setTimeout(() => setToast(null), 3000);
+    const timeoutId = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
     return () => window.clearTimeout(timeoutId);
   }, [toast]);
 
@@ -71,39 +72,7 @@ function Gallery({ vendorId }: { vendorId: string }) {
 
   function addFiles(files: FileList | File[]) {
     if (mutation.current) return;
-    const availableSlots = Math.max(0, 12 - pending.length);
-    const addedPhotos: PendingPhoto[] = [];
-    const errors: string[] = [];
-    let limitErrorAdded = false;
-
-    Array.from(files).forEach((file) => {
-      if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
-        errors.push(`${file.name}: only JPG or PNG files are allowed`);
-        return;
-      }
-
-      if (file.size > 10 * 1024 * 1024) {
-        errors.push(`${file.name}: larger than 10 MB`);
-        return;
-      }
-
-      if (addedPhotos.length >= availableSlots) {
-        if (!limitErrorAdded) {
-          errors.push('You can add up to 12 photos at a time');
-          limitErrorAdded = true;
-        }
-        return;
-      }
-
-      const url = URL.createObjectURL(file);
-      objectUrlsRef.current.add(url);
-      addedPhotos.push({
-        id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
-        file,
-        url,
-      });
-    });
-
+    const { addedPhotos, errors } = preparePreviews(files, pending.length, objectUrlsRef.current);
     setPending((current) => [...current, ...addedPhotos]);
     setUploadErrors(errors);
   }

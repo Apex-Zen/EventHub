@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_DESCRIPTION_LENGTH } from '@/lib/vendor-limits';
 import React, { useEffect, useRef, useState } from 'react';
 import { changeImage } from '../../image-client';
 import Link from 'next/link';
@@ -7,6 +8,7 @@ import { DISTRICT_OPTIONS } from '@/components/client/events/create/types';
 import { profileStore, useVendorProfile } from '../store';
 import { categoryName, validateForm, type ProfileForm } from '../client';
 
+const PROFILE_TOAST_MS = 4_000;
 const districts: readonly string[] = DISTRICT_OPTIONS;
 
 export default function EditVendorProfile() {
@@ -23,7 +25,7 @@ export default function EditVendorProfile() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
+    const timer = window.setTimeout(() => setToast(null), PROFILE_TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -233,7 +235,7 @@ export default function EditVendorProfile() {
             <textarea
               id="profile-description"
               rows={4}
-              maxLength={600}
+              maxLength={MAX_DESCRIPTION_LENGTH}
               value={form.description}
               disabled={saving}
               onChange={(event) => edit('description', event.target.value)}

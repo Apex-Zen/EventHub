@@ -1,3 +1,4 @@
+import { CHAT_PAGE_SIZE, MAX_CHAT_PAGE_SIZE, MAX_MESSAGE_LENGTH, MAX_READ_IDS } from "@/lib/vendor-limits";
 import { AppError } from "@/lib/server/errors";
 import { isRecord, requireUuid } from "@/lib/server/validation";
 
@@ -19,16 +20,16 @@ export function argsFor(action: "read" | "send" | "messages", body: Record<strin
   if (Object.keys(body).some(key => !fields.includes(key))) invalid();
   if (action === "read") {
     const ids = body.message_ids;
-    if (!Array.isArray(ids) || !ids.length || ids.length > 100) invalid();
+    if (!Array.isArray(ids) || !ids.length || ids.length > MAX_READ_IDS) invalid();
     return { p_message_ids: ids.map(id => requireUuid(id, "message_id")) };
   }
   if (action === "send") {
     const text = typeof body.message_text === "string" ? body.message_text.trim() : "";
-    if (!text || text.includes("\0") || Array.from(text).length > 2000) invalid();
+    if (!text || text.includes("\0") || Array.from(text).length > MAX_MESSAGE_LENGTH) invalid();
     return { p_message_text: text };
   }
-  const { limit = 50, before_sent_at: time, before_message_id: id } = body;
-  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) invalid();
+  const { limit = CHAT_PAGE_SIZE, before_sent_at: time, before_message_id: id } = body;
+  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > MAX_CHAT_PAGE_SIZE) invalid();
   if (time === undefined && id === undefined) {
     return { p_limit: limit, p_before_sent_at: null, p_before_message_id: null };
   }

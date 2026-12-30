@@ -1,3 +1,4 @@
+import { QUERY_PAGE_SIZE } from "@/lib/vendor-limits";
 import { apiOk } from "@/lib/server/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseRule, pricingError, pricingResponse } from "./shared";
@@ -11,7 +12,10 @@ export function GET(request: Request) {
     do {
       const offset = rules.size;
       const { data, error, count } = await client.rpc("vendor_pricing_rules", {}, { count: "exact" })
-        .order("start_date").order("end_date").order("pricing_rule_id").range(offset, offset + 99);
+        .order("start_date")
+        .order("end_date")
+        .order("pricing_rule_id")
+        .range(offset, offset + QUERY_PAGE_SIZE - 1);
       if (error) pricingError(error.code);
       if (!Array.isArray(data) || count === null || !Number.isSafeInteger(count)) pricingError();
       total ??= count;

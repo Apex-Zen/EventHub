@@ -1,5 +1,6 @@
 'use client';
 
+import { TOAST_DURATION_MS } from '@/lib/vendor-limits';
 import React, { useEffect, useRef, useState } from 'react';
 import { servicesStore, useVendorServices } from './store';
 import { validateEdit, type Errors, type Fields, type Service } from './client';
@@ -30,7 +31,7 @@ function ServiceEditor({ services, session, verified, busy, loading, message, er
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3000);
+    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
 

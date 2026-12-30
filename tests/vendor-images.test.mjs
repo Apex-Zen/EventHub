@@ -5,6 +5,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import sharp from "sharp";
 import ts from "typescript";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 function load(file, dependencies = {}) {
   const source = readFileSync(new URL(`../lib/server/${file}.ts`, import.meta.url), "utf8");
@@ -12,7 +13,7 @@ function load(file, dependencies = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, URL, Buffer, require: (name) => dependencies[name] });
+  vm.runInNewContext(outputText, { exports, URL, Buffer, require: vendorRequire(dependencies) });
   return exports;
 }
 

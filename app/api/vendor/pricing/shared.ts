@@ -1,3 +1,4 @@
+import { MAX_DECREASE_PERCENT, MAX_INCREASE_PERCENT, MAX_RULE_NAME_LENGTH } from "@/lib/vendor-limits";
 import { requireAuth, requireRole } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { handleApiError } from "@/lib/server/response";
@@ -67,13 +68,13 @@ export async function parseRule(request: Request) {
   }
   if (!isRecord(body) || Object.keys(body).length !== 6) invalid();
   const name = typeof body.rule_name === "string" ? body.rule_name.trim() : "";
-  if (!name || [...name].length > 200 || name.includes("\0")) invalid();
+  if (!name || [...name].length > MAX_RULE_NAME_LENGTH || name.includes("\0")) invalid();
   const start = calendarDate(body.start_date);
   const end = calendarDate(body.end_date);
   const { direction, adjustment_percent: amount } = body;
   if (start > end || (direction !== "increase" && direction !== "decrease")) invalid();
   if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 ||
-      amount > (direction === "increase" ? 999999.99 : 100)) invalid();
+      amount > (direction === "increase" ? MAX_INCREASE_PERCENT : MAX_DECREASE_PERCENT)) invalid();
   const [mantissa, exponent = "0"] = source.toLowerCase().split("e");
   const fraction = mantissa.split(".")[1] ?? "";
   const zeros = mantissa.replace(".", "").match(/0+$/)?.[0].length ?? 0;

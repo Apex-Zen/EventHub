@@ -1,3 +1,4 @@
+import { MAX_REASON_LENGTH } from "@/lib/vendor-limits";
 import { AppError } from "@/lib/server/errors";
 import { handleApiError } from "@/lib/server/response";
 import { parseJsonBody } from "@/lib/server/validation";
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
         slots.some(slot => slot !== "Day" && slot !== "Night") || new Set(slots).size !== slots.length ||
         (reason != null && typeof reason !== "string")) invalid();
     const trimmed = reason?.trim() || null;
-    if (trimmed && Array.from(trimmed).length > 500) invalid();
+    if (trimmed && Array.from(trimmed).length > MAX_REASON_LENGTH) invalid();
+    // Submit both slots in one RPC so a conflict rolls back the whole block.
     return await changeSlots(vendorId, {
       p_date: calendarDate(date), p_day: slots.includes("Day"), p_night: slots.includes("Night"), p_reason: trimmed,
     });

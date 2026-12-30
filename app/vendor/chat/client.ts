@@ -1,4 +1,7 @@
+import { MAX_READ_IDS } from '@/lib/vendor-limits';
 import type { Conversation, Message } from '@/app/api/vendor/chat/validation';
+
+const CHAT_POLL_MS = 30_000;
 
 export type Tab = 'all' | 'clients' | 'team' | 'unread';
 
@@ -29,7 +32,7 @@ export function filterChats(chats: Chat[], tab: Tab, search: string) {
 }
 
 // Date.parse only retains milliseconds. Include the remaining microseconds before the UUID.
-function micros(time: string) {
+function timestampMicros(time: string) {
   return Date.parse(time) * 1000 + Number((time.match(/\.(\d+)/)?.[1] ?? '').padEnd(6, '0').slice(3));
 }
 
@@ -37,7 +40,7 @@ export function mergeMessages(current: Message[], page: Message[]) {
   const rows = new Map(current.map(row => [row.message_id, row]));
   for (const row of page) rows.set(row.message_id, row);
   return Array.from(rows.values()).sort((a, b) =>
-    micros(a.sent_at) - micros(b.sent_at) || a.message_id.localeCompare(b.message_id));
+    timestampMicros(a.sent_at) - timestampMicros(b.sent_at) || a.message_id.localeCompare(b.message_id));
 }
 
 export function chatApi(vendorId: string, expire: () => void) {
@@ -83,7 +86,7 @@ export function poll(load: (signal: AbortSignal) => Promise<void>) {
     }
   }
   const tick = () => { if (!busy) void refresh(); };
-  const timer = window.setInterval(tick, 30000);
+  const timer = window.setInterval(tick, CHAT_POLL_MS);
   window.addEventListener('focus', tick);
   document.addEventListener('visibilitychange', tick);
   tick();
@@ -104,7 +107,7 @@ export function displayedIds(entries: IntersectionObserverEntry[], seen: Set<str
     const key = (entry.target as HTMLElement).dataset.incoming;
     return entry.isIntersecting && entry.intersectionRatio > 0 && entry.target.isConnected &&
       key && !seen.has(key) ? [key] : [];
-  }).slice(0, 100);
+  }).slice(0, MAX_READ_IDS);
 }
 
 export async function sendOnce(lock: { current: boolean }, send: () => Promise<void>) {

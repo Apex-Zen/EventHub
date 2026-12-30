@@ -5,6 +5,11 @@ import React, { type FormEvent, type KeyboardEvent, useEffect, useRef, useState,
 import { profileStore, useVendorProfile } from '../profile/store';
 import { adjustedPrice, createPricingStore, pricingDay, ruleStatus, type Direction, type PricingRule } from './store';
 
+import { parseDate, validateAdjustment, validateRule, type Draft, type Errors } from './validation';
+
+const DAY_REFRESH_MS = 60_000;
+const TYPEAHEAD_TIMEOUT_MS = 500;
+
 type DropdownOption<Value extends string> = { value: Value; label: string };
 
 const directionOptions: readonly DropdownOption<Direction>[] = [
@@ -12,11 +17,7 @@ const directionOptions: readonly DropdownOption<Direction>[] = [
   { value: 'decrease', label: 'Decrease by %' },
 ];
 
-type Draft = { name: string; from: string; to: string; serviceId: string | null; direction: Direction; amount: string };
-type Errors = Partial<Record<keyof Draft, string>>;
-
 const emptyDraft: Draft = { name: '', from: '', to: '', serviceId: null, direction: 'increase', amount: '' };
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const calendarMonthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const calendarWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -29,24 +30,8 @@ const statusColors = {
   '—': 'bg-gray-100 text-gray-600',
 };
 
-function parseDate(value: string) {
-  const input = value.trim();
-  const written = /^(\d{1,2})\s+([a-z]{3})\s+(\d{4})$/i.exec(input);
-  let iso = input;
-
-  if (written) {
-    const month = months.findIndex((entry) => entry.toLowerCase() === written[2].toLowerCase()) + 1;
-    iso = `${written[3]}-${String(month).padStart(2, '0')}-${written[1].padStart(2, '0')}`;
-  }
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso.startsWith('0000')) return null;
-
-  const date = new Date(`${iso}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
-}
-
 function subscribeToPricingDay(refresh: () => void) {
-  const timer = window.setInterval(refresh, 60_000);
+  const timer = window.setInterval(refresh, DAY_REFRESH_MS);
   return () => window.clearInterval(timer);
 }
 
@@ -109,7 +94,7 @@ function PricingDropdown<Value extends string>({ id, value, options, onChange, e
     if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return;
 
     const key = event.key.toLowerCase();
-    const prefix = event.timeStamp - search.current.time < 500 ? search.current.prefix + key : key;
+    const prefix = event.timeStamp - search.current.time < TYPEAHEAD_TIMEOUT_MS ? search.current.prefix + key : key;
     let match = options.findIndex((option) => option.label.toLowerCase().startsWith(prefix));
     if (match < 0 && prefix !== key) {
       match = options.findIndex((option) => option.label.toLowerCase().startsWith(key));
@@ -376,18 +361,7 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
   const to = parseDate(draft.to);
   const selectedService = vendorServices.find(service => service.service_id === draft.serviceId);
   const previewService = draft.serviceId === null ? vendorServices[0] : selectedService;
-  const amount = /^\d*\.?\d+$/.test(draft.amount.trim()) ? Number(draft.amount) : NaN;
-  let amountError: string | undefined;
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    amountError = 'Enter a percentage greater than zero.';
-  } else if (draft.direction === 'decrease' && amount > 100) {
-    amountError = 'A decrease cannot exceed 100%.';
-  } else if (amount > 999999.99) {
-    amountError = 'An increase cannot exceed 999999.99%.';
-  } else if ((draft.amount.trim().split('.')[1]?.length ?? 0) > 2) {
-    amountError = 'Enter at most two decimal places.';
-  }
+  const { amount, amountError } = validateAdjustment(draft);
 
   function updateDraft<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -398,6 +372,7 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
     setSavedMessage('');
   }
 
+  // A new login can reuse a vendor ID. Check the session generation as well.
   function canSubmit() {
     const owner = profileStore.snapshot();
     return ready && !saving && owner.session === session && owner.profile?.vendorId === vendorId;
@@ -406,16 +381,7 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
   async function saveRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit()) return;
-    const name = draft.name.trim();
-    const validService = draft.serviceId === null || selectedService !== undefined;
-    const nextErrors: Errors = {
-      name: !name ? 'Enter a rule name.' : [...name].length > 200 ? 'Use at most 200 characters.' : undefined,
-      from: from ? undefined : 'Enter a valid start date, such as 1 Dec 2026.',
-      to: !to ? 'Enter a valid end date, such as 31 Jan 2027.'
-        : from && to < from ? 'The end date must be on or after the start date.' : undefined,
-      serviceId: validService ? undefined : 'Choose an available service.',
-      amount: amountError,
-    };
+    const { name, nextErrors } = validateRule(draft, from, to, selectedService !== undefined, amountError);
 
     setErrors(nextErrors);
     setSavedMessage('');

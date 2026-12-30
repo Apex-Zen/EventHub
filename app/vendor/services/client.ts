@@ -1,3 +1,4 @@
+import { MAX_DURATION_LENGTH, MAX_SERVICE_NAME_LENGTH, MAX_SERVICE_PRICE } from '@/lib/vendor-limits';
 export type Service = { id: string; name: string; duration: string; price: string };
 export type Fields = Omit<Service, 'id'>;
 export type Errors = Partial<Record<keyof Fields, string>>;
@@ -21,7 +22,6 @@ export const initial: Snapshot = { verified: false, services: [], loading: true,
 const endpoint = '/api/vendor/services';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-const maxPrice = 9_999_999_999.99;
 
 export function validateEdit(original: Service | null, draft: Fields, services: Service[]) {
   const errors: Errors = {};
@@ -29,16 +29,19 @@ export function validateEdit(original: Service | null, draft: Fields, services: 
   const name = draft.name.trim();
   const duration = draft.duration.trim();
   const price = draft.price.trim();
-  if (!name || name.length > 120) errors.name = 'Enter a service name of up to 120 characters';
-  else if (services.some((item) => item.id !== original?.id && item.name.trim().toLowerCase() === name.toLowerCase())) {
+  if (!name || name.length > MAX_SERVICE_NAME_LENGTH) {
+    errors.name = `Enter a service name of up to ${MAX_SERVICE_NAME_LENGTH} characters`;
+  } else if (services.some((item) => item.id !== original?.id && item.name.trim().toLowerCase() === name.toLowerCase())) {
     errors.name = 'A service with this name already exists';
   }
-  if (duration.length > 80) errors.duration = 'Use up to 80 characters';
+  if (duration.length > MAX_DURATION_LENGTH) {
+    errors.duration = `Use up to ${MAX_DURATION_LENGTH} characters`;
+  }
   // Validate the text before conversion so fractional cents cannot be rounded away.
   const amount = Number(price.replace(/,/g, ''));
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(price) ||
-      !Number.isFinite(amount) || amount > maxPrice) {
-    errors.price = 'Enter 0 to 9,999,999,999.99 with up to two decimal places';
+      !Number.isFinite(amount) || amount > MAX_SERVICE_PRICE) {
+    errors.price = `Enter 0 to ${money.format(MAX_SERVICE_PRICE)} with up to two decimal places`;
   }
   if (!original || name !== original.name.trim()) changes.service_name = name;
   if (!original || duration !== original.duration.trim()) changes.duration = duration || null;
@@ -56,7 +59,7 @@ function readService(row: unknown, active: boolean): Service {
       typeof row.service_name !== 'string' || !row.service_name.trim() ||
       (row.duration !== null && typeof row.duration !== 'string') ||
       typeof row.base_price !== 'number' || !Number.isFinite(row.base_price) ||
-      row.base_price < 0 || row.base_price > maxPrice ||
+      row.base_price < 0 || row.base_price > MAX_SERVICE_PRICE ||
       Number(row.base_price.toFixed(2)) !== row.base_price) throw new Error();
   return {
     id: row.service_id, name: row.service_name, duration: row.duration ?? '',

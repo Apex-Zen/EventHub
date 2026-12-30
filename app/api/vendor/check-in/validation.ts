@@ -1,5 +1,9 @@
+import { MAX_ACCURACY_METERS } from "@/lib/vendor-limits";
 import { AppError } from "@/lib/server/errors";
 import { isRecord, requireUuid } from "@/lib/server/validation";
+
+// Migration 021 permits 60 seconds at submission, including network delay.
+const MAX_SUBMISSION_AGE_MS = 60_000;
 
 export function invalid(): never {
   throw new AppError("Invalid check-in details. Check eligibility and use a fresh reading.", 400, "VALIDATION_ERROR");
@@ -36,9 +40,9 @@ export function parseCheckin(body: Record<string, unknown>) {
       p_accuracy_meters: null, p_measured_at: null };
   }
   if (method !== "gps" || !coordinate(latitude, 90) || !coordinate(longitude, 180)
-      || !coordinate(accuracy_meters, 50) || accuracy_meters <= 0 || !timestamp(measured_at)) invalid();
+      || !coordinate(accuracy_meters, MAX_ACCURACY_METERS) || accuracy_meters <= 0 || !timestamp(measured_at)) invalid();
   const age = Date.now() - Date.parse(measured_at);
-  if (age < 0 || age > 60_000) invalid();
+  if (age < 0 || age > MAX_SUBMISSION_AGE_MS) invalid();
   return { p_assignment_id: id, p_method: method, p_latitude: latitude, p_longitude: longitude,
     p_accuracy_meters: accuracy_meters, p_measured_at: measured_at };
 }

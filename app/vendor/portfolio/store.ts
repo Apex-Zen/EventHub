@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_REFRESH_MS, PORTFOLIO_PAGE_SIZE } from '@/lib/vendor-limits';
 import { useEffect, useState } from 'react';
 import { useVendorProfile } from '../profile/store';
 
@@ -9,7 +10,7 @@ export async function loadPortfolio(vendorId: string, signal: AbortSignal, previ
   const photos = new Map<string, PortfolioPhoto>();
   let offset = 0;
   do {
-    const response = await fetch(`/api/vendor/portfolio?offset=${offset}&limit=${preview ?? 24}`, {
+    const response = await fetch(`/api/vendor/portfolio?offset=${offset}&limit=${preview ?? PORTFOLIO_PAGE_SIZE}`, {
       signal, cache: 'no-store', credentials: 'same-origin',
       headers: { 'X-Expected-Vendor-Id': vendorId },
     });
@@ -51,7 +52,7 @@ export function useVendorPortfolio(preview?: number) {
     }
     void refresh(profile);
     // Renew 15-minute links while mounted. The profile store suspends on hide.
-    const timer = window.setInterval(refresh, 10 * 60_000, profile);
+    const timer = window.setInterval(refresh, IMAGE_REFRESH_MS, profile);
     return () => {
       controller.abort();
       window.clearInterval(timer);

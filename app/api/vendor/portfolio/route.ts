@@ -1,3 +1,4 @@
+import { PORTFOLIO_PAGE_SIZE } from "@/lib/vendor-limits";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { authorizePortfolioStorage } from "@/lib/server/vendor-images";
@@ -23,10 +24,10 @@ export async function GET(request: Request) {
     const vendorId = await requireActiveVendorId(request);
     const params = new URL(request.url).searchParams;
     const offset = Number(params.get("offset") ?? 0);
-    const limit = Number(params.get("limit") ?? 24);
+    const limit = Number(params.get("limit") ?? PORTFOLIO_PAGE_SIZE);
     if ([...params.keys()].some(key => key !== "offset" && key !== "limit") ||
         !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(offset + limit) ||
-        !Number.isInteger(limit) || limit < 1 || limit > 24) {
+        !Number.isInteger(limit) || limit < 1 || limit > PORTFOLIO_PAGE_SIZE) {
       throw new AppError("Invalid portfolio query.", 400, "VALIDATION_ERROR");
     }
 

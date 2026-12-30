@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 function load(file, dependencies = {}, ext = "ts", globals = {}) {
   const source = readFileSync(new URL(`../${file}.${ext}`, import.meta.url), "utf8");
@@ -10,7 +11,7 @@ function load(file, dependencies = {}, ext = "ts", globals = {}) {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, URL, ...globals, require: (name) => dependencies[name] });
+  vm.runInNewContext(outputText, { exports, URL, ...globals, require: vendorRequire(dependencies) });
   return exports;
 }
 

@@ -1,9 +1,8 @@
+import { QUERY_PAGE_SIZE } from "@/lib/vendor-limits";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseService, requireActiveVendorId } from "./validation";
-
-const PAGE_SIZE = 100;
 
 type VendorService = {
   service_id: string;
@@ -32,7 +31,7 @@ export async function GET(request: Request) {
         .eq("is_active", true)
         .order("service_name", { ascending: true })
         .order("service_id", { ascending: true })
-        .range(offset, offset + PAGE_SIZE - 1);
+        .range(offset, offset + QUERY_PAGE_SIZE - 1);
 
       if (error || !data || count === null || !Number.isSafeInteger(count)) {
         throw new AppError("Failed to retrieve vendor services.", 500, "INTERNAL_ERROR");

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 function load(file, dependencies = {}, globals = {}) {
   const source = readFileSync(new URL(`../${file}.ts`, import.meta.url), "utf8");
@@ -10,7 +11,7 @@ function load(file, dependencies = {}, globals = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
   const exports = {};
-  vm.runInNewContext(outputText, { exports, URL, AbortController, ...globals, require: (name) => dependencies[name] });
+  vm.runInNewContext(outputText, { exports, URL, AbortController, ...globals, require: vendorRequire(dependencies) });
   return exports;
 }
 
@@ -204,4 +205,24 @@ test("pricing store aborts stale reads and distinguishes failures from empty res
   assert.equal(store.snapshot().ready, false);
   assert.ok(store.snapshot().error);
   detach();
+});
+
+test("pricing dates reject calendar rollover and preserve written leap days", () => {
+  const { parseDate } = load("app/vendor/pricing/validation");
+  assert.equal(parseDate("29 Feb 2024"), "2024-02-29");
+  assert.equal(parseDate("2025-02-29"), null);
+});
+
+test("pricing preview and submission honor percentage and name boundaries", () => {
+  const { validateAdjustment, validateRule } = load("app/vendor/pricing/validation");
+  const draft = { direction: "decrease", amount: "100", name: "a".repeat(200), serviceId: null };
+  assert.equal(validateAdjustment(draft).amountError, undefined);
+  assert.ok(validateAdjustment({ ...draft, amount: "100.01" }).amountError);
+  const increase = { ...draft, direction: "increase", amount: "999999.99" };
+  assert.equal(validateAdjustment(increase).amountError, undefined);
+  assert.ok(validateAdjustment({ ...increase, amount: "1000000" }).amountError);
+  const check = rule => validateRule(rule, "2026-02-01", "2026-01-01", false).nextErrors;
+  assert.equal(check(draft).name, undefined);
+  assert.ok(check(draft).to);
+  assert.ok(check({ ...draft, name: draft.name + "b" }).name);
 });

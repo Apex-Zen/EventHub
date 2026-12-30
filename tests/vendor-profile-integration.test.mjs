@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { vendorRequire } from "./vendor-dependencies.mjs";
 
 const source = readFileSync(new URL("../app/vendor/profile/client.ts", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(source, {
@@ -40,7 +41,8 @@ function harness() {
     }
     return url === "/api/vendor/profile" ? handlers.profile() : handlers.categories();
   }
-  vm.runInNewContext(outputText, { exports: api, fetch, AbortController });
+  vm.runInNewContext(outputText, { exports: api, fetch, AbortController,
+    require: vendorRequire() });
   const store = api.createProfileStore();
   const draft = (changes = {}) => ({ ...store.snapshot().profile.form, ...changes });
   const save = (form) => store.save(vendor.vendor_id, form);
@@ -214,7 +216,7 @@ function editForm({ api, store }) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
   });
   vm.runInNewContext(compiled.outputText, {
-    exports: page, require: (name) => modules[name], document: { getElementById: () => null },
+    exports: page, require: vendorRequire(modules), document: { getElementById: () => null },
   });
   return () => {
     cursor = 0;
@@ -312,9 +314,10 @@ test("last consumer cleanup cancels pending work and removes browser listeners",
   });
   vm.runInNewContext(compiled.outputText, {
     exports: hooks, window: events, document: events,
-    require: (name) => name === "react"
-      ? { useSyncExternalStore: (subscribe) => subscribe }
-      : { createProfileStore: () => store },
+    require: vendorRequire({
+      react: { useSyncExternalStore: (subscribe) => subscribe },
+      "./client": { createProfileStore: () => store },
+    }),
   });
   let calls = 0;
   const unmount = hooks.useVendorProfile()(() => calls++);

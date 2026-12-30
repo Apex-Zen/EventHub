@@ -1,3 +1,4 @@
+import { AVATAR_SIDE, PORTFOLIO_SIDE } from '@/lib/vendor-limits';
 import { preparePhoto } from './prepare-photo';
 import { profileStore } from './profile/store';
 
@@ -7,7 +8,7 @@ export async function changeImage(vendorId: string, signal: AbortSignal, action:
   const path = action.method === 'DELETE' ? 'portfolio/' + encodeURIComponent(action.id)
     : action.method === 'PUT' ? 'profile/image' : 'portfolio';
   const body = action.method === 'DELETE' ? undefined :
-    await preparePhoto(action.file, action.method === 'PUT' ? 512 : 1280);
+    await preparePhoto(action.file, action.method === 'PUT' ? AVATAR_SIDE : PORTFOLIO_SIDE);
   if (signal.aborted || profileStore.snapshot().profile?.vendorId !== vendorId) throw new Error();
   const response = await fetch('/api/vendor/' + path, {
     method: action.method, signal, body, credentials: 'same-origin', cache: 'no-store',

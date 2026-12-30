@@ -1,3 +1,9 @@
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_DISTRICT_LENGTH,
+  MAX_PROFILE_NAME_LENGTH,
+  MIN_BUSINESS_NAME_LENGTH,
+} from "@/lib/vendor-limits";
 import { requireAuth, requireRole } from "@/lib/server/auth";
 import { authorizeAvatarStorage } from "@/lib/server/vendor-images";
 import { AppError } from "@/lib/server/errors";
@@ -82,11 +88,11 @@ function validateUpdate(body: Record<string, unknown>) {
         if (fields.length !== 1) {
           throw new AppError("Update full_name separately.", 400, "VALIDATION_ERROR");
         }
-        changes.full_name = requireNonEmptyString(value, field, 120);
+        changes.full_name = requireNonEmptyString(value, field, MAX_PROFILE_NAME_LENGTH);
         break;
       case "business_name":
-        changes.business_name = requireNonEmptyString(value, field, 120);
-        if (changes.business_name.length < 2) {
+        changes.business_name = requireNonEmptyString(value, field, MAX_PROFILE_NAME_LENGTH);
+        if (changes.business_name.length < MIN_BUSINESS_NAME_LENGTH) {
           throw new AppError("Business name is too short.", 400, "VALIDATION_ERROR");
         }
         break;
@@ -94,10 +100,10 @@ function validateUpdate(body: Record<string, unknown>) {
         changes.category_id = requireUuid(value, field);
         break;
       case "district":
-        changes.district = optionalString(value, field, 80) ?? null;
+        changes.district = optionalString(value, field, MAX_DISTRICT_LENGTH) ?? null;
         break;
       case "description":
-        changes.description = value === null ? null : requireNonEmptyString(value, field, 600);
+        changes.description = value === null ? null : requireNonEmptyString(value, field, MAX_DESCRIPTION_LENGTH);
         break;
       default:
         throw new AppError("Unsupported profile field.", 400, "VALIDATION_ERROR");

@@ -1,6 +1,9 @@
 import { AppError } from "@/lib/server/errors";
 import { isRecord, requireUuid } from "@/lib/server/validation";
 
+// Matches the recent review window in migration 018.
+const RECENT_REVIEW_LIMIT = 20;
+
 function invalid(): never {
   throw new AppError("Invalid review response.");
 }
@@ -15,7 +18,7 @@ export function parseReviews(data: unknown) {
   if (!isRecord(data) || !isRecord(data.summary) || !Array.isArray(data.recent_reviews)) invalid();
   const summary = data.summary;
   const total = count(summary.total_reviews);
-  if (!isRecord(summary.rating_counts) || data.recent_reviews.length !== Math.min(total, 20)) invalid();
+  if (!isRecord(summary.rating_counts) || data.recent_reviews.length !== Math.min(total, RECENT_REVIEW_LIMIT)) invalid();
   const counts: Record<number, number> = {};
   let sum = 0;
   let points = 0;
