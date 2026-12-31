@@ -13,14 +13,11 @@ import {
 } from 'lucide-react';
 import { Sidebar } from '@/components/admin/navigation/sidebar';
 import {
-  applyEventPayoutReleases,
-  createFinancePayouts,
-  FINANCE_EVENTS,
   FinancePayout,
   FinancePayoutStatus,
   formatLkr,
 } from '@/services/financeApi';
-import { managerApi } from '@/services/managerApi';
+import { paymentRequest, rows, type Stage } from '@/services/paymentApi';
 
 type Period = 'This month' | 'Quarter' | 'Year' | 'Custom';
 type ExportFormat = 'csv' | 'pdf';
@@ -160,7 +157,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 }
 
 function csvCell(value: string | number): string {
-  const text = String(value);
+  const text = typeof value === 'string' && /^\s*[=+@-]/.test(value) ? "'"+value : String(value);
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -249,7 +246,8 @@ export default function FinancePage() {
   const [referenceDate, setReferenceDate] = useState<Date | null>(null);
   const [period, setPeriod] = useState<Period>('This month');
   const [customRange, setCustomRange] = useState<DateRange>({ from: '', to: '' });
-  const [eventFilter, setEventFilter] = useState(FINANCE_EVENTS[0]);
+  const [eventFilter, setEventFilter] = useState('All events');
+  const FINANCE_EVENTS = ['All events', ...new Set(payouts.map(p => p.eventName))];
   const [customerFilter, setCustomerFilter] = useState('All customers');
   const [vendorFilter, setVendorFilter] = useState('All vendors');
   const [statusFilter, setStatusFilter] = useState('All statuses');
@@ -262,7 +260,22 @@ export default function FinancePage() {
   const [includeFailedPayouts, setIncludeFailedPayouts] = useState(true);
   const [exportRange, setExportRange] = useState<DateRange>({ from: '', to: '' });
   const [page, setPage] = useState(0);
-  const [releasedEvents, setReleasedEvents] = useState<string[]>([]);
+  const [loadMessage, setLoadMessage] = useState('Loading payouts…');
+  const [stages, setStages] = useState<Stage[]>([]);
+  const [busyStage, setBusyStage] = useState('');
+  const [revision, setRevision] = useState(0);
+  async function decide(stage: Stage) {
+    const action = stage.milestone_status === 'approved' ? 'release' : 'approve';
+    if (busyStage || !window.confirm(`${action === 'release' ? 'Queue payout for' : 'Approve'} ${stage.business_name} · ${stage.milestone_name} · LKR ${stage.amount}?`)) return;
+    setBusyStage(stage.milestone_id);
+    try {
+      await paymentRequest('admin/milestones/'+stage.milestone_id+'/'+action, {method:'POST'});
+      setStages([]);
+      setRevision(value => value+1);
+    } catch (err) {
+      setLoadMessage(err instanceof Error ? err.message : 'Unable to update milestone.');
+    } finally { setBusyStage(''); }
+  }
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -318,7 +331,7 @@ export default function FinancePage() {
   );
 
   const monthlySummaries = useMemo(
-    () => getMonthSummaries(filteredPayouts, range),
+    () => getMonthSummaries(filteredPayouts, { from: range.from, to: range.to }),
     [filteredPayouts, range.from, range.to]
   );
 
@@ -476,7 +489,7 @@ export default function FinancePage() {
           `Commission earned: ${formatLkr(reportTotals.commission)}`,
           `Net to vendors: ${formatLkr(reportTotals.net)}`,
           `Paid to vendors: ${formatLkr(reportTotals.paid)}`,
-          `Held in escrow: ${formatLkr(reportTotals.escrow)}`,
+          `On hold: ${formatLkr(reportTotals.escrow)}`,
           `Payout records: ${reportPayouts.length}`
         );
       }
@@ -512,19 +525,28 @@ export default function FinancePage() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const now = new Date();
-      const releases = managerApi.getEventPayoutReleases();
       const initialRange = {
         from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
         to: localDateString(now),
       };
       setReferenceDate(now);
-      setPayouts(applyEventPayoutReleases(createFinancePayouts(now), releases));
+      void rows<Stage>('admin/milestones').then(items => setStages(items.filter(item =>
+        ['pending','eligible','held','approved'].includes(item.milestone_status)))).catch(() => setStages([]));
+      void rows<Stage>('admin/payouts').then(items => {
+        setPayouts(items.map(r => ({
+          id: r.payout_id!, eventName: r.event_name, date: (r.transferred_at || r.queued_at || '').slice(0, 10),
+          customer: r.customer ?? '—', vendor: r.business_name, category: r.category_name, stage: r.milestone_name,
+          gross: r.amount, commission: r.commission_amount ?? 0, net: r.net ?? 0,
+          status: r.payout_status === 'transferred' ? 'Paid' : r.payout_status === 'failed' ? 'Failed' :
+            ['on_hold', 'cancelled'].includes(r.payout_status ?? '') ? 'On hold' : 'Processing',
+        })));
+        setLoadMessage('');
+      }).catch(e => setLoadMessage(e.message));
       setCustomRange(initialRange);
       setExportRange(initialRange);
-      setReleasedEvents(releases.map((release) => release.eventName));
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [revision]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setPage(0));
@@ -552,9 +574,9 @@ export default function FinancePage() {
             </div>
           )}
 
-          {releasedEvents.length > 0 && (
+          {loadMessage && (
             <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              Stage 3 released for {releasedEvents.join(', ')}.
+              {loadMessage}
             </p>
           )}
 
@@ -564,7 +586,7 @@ export default function FinancePage() {
                 Finance
               </h1>
               <p className="mt-1 max-w-lg text-sm text-slate-500">
-                Money released through escrow, the commission EventHub keeps, and what vendors receive.
+                Vendor payouts, commission and transfer status.
               </p>
             </div>
             <div className="flex flex-col gap-3 xl:items-end">
@@ -629,6 +651,15 @@ export default function FinancePage() {
               )}
             </div>
           </header>
+          {stages.length > 0 && <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+            <summary className="cursor-pointer font-semibold">Milestones awaiting review ({stages.length})</summary>
+            {stages.map(s => <div className="flex flex-wrap items-center justify-between gap-3 border-t py-3" key={s.milestone_id}>
+              <span>{s.event_name} · {s.business_name} · {s.milestone_name} · LKR {s.amount.toLocaleString('en-LK')}</span>
+              <button disabled={!!busyStage} className="rounded border px-3 py-2 text-emerald-800" onClick={() => decide(s)}>
+                {s.milestone_status === 'approved' ? 'Queue payout' : 'Approve'}
+              </button>
+            </div>)}
+          </details>}
 
           {invalidRange && (
             <p className="text-sm text-rose-700" role="alert">
@@ -654,7 +685,7 @@ export default function FinancePage() {
                 detail: `Paid ${formatLkr(totals.paid)} · Pending ${formatLkr(totals.pending)} · Failed ${formatLkr(totals.failed)}`,
               },
               {
-                label: 'Still held in escrow',
+                label: 'Payouts on hold',
                 value: totals.escrow,
                 detail: 'Waiting for arrival or completion',
               },

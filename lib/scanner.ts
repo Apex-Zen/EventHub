@@ -5,7 +5,6 @@ import type {
   ResultTone,
   ScanReply,
   ScanResult,
-  TicketRecord,
 } from "@/components/gate-staff/scanner-types";
 
 const CODE_KEYS = ["ticket", "ticketCode", "code", "token"] as const;
@@ -18,9 +17,7 @@ export function getApiBase(): string {
   if (configuredApiUrl) return configuredApiUrl;
 
   if (typeof window !== "undefined") {
-    return window.location.protocol === "https:"
-      ? window.location.origin
-      : `${window.location.protocol}//${window.location.hostname}:5000`;
+    return window.location.origin;
   }
 
   return "http://localhost:5000";
@@ -41,17 +38,17 @@ export function resolveScannerTokenFromLocation(): string {
 }
 
 export function createFallbackEvent(eventId: string): EventRecord {
-  const isDefaultEvent = eventId.toUpperCase() === "GFJN";
+
 
   return {
     id: eventId,
-    name: isDefaultEvent ? "Galle Face Jazz Night" : `Event ${eventId}`,
-    date: isDefaultEvent ? "14 Nov 2026" : "Event date unavailable",
-    gate: "Main gate",
+    name: `Event ${eventId}`,
+    date: "Event date unavailable",
+    gate: "Gate unavailable",
     stats: {
       letIn: 0,
       rejected: 0,
-      ticketsSold: isDefaultEvent ? 500 : 0,
+      ticketsSold: 0,
     },
   };
 }
@@ -169,7 +166,7 @@ export function getResultPresentation(result: ScanResult): ResultPresentation {
   } else if (result.reason === "valid") {
     details = [
       { label: "Ticket", value: ticket.code },
-      { label: "Bought by", value: ticket.buyer },
+      { label: ticket.type === "Guest" ? "Guest" : "Bought by", value: ticket.buyer },
       { label: "Marked used at", value: formatShortTime(ticket.checkedInAt) },
     ];
   } else if (result.reason === "already_used") {
@@ -203,83 +200,6 @@ export function getResultPresentation(result: ScanResult): ResultPresentation {
     details,
     message,
     guidance: guidanceByReason[result.reason],
-  };
-}
-
-export function createDemoScanReply(event: EventRecord, rawCode: string): ScanReply | null {
-  const code = extractTicketCode(rawCode).toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const reasonByCode: Record<string, ScanReply["reason"]> = {
-    DEMOVALID: "valid",
-    DEMOINVALID: "not_recognized",
-    DEMOUSED: "already_used",
-    DEMOWRONGEVENT: "wrong_event",
-  };
-  const reason = reasonByCode[code];
-  if (!reason) return null;
-
-  const checkedAt = new Date();
-  const checkedInAt =
-    reason === "already_used"
-      ? new Date(checkedAt.getTime() - 30 * 60 * 1000).toISOString()
-      : checkedAt.toISOString();
-  const allowed = reason === "valid";
-  const updatedEvent: EventRecord = {
-    ...event,
-    stats: {
-      ...event.stats,
-      letIn: event.stats.letIn + (allowed ? 1 : 0),
-      rejected: event.stats.rejected + (allowed ? 0 : 1),
-    },
-  };
-
-  let ticket: TicketRecord | null = null;
-  if (reason === "valid") {
-    ticket = {
-      code: "EH-T-DEMO-VALID-01",
-      eventId: event.id,
-      type: "VIP",
-      quantity: 1,
-      buyer: "Nadeesha Perera",
-      status: "paid",
-      checkedInAt,
-      checkedInBy: "Main gate",
-      eventName: event.name,
-      eventDate: event.date,
-    };
-  } else if (reason === "already_used") {
-    ticket = {
-      code: "EH-T-DEMO-USED-02",
-      eventId: event.id,
-      type: "General",
-      quantity: 1,
-      buyer: "Kasun Fernando",
-      status: "used",
-      checkedInAt,
-      checkedInBy: "Gate 2",
-      eventName: event.name,
-      eventDate: event.date,
-    };
-  } else if (reason === "wrong_event") {
-    ticket = {
-      code: "EH-T-DEMO-WRONG-03",
-      eventId: "KFSF",
-      type: "General",
-      quantity: 1,
-      buyer: "Sanjay Perera",
-      status: "paid",
-      checkedInAt: null,
-      checkedInBy: null,
-      eventName: "Kandy Food Street Fair",
-      eventDate: "22 Nov 2026",
-    };
-  }
-
-  return {
-    outcome: allowed ? "allowed" : "rejected",
-    reason,
-    event: updatedEvent,
-    demoMode: true,
-    ticket,
   };
 }
 

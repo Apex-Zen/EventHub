@@ -21,18 +21,12 @@ export function ManualCodeForm({
   onCancel,
   placeholder = "Ticket code, e.g. EH-T-7F3K-21",
 }: ManualCodeFormProps) {
-  const demoCodes = [
-    { label: "Allowed", value: "DEMO-VALID" },
-    { label: "Invalid", value: "DEMO-INVALID" },
-    { label: "Already used", value: "DEMO-USED" },
-    { label: "Wrong event", value: "DEMO-WRONG-EVENT" },
-  ];
 
   return (
     <div className="manual-entry-panel">
       <div className="manual-entry-heading">
         <h2>Enter ticket code</h2>
-        <p>Type the code from the ticket email or choose a demo result.</p>
+        <p>Type the code from the ticket email.</p>
       </div>
       <form className="manual-form" onSubmit={onSubmit} aria-label="Enter ticket code">
         <label className="visually-hidden" htmlFor="ticket-code">
@@ -57,22 +51,7 @@ export function ManualCodeForm({
           </ActionButton>
         </div>
       </form>
-      <div className="demo-code-group" aria-label="Demo scan outcomes">
-        <span>Try a demo:</span>
-        <div>
-          {demoCodes.map((demoCode) => (
-            <button
-              key={demoCode.value}
-              type="button"
-              className="demo-code-button"
-              disabled={busy}
-              onClick={() => onChange(demoCode.value)}
-            >
-              {demoCode.label}
-            </button>
-          ))}
-        </div>
-      </div>
+
     </div>
   );
 }

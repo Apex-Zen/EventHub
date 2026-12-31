@@ -30,8 +30,15 @@ export function checkout(
       ...order,
       merchant_id: merchant,
       currency: "LKR",
-      return_url: origin + "/payment-progress",
-      cancel_url: origin + "/card-payment",
+      return_url:
+        origin +
+        "/payment-progress?paymentId=" +
+        encodeURIComponent(order.order_id),
+      cancel_url:
+        origin +
+        "/payment-progress?paymentId=" +
+        encodeURIComponent(order.order_id) +
+        "&cancelled=1",
       notify_url: origin + "/api/payments/payhere/notify",
       hash: md5(merchant + order.order_id + order.amount + "LKR" + md5(secret)),
     },

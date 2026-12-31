@@ -1,81 +1,26 @@
 "use client";
-
-import { useState, type FormEvent } from "react";
-import {
-  detectCardBrand,
-  validatePayment,
-  type PaymentField,
-  type PaymentFieldErrors,
-} from "@/lib/payment-validation";
-import { checkoutDepositAmount, formatLkr } from "@/lib/payment-data";
+import { formatLkr } from "@/lib/payment-data";
 import { TextField } from "@/components/shared/ui/text-field";
-
 export type PaymentSubmission = {
-  cardBrand: string;
-  cardEnding: string;
-  simulateDecline: boolean;
+  phone: string;
+  address: string;
+  city: string;
 };
-
-type PaymentFormProps = {
-  amount?: number;
-  isProcessing: boolean;
-  onCancel: () => void;
-  onSubmit: (payment: PaymentSubmission) => void;
-};
-
 export function PaymentForm({
-  amount = checkoutDepositAmount,
+  amount,
   isProcessing,
   onCancel,
   onSubmit,
-}: PaymentFormProps) {
-  const [fieldErrors, setFieldErrors] = useState<PaymentFieldErrors>({});
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isProcessing) return;
-
-    const formElement = event.currentTarget;
-    const formData = new FormData(formElement);
-    const cardNumber = String(formData.get("cardNumber") ?? "");
-    const digits = cardNumber.replace(/\D/g, "");
-    const errors = validatePayment({
-      cardNumber,
-      expiry: String(formData.get("expiry") ?? ""),
-      cvv: String(formData.get("cvv") ?? ""),
-      cardholder: String(formData.get("cardholder") ?? ""),
-    });
-
-    setFieldErrors(errors);
-    const invalidField = (
-      ["cardNumber", "expiry", "cvv", "cardholder"] as const
-    ).find((field) => errors[field]);
-    if (invalidField) {
-      const element = formElement.elements.namedItem(invalidField);
-      if (element instanceof HTMLInputElement) element.focus();
-      return;
-    }
-
-    onSubmit({
-      cardBrand: detectCardBrand(digits),
-      cardEnding: digits.slice(-4),
-      simulateDecline: digits === "4000000000000002",
-    });
-  }
-
-  function clearFieldError(field: PaymentField) {
-    setFieldErrors((previous) => {
-      if (!previous[field]) return previous;
-      const next = { ...previous };
-      delete next[field];
-      return next;
-    });
-  }
-
+}: {
+  amount: number;
+  isProcessing: boolean;
+  onCancel: () => void;
+  onSubmit: (payment: PaymentSubmission) => void;
+}) {
   return (
     <section className="payment-card" aria-labelledby="payment-title">
       <div className="payment-heading">
-        <h1 id="payment-title">Card payment</h1>
+        <h1 id="payment-title">Pay by card</h1>
         <svg
           className="lock-icon"
           viewBox="0 0 24 24"
@@ -103,69 +48,59 @@ export function PaymentForm({
         </div>
       </div>
 
-      <form className="payment-form" onSubmit={handleSubmit} noValidate>
+      <form
+        className="payment-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          onSubmit({
+            phone: String(form.get("phone")),
+            address: String(form.get("address")),
+            city: String(form.get("city")),
+          });
+        }}
+      >
         <TextField
-          label="Card number"
-          name="cardNumber"
-          type="text"
-          inputMode="numeric"
-          autoComplete="cc-number"
-          placeholder="1234 5678 9012 3456"
-          maxLength={23}
+          label="Billing address"
+          name="address"
+          autoComplete="street-address"
+          maxLength={150}
+          required
           readOnly={isProcessing}
-          error={fieldErrors.cardNumber}
-          hint="Use a 13–19 digit card number."
-          onChange={() => clearFieldError("cardNumber")}
         />
-
         <div className="field-row">
           <TextField
-            label="Expiry"
-            name="expiry"
-            type="text"
-            inputMode="numeric"
-            autoComplete="cc-exp"
-            placeholder="MM / YY"
-            maxLength={7}
+            label="City"
+            name="city"
+            autoComplete="address-level2"
+            required
+            maxLength={150}
             readOnly={isProcessing}
-            error={fieldErrors.expiry}
-            onChange={() => clearFieldError("expiry")}
           />
           <TextField
-            label="CVV"
-            name="cvv"
-            type="password"
-            inputMode="numeric"
-            autoComplete="cc-csc"
-            placeholder="3 digits"
-            maxLength={4}
+            label="Phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            minLength={7}
+            maxLength={25}
+            required
             readOnly={isProcessing}
-            error={fieldErrors.cvv}
-            onChange={() => clearFieldError("cvv")}
           />
         </div>
-
-        <TextField
-          label="Name on card"
-          name="cardholder"
-          type="text"
-          autoComplete="cc-name"
-          placeholder="As printed on the card"
-          maxLength={100}
-          readOnly={isProcessing}
-          error={fieldErrors.cardholder}
-          onChange={() => clearFieldError("cardholder")}
-        />
-
-        <button className="pay-button" type="submit" disabled={isProcessing}>
+        <button className="pay-button" disabled={isProcessing}>
           {isProcessing
-            ? "Authorizing..."
-            : `Pay ${formatLkr(amount)}`}
+            ? "Opening PayHere…"
+            : "Continue to PayHere · " + formatLkr(amount)}
         </button>
       </form>
-
-      <button className="cancel-link" type="button" onClick={onCancel}>
-        Cancel and go back to EventHub
+      <button
+        className="cancel-link"
+        type="button"
+        disabled={isProcessing}
+        onClick={onCancel}
+      >
+        Go back to EventHub
       </button>
     </section>
   );

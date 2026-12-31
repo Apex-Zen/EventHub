@@ -15,6 +15,7 @@ Object.assign(process.env, {
   PAYMENT_ORIGIN: "https://offline.invalid",
 });
 import { readFileSync, readdirSync } from "node:fs";
+import { moduleMigration } from "../../module-migrations.mjs";
 import { createRequire } from "node:module";
 const { PGlite } = createRequire(import.meta.url)("@electric-sql/pglite");
 const db = new PGlite();
@@ -34,7 +35,7 @@ await db.exec(
   "create schema auth; create table auth.users(id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;",
 );
 for (const file of readdirSync("database/migrations")
-  .filter((s) => /^00[1-9]|^010/.test(s))
+  .filter(moduleMigration)
   .sort())
   await db.exec(
     readFileSync("database/migrations/" + file, "utf8").replace(
@@ -53,9 +54,7 @@ insert into vendors(vendor_id,user_id,category_id,business_name) values('${vendo
 insert into vendor_services(service_id,vendor_id,service_name,base_price) values('${service}','${vendor}','Band',800000);
 insert into event_vendor_assignments(event_vendor_assignment_id,event_id,vendor_id,service_id,agreed_price,assignment_status) values('${assignment}','${event}','${vendor}','${service}',800000,'confirmed');
 insert into payout_accounts(vendor_id,bank_name,account_holder,encrypted_account_reference) values('${vendor}','test','test','fixture');`);
-await db.exec(
-  "grant usage on schema public to service_role; grant select,insert,update on all tables in schema public to service_role; set role service_role;",
-);
+await db.exec("set role service_role;");
 // Replace only the two Supabase transports. Use actual validators and role guards.
 const modules = {
   "@/lib/supabase/admin":

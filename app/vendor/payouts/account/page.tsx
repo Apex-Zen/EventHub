@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { demoPayoutAccount, payoutAccountUpdatedStore } from './store';
+import {paymentRequest} from '@/services/paymentApi'
 
 const bankOptions = ['Bank of Ceylon', "People's Bank", 'Commercial Bank', 'Hatton National Bank', 'Sampath Bank', 'Seylan Bank', 'National Savings Bank', 'DFCC Bank', 'Nations Trust Bank'];
 
@@ -31,12 +31,17 @@ const errorClass = 'text-xs text-red-600 mt-1';
 const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600';
 
 export default function PayoutAccountPage() {
-  const account = demoPayoutAccount;
-  const updated = payoutAccountUpdatedStore.useValue();
+  type Account={account_holder:string;bank_name:string;is_active:boolean}
+ const [account,setAccount]=useState<Account>()
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ useEffect(()=>{const ctrl=new AbortController()
+ paymentRequest<Account[]>('vendor/payouts/accounts',{signal:ctrl.signal}).then(rows=>setAccount(rows.find(x=>x.is_active)??rows[0])).catch(e=>{if(!ctrl.signal.aborted)setError(e.message)})
+ return ()=>ctrl.abort()},[])
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
-  const failed = !updated;
+  const failed=!!error
 
   useEffect(() => {
     if (!toast) return;
@@ -70,7 +75,8 @@ export default function PayoutAccountPage() {
     };
   }
 
-  function saveAccount() {
+  async function saveAccount() {
+ if(busy)return
     const { bank, accountNumber, confirmAccountNumber } = form;
     const holder = form.holder.trim();
     const branch = form.branch.trim();
@@ -89,13 +95,13 @@ export default function PayoutAccountPage() {
       return;
     }
 
-    if (!payoutAccountUpdatedStore.set(true)) {
-      setToast({ title: 'Demo form not saved', message: 'Browser memory is unavailable. No details were retained.' });
-      return;
-    }
-    setForm(emptyForm);
-    setErrors({});
-    setToast({ title: 'Demo form validated', message: 'The entered bank details were discarded.' });
+    setBusy(true)
+ try{
+ const row=await paymentRequest<Account>('vendor/payouts/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bank,holder,reference:JSON.stringify({branch,accountNumber})})})
+ setAccount(row);setForm(emptyForm);setErrors({});setError('')
+ setToast({title:'Account submitted',message:'Verification is pending.'})
+ }catch(e){setError(e instanceof Error?e.message:'Submission failed')}
+ finally{setBusy(false)}
   }
 
   return (
@@ -106,7 +112,7 @@ export default function PayoutAccountPage() {
         </Link>
         <h1 className="text-3xl font-bold text-ink-900 font-serif mb-1 mt-3">Payout account</h1>
         <p className="text-sm text-ink-600">
-          Demo account settings. Enter fictional details to test validation.
+          Submit your payout account for verification.
         </p>
       </header>
 
@@ -114,11 +120,11 @@ export default function PayoutAccountPage() {
         <div className="min-w-0 lg:col-span-2 space-y-4">
           {failed ? (
             <p className="p-4 bg-red-50 border border-red-100 rounded-sm text-xs text-red-700 leading-relaxed" role="alert">
-              The sample payout for Fonseka anniversary failed. You can update the demo account details below.
+              {error}
             </p>
           ) : (
             <p className="p-4 bg-green-50 border border-green-100 rounded-sm text-xs text-green-700" role="status">
-              Demo details validated and discarded. The sample payout is unchanged.
+              {account?.is_active?'Your payout account is active.':account?'Verification pending.':'A verified bank account is required for payouts.'}
             </p>
           )}
 
@@ -164,7 +170,7 @@ export default function PayoutAccountPage() {
               <input {...inputProps('accountNumber')} type="text" inputMode="numeric"
                 onChange={(event) => updateField('accountNumber', event.target.value)} />
               {errors.accountNumber && <p id="account-number-error" className={errorClass} role="alert">{errors.accountNumber}</p>}
-              <p id="account-number-help" className="mt-1 text-xs text-ink-500">We only show the last 4 digits after saving.</p>
+              <p id="account-number-help" className="mt-1 text-xs text-ink-500">Your account number stays hidden after saving.</p>
             </div>
 
             <div>
@@ -178,7 +184,7 @@ export default function PayoutAccountPage() {
               <Link href="/vendor/payouts" className={`px-5 py-2.5 border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm text-center ${focusClass}`}>
                 Cancel
               </Link>
-              <button type="button" onClick={saveAccount} className={`px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm ${focusClass}`}>
+              <button type="button" disabled={busy} onClick={saveAccount} className={`px-5 py-2.5 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm ${focusClass}`}>
                 Save account
               </button>
             </div>
@@ -189,15 +195,15 @@ export default function PayoutAccountPage() {
           <section className="bg-white p-6 rounded-sm shadow-sm border border-line">
             <h2 className="font-serif font-bold text-lg text-ink-900 mb-4">Current account</h2>
             <dl className="space-y-3 break-words text-sm text-ink-900">
-              <div><dt className="text-xs text-ink-500">Account holder</dt><dd>{account.holder}</dd></div>
-              <div><dt className="text-xs text-ink-500">Bank</dt><dd>{account.bank}</dd></div>
-              <div><dt className="text-xs text-ink-500">Branch</dt><dd>{account.branch}</dd></div>
-              <div><dt className="text-xs text-ink-500">Account number</dt><dd className="font-mono">•••• {account.last4}</dd></div>
+              <div><dt className="text-xs text-ink-500">Account holder</dt><dd>{account?.account_holder??"—"}</dd></div>
+              <div><dt className="text-xs text-ink-500">Bank</dt><dd>{account?.bank_name??"—"}</dd></div>
+              <div><dt className="text-xs text-ink-500">Branch</dt><dd>Private</dd></div>
+              <div><dt className="text-xs text-ink-500">Account number</dt><dd className="font-mono">Hidden</dd></div>
             </dl>
             <span className={`mt-4 inline-block px-2.5 py-1 border rounded-full text-[10px] font-medium ${
               failed ? 'bg-red-50 text-red-700 border-red-100' : 'bg-amber-50 text-amber-700 border-amber-200'
             }`}>
-              {failed ? 'Transfer failed' : 'Demo form validated'}
+              {account?.is_active?'Active':account?'Pending review':'No verified account'}
             </span>
           </section>
 
@@ -207,7 +213,7 @@ export default function PayoutAccountPage() {
               <li>Stage 1 · 20% after the client&apos;s card payment</li>
               <li>Stage 2 · 50% when you check in at the event</li>
               <li>Stage 3 · 30% after event completion</li>
-              <li>Commission is 5–10% depending on your plan.</li>
+              <li>Commission is shown on each released payout.</li>
             </ul>
           </section>
         </div>

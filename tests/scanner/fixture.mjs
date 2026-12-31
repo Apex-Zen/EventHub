@@ -1,3 +1,4 @@
+import { moduleMigration } from "../module-migrations.mjs";
 import { createRequire, registerHooks } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -11,7 +12,7 @@ export async function setup() {
     "create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$ select null::uuid $$;create role anon;create role authenticated;create role service_role bypassrls;",
   );
   for (const f of readdirSync("database/migrations")
-    .filter((x) => /^(00[1-9]|012)_/.test(x))
+    .filter(moduleMigration)
     .sort())
     await db.exec(
       readFileSync("database/migrations/" + f, "utf8").replace(
@@ -36,10 +37,30 @@ export async function setup() {
  from (values ('VALID','paid'),('PENDING','pending'),('REFUND','refunded'),('WRONG','paid'),('CANCEL','cancelled'),('RACE','paid')) v(code,status);
  insert into ticket_order_items(ticket_order_id,tier_id,quantity,unit_price) select ticket_order_id,tier_id,1,100 from ticket_orders join ticket_tiers using(event_id);
  insert into tickets(order_item_id,event_id,tier_id,ticket_code) select order_item_id,event_id,tier_id,order_number from ticket_order_items join ticket_orders using(ticket_order_id);
- grant select,insert,update,delete on all tables in schema public to service_role;set role service_role;`);
+ set role service_role;`);
   globalThis.scannerUser = manager;
   globalThis.scannerDb = {
     async rpc(name, p) {
+      if (name === "guest_manage" || name === "guest_reply") {
+        const values =
+          name === "guest_manage"
+            ? [p.actor, p.ev, p.op, JSON.stringify(p.args)]
+            : [p.digest, p.reply, p.new_pass];
+        try {
+          return {
+            data: (
+              await db.query(
+                name === "guest_manage"
+                  ? "select guest_manage($1,$2,$3,$4) result"
+                  : "select guest_reply($1,$2,$3) result",
+                values,
+              )
+            ).rows[0].result,
+          };
+        } catch (error) {
+          return { error };
+        }
+      }
       if (name !== "scanner_run") throw Error();
       try {
         return {
@@ -64,7 +85,7 @@ export async function setup() {
     "@/lib/supabase/admin":
       "export const createAdminSupabaseClient=()=>globalThis.scannerDb",
     "@/lib/server/auth":
-      'export const requireAuth=async()=>({user_id:globalThis.scannerUser,account_status:"active"})',
+      'export const requireRole=()=>{},requireAnyRole=()=>{},requireAuth=async()=>({user_id:globalThis.scannerUser,account_status:"active"})',
   };
   registerHooks({
     resolve(s, c, next) {
@@ -73,6 +94,7 @@ export async function setup() {
           shortCircuit: true,
           url: "data:text/javascript," + encodeURIComponent(mocks[s]),
         };
+      if (s === "next/server") return next("next/server.js", c);
       if (s.startsWith("@/"))
         return {
           shortCircuit: true,

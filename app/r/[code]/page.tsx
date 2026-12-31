@@ -9,9 +9,13 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function GuestPage({ params }: { params: Promise<{ code: string }> }) {
+export default async function GuestPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
   const { code } = await params;
-  const initial = guestState(code);
+  const initial = await guestState(code);
   if (!initial) notFound();
 
   async function respond(answer: "yes" | "no") {

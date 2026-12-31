@@ -1,177 +1,171 @@
 "use client";
-
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { DashboardPanel } from "@/components/shared/ui/dashboard-panel";
-import type {
-  PaymentEntry,
-  PaymentEventId,
-  PaymentType,
-} from "@/lib/payment-data";
-import { PaymentEventSelector } from "@/components/shared/payments/payment-event-selector";
-import { PaymentSectionNav } from "@/components/shared/payments/payment-section-nav";
-import { PaymentHistoryTable } from "@/components/shared/payments/payment-history-table";
-import { VendorMilestoneList } from "@/components/shared/payments/vendor-milestone-list";
+import type { PaymentEntry, PaymentVendor } from "@/lib/payment-data";
+import { PaymentEventSelector } from "./payment-event-selector";
+import { PaymentSectionNav } from "./payment-section-nav";
+import { PaymentHistoryTable } from "./payment-history-table";
+import { VendorMilestoneList } from "./vendor-milestone-list";
+import {
+  paymentRequest,
+  stageName,
+  useRecords,
+  uuid,
+  type Booking,
+  type Transaction,
+  type Stage,
+} from "@/services/paymentApi";
 
-type VendorMilestoneItem = ComponentProps<typeof VendorMilestoneList>["vendors"][number];
-
-interface ApiEventOption {
-  event_id: string;
-  event_name: string;
-}
-
-export function PaymentProgress({
-  onPayNow,
-}: {
-  activeEvent?: PaymentEventId;
-  onEventChange?: (event: PaymentEventId) => void;
-  onPayNow: (entry: PaymentEntry) => void;
-  paidEvent?: PaymentEventId;
-  paidType?: PaymentType;
-  paymentTime?: string;
-}) {
-  const [events, setEvents] = useState<ApiEventOption[]>([]);
-  const [selectedEventId, setSelectedEventId] = useState<string>("");
-  const [entries, setEntries] = useState<PaymentEntry[]>([]);
-  const [vendors, setVendors] = useState<VendorMilestoneItem[]>([]);
-  const [isLoadingEvents, setIsLoadingEvents] = useState(true);
-  const [isLoadingSummary, setIsLoadingSummary] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
+export function PaymentProgress() {
+  const q = useSearchParams(),
+    router = useRouter();
+  const returned = q.get("paymentId");
+  const [selected, setSelected] = useState(""),
+    [result, setResult] = useState<Transaction>(),
+    [failure, setFailure] = useState("");
   useEffect(() => {
-    let cancelled = false;
-    setIsLoadingEvents(true);
-    setErrorMessage(null);
-
-    fetch("/api/client/events?limit=50")
-      .then(async (res) => {
-        const result = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error(
-            result?.error?.message ??
-              result?.error ??
-              "Could not load your events.",
-          );
-        }
-        if (cancelled) return;
-        const rows: ApiEventOption[] = Array.isArray(result?.data?.events)
-          ? result.data.events
-          : Array.isArray(result?.events)
-            ? result.events
-            : [];
-        setEvents(rows);
-        if (rows.length > 0) {
-          setSelectedEventId(rows[0].event_id);
-        }
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setErrorMessage(
-          err instanceof Error ? err.message : "Could not load your events.",
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingEvents(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedEventId) {
-      setEntries([]);
-      setVendors([]);
-      return;
-    }
-
-    let cancelled = false;
-    setIsLoadingSummary(true);
-    setErrorMessage(null);
-
-    fetch(`/api/client/bookings?limit=50`)
-      .then(async (res) => {
-        const result = await res.json().catch(() => null);
-        if (!res.ok) {
-          setEntries([]);
-          setVendors([]);
-          return;
-        }
-        if (cancelled) return;
-        const bookings: Array<{
-          booking_id: string;
-          packages?: { event_id?: string } | Array<{ event_id?: string }> | null;
-        }> = Array.isArray(result?.data?.bookings) ? result.data.bookings : [];
-
-        const matchedBooking = bookings.find((b) => {
-          const pkg = Array.isArray(b.packages) ? b.packages[0] : b.packages;
-          return pkg?.event_id === selectedEventId;
+    if (!returned || !uuid(returned)) return;
+    const ctrl = new AbortController();
+    let timeout: number | undefined;
+    async function refresh(attempt: number) {
+      try {
+        const data = await paymentRequest<Transaction>("payments/" + returned, {
+          signal: ctrl.signal,
         });
-
-        if (!matchedBooking) {
-          setEntries([]);
-          setVendors([]);
-          return;
-        }
-
-        const payRes = await fetch(
-          `/api/client/bookings/${encodeURIComponent(matchedBooking.booking_id)}/payments`,
-        );
-        const payResult = await payRes.json().catch(() => null);
-        if (cancelled || !payRes.ok || !payResult?.success) {
-          setEntries([]);
-          setVendors([]);
-          return;
-        }
-
-        const allDues: Array<{
-          due_id: string;
-          due_type: string;
-          amount: number;
-          due_date: string | null;
-          due_status: string;
-        }> = Array.isArray(payResult.data?.allDues) ? payResult.data.allDues : [];
-
-        const mappedEntries: PaymentEntry[] = allDues.map((due) => ({
-          id: due.due_id,
-          payment:
-            due.due_type === "deposit_20"
-              ? "Deposit (20%)"
-              : due.due_type === "balance_80"
-                ? "Balance (80%)"
-                : due.due_type,
-          amount: Number(due.amount ?? 0),
-          status: due.due_status === "paid" ? "success" : "pending",
-          time: due.due_date
-            ? new Date(due.due_date).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-              })
-            : "—",
-          action: due.due_status === "paid" ? "download" : "pay",
-        }));
-
-        setEntries(mappedEntries);
-        setVendors([]);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setEntries([]);
-        setVendors([]);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingSummary(false);
-      });
-
+        if (ctrl.signal.aborted) return;
+        setResult(data);
+        if (
+          ["processing", "pending"].includes(data.payment_status) &&
+          attempt < 15
+        )
+          timeout = window.setTimeout(() => refresh(attempt + 1), 4000);
+      } catch {
+        if (!ctrl.signal.aborted)
+          setFailure(
+            "Unable to confirm payment. Check your history before retrying.",
+          );
+      }
+    }
+    void refresh(0);
     return () => {
-      cancelled = true;
+      ctrl.abort();
+      window.clearTimeout(timeout);
     };
-  }, [selectedEventId]);
-
+  }, [returned]);
+  const refresh = result?.payment_status ?? "";
+  const bookings = useRecords<Booking>("payments/events?state=" + refresh);
+  const events = bookings.items,
+    isLoadingEvents = bookings.loading;
+  const current =
+    events.find(
+      (b) =>
+        b.booking_id === (selected || result?.booking_id || q.get("bookingId")),
+    ) || events[0];
+  const selectedEventId = current?.booking_id ?? "";
+  const history = useRecords<Transaction>(
+    current
+      ? "payments/history?bookingId=" + selectedEventId + "&state=" + refresh
+      : "",
+  );
+  const stages = useRecords<Stage>(
+    current ? "payments/events/" + current.event_id + "/milestones" : "",
+  );
+  const isLoadingSummary = history.loading || stages.loading;
+  const errorMessage =
+    bookings.error || history.error || stages.error || failure;
+  const entries: PaymentEntry[] = history.items.map((t) => ({
+    id: t.payment_id,
+    payment: stageName(t.due_type),
+    amount: t.amount,
+    status:
+      t.payment_status === "succeeded"
+        ? "success"
+        : ["failed", "cancelled", "refunded"].includes(t.payment_status)
+          ? "failed"
+          : "pending",
+    label: t.payment_status,
+    time: new Date(t.paid_at || t.initiated_at).toLocaleString(),
+    action:
+      t.payment_status === "succeeded" && t.receipt_number
+        ? "download"
+        : "none",
+    href: "/api/payments/" + t.payment_id + "/receipt",
+  }));
+  if (
+    current &&
+    !history.error &&
+    !["disputed", "cancelled"].includes(current.booking_status) &&
+    current.event_status !== "cancelled"
+  ) {
+    for (const type of ["deposit", "balance"] as const) {
+      const due = type === "deposit" ? "deposit_20" : "balance_80";
+      const stage = current.dues?.find((d) => d.due_type === due);
+      const attempts = history.items.filter((t) => t.due_type === due);
+      if (
+        (stage && !["pending", "overdue"].includes(stage.due_status)) ||
+        attempts.some(
+          (t) => !["cancelled", "failed"].includes(t.payment_status),
+        )
+      )
+        continue;
+      const enabled =
+        type === "deposit"
+          ? current.paid === 0
+          : current.paid === current.deposit;
+      const retry = attempts[0]?.payment_id;
+      entries.push({
+        id: type,
+        payment: stageName(due),
+        amount: current[type],
+        status: "pending",
+        time: stage?.due_date
+          ? "Due " + new Date(stage.due_date).toLocaleDateString()
+          : "—",
+        action: enabled ? "pay" : "none",
+        href:
+          "/card-payment?bookingId=" +
+          selectedEventId +
+          "&type=" +
+          type +
+          (retry ? "&retry=" + retry : ""),
+      });
+    }
+  }
+  const grouped = new Map<string, PaymentVendor>();
+  for (const row of stages.items) {
+    const vendor: PaymentVendor = grouped.get(
+      row.event_vendor_assignment_id,
+    ) ?? {
+      name: row.business_name,
+      amount: row.agreed_price,
+      icon: "•",
+      stages: [],
+    };
+    vendor.stages.push({
+      name: row.milestone_name,
+      percent: row.percentage,
+      amount: row.amount,
+      status: row.milestone_status === "released" ? "Released" : "Held",
+      detail: row.milestone_status,
+    });
+    grouped.set(row.event_vendor_assignment_id, vendor);
+  }
+  const vendors = [...grouped.values()];
+  const onPayNow = (entry: PaymentEntry) => {
+    if (entry.href) router.push(entry.href);
+  };
   return (
     <div className="payments-dashboard">
       <h1 className="dashboard-title">Payments</h1>
       <PaymentSectionNav />
+      {returned && (
+        <p role="status">
+          {result
+            ? "Payment status: " + result.payment_status
+            : failure || "Checking payment status…"}
+        </p>
+      )}
 
       {errorMessage && (
         <div
@@ -192,11 +186,11 @@ export function PaymentProgress({
         <>
           <PaymentEventSelector
             events={events.map((ev) => ({
-              value: ev.event_id,
-              label: ev.event_name,
+              value: ev.booking_id,
+              label: ev.event_name + " · " + ev.booking_number,
             }))}
             value={selectedEventId}
-            onChange={(eventId) => setSelectedEventId(eventId)}
+            onChange={(eventId) => setSelected(eventId)}
           />
 
           <DashboardPanel

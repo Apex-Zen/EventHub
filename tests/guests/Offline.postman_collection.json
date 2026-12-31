@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "EventHub guest to gate offline",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create local invitation",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/client/events/11111111-1111-4111-8111-111111111111/guests",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"code\",pm.response.json().data.code)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read invitation",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/guests/invitation",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\":\"{{code}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Accept",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/guests/rsvp",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\":\"{{code}}\",\"answer\":\"yes\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"pass\",pm.response.json().data.pass)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Move fixture to event day",
+      "request": {
+        "url": "http://127.0.0.1:47832/local/event-day",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Issue gate link",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/scanner/events/PRIV/links",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"token\",pm.response.json().path.split(\"token=\")[1])"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admit guest",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"PRIV\",\"code\":\"{{pass}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.expect(pm.response.json().reason).to.eql(\"valid\")"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/scanner/scan",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"PRIV\",\"code\":\"{{pass}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.expect(pm.response.json().reason).to.eql(\"already_used\")"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check attendance",
+      "request": {
+        "url": "http://127.0.0.1:47832/api/client/events/11111111-1111-4111-8111-111111111111/guests",
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.expect(pm.response.json().data.items[0].admitted_at).to.be.ok"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
