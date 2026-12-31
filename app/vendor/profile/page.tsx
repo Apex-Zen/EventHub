@@ -57,7 +57,7 @@ export default function VendorProfile() {
             {/* Text Details */}
             <div className="text-white mb-2">
               <p className="text-xs font-bold tracking-wider uppercase mb-1 text-gray-300">{[category, form.district].filter(Boolean).join(' • ')}</p>
-              <h2 className="text-5xl font-bold mb-2 tracking-wide">{form.businessName}</h2>
+              <h2 className="text-5xl font-bold font-serif mb-2 tracking-wide">{form.businessName}</h2>
               <p className="text-sm text-gray-200">{form.contactName} • ★ 4.8 • 62 reviews</p>
             </div>
           </div>
