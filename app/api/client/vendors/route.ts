@@ -2,7 +2,7 @@ import { requireAnyRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { parsePagination } from "@/lib/server/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -35,12 +35,12 @@ export async function GET(request: Request) {
       );
     }
 
-    const supabase = await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
     // Exclude vendors explicitly marked booked/unavailable on eventDate.
     let unavailableVendorIds: string[] = [];
     if (eventDate) {
-      const { data: unavailRows } = await supabase
+      const { data: unavailRows } = await admin
         .from("vendor_availability")
         .select("vendor_id")
         .eq("available_date", eventDate)
@@ -48,15 +48,21 @@ export async function GET(request: Request) {
       unavailableVendorIds = (unavailRows ?? []).map((r) => r.vendor_id);
     }
 
-    let query = supabase
+    const verifiedOnly = searchParams.get("verifiedOnly") === "true";
+    let query = admin
       .from("vendors")
       .select(
         "vendor_id, category_id, business_name, description, district, verification_status, service_categories(category_name), vendor_services(service_id, service_name, base_price, is_active)",
         { count: "exact" },
       )
-      .eq("verification_status", "verified")
       .order("business_name", { ascending: true })
       .range(offset, offset + limit - 1);
+
+    if (verifiedOnly) {
+      query = query.eq("verification_status", "verified");
+    } else {
+      query = query.not("verification_status", "in", "(rejected,blacklisted)");
+    }
 
     if (district) {
       query = query.ilike("district", district);
@@ -74,7 +80,17 @@ export async function GET(request: Request) {
 
     const { data, count, error } = await query;
     if (error) {
-      throw new AppError("Failed to fetch vendors.", 500, "INTERNAL_ERROR");
+      console.error("[GET /api/client/vendors] query error:", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new AppError(
+        `Failed to fetch vendors (${error.code}: ${error.message}).`,
+        500,
+        "INTERNAL_ERROR",
+      );
     }
 
     const vendors = (data ?? []).filter((vendor) => {

@@ -71,6 +71,7 @@ function ChooseVendorsPageContent() {
   const [vendorsError, setVendorsError] = useState<string | null>(null);
   const [filterState, setFilterState] = useState<FilterState>(initialFilterState);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filtersCleared, setFiltersCleared] = useState(false);
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
   const guestCount = parsePositiveInteger(searchParams.get('guests'), 250);
   const budget = parsePositiveNumber(searchParams.get('budget'), 1500000);
@@ -87,14 +88,17 @@ function ChooseVendorsPageContent() {
     );
 
     const apiParams = new URLSearchParams();
-    if (district) apiParams.set('district', district);
-    if (date) apiParams.set('date', date);
-    if (budget > 0) apiParams.set('budget', String(budget));
+    if (!filtersCleared) {
+      if (district) apiParams.set('district', district);
+      if (date) apiParams.set('date', date);
+      if (budget > 0) apiParams.set('budget', String(budget));
+    }
 
     setIsLoadingVendors(true);
     setVendorsError(null);
 
-    fetch(`/api/client/vendors?${apiParams.toString()}`)
+    const qs = apiParams.toString();
+    fetch(`/api/client/vendors${qs ? `?${qs}` : ''}`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok || !result?.success) {
@@ -153,7 +157,7 @@ function ChooseVendorsPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [district, date, budget, searchParams]);
+  }, [district, date, budget, filtersCleared, searchParams]);
   const eventDate = new Date(`${date}T00:00:00`);
   const formattedDate = Number.isNaN(eventDate.getTime())
     ? date
@@ -255,6 +259,7 @@ function ChooseVendorsPageContent() {
 
   const handleResetFilters = () => {
     setSearchQuery('');
+    setFiltersCleared(true);
     setFilterState({
       categories: [],
       fourStarsOnly: false,
