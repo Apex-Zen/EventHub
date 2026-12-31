@@ -32,7 +32,7 @@ const ALL_CATEGORY_IDS = ['photography', 'catering', 'decoration', 'sound-lighti
 
 const initialFilterState: FilterState = {
   categories: ['photography', 'catering', 'decoration'],
-  fourStarsOnly: true,
+  fourStarsOnly: false,
   sort: 'best-match',
 };
 

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   PlanEventHeader,
   EventDetailsForm,
@@ -9,19 +9,28 @@ import {
   EventDetailsFormData,
 } from '@/components/client/events/create';
 
-export default function CreatePrivateEventPage() {
+function CreatePrivateEventContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [formData, setFormData] = useState<EventDetailsFormData>({
-    eventType: 'Wedding',
-    targetDate: '2026-12-12',
-    timeSlot: 'Night',
-    district: 'Colombo',
-    expectedAttendance: 250,
-    totalBudget: 1500000,
-  });
+  const parsePositiveNumber = (value: string | null, fallback: number) => {
+    if (!value) return fallback;
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
 
-  const [draftEventId, setDraftEventId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<EventDetailsFormData>(() => ({
+    eventType: searchParams.get('eventType') ?? '',
+    targetDate: searchParams.get('date') ?? '',
+    timeSlot: (searchParams.get('timeSlot') ?? '') as EventDetailsFormData['timeSlot'],
+    district: searchParams.get('district') ?? '',
+    expectedAttendance: parsePositiveNumber(searchParams.get('guests'), 250),
+    totalBudget: parsePositiveNumber(searchParams.get('budget'), 1500000),
+  }));
+
+  const [draftEventId, setDraftEventId] = useState<string | null>(
+    searchParams.get('eventId') || searchParams.get('draft') || null
+  );
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'info' | 'error';
@@ -113,6 +122,13 @@ export default function CreatePrivateEventPage() {
     };
 
       const handleFindVendors = (data: EventDetailsFormData) => {
+        if (!data.eventType || !data.district || !data.targetDate || !data.timeSlot) {
+          showNotification(
+            'error',
+            'Please select an event type, target date, time slot, and district before finding vendors.'
+          );
+          return;
+        }
         setFormData(data);
 
         // Build query string so the vendor page can read event context
@@ -135,15 +151,13 @@ export default function CreatePrivateEventPage() {
           <PlanEventHeader currentStep={1} />
 
           {/* Temporary feedback banner for mock actions */}
-          {notification && (
+          {notification && notification.type !== 'error' && (
             <div
-              role={notification.type === 'error' ? 'alert' : 'status'}
+              role="status"
               className={`mb-6 p-4 rounded-lg text-sm font-medium transition-all ${
                 notification.type === 'success'
                   ? 'bg-[var(--color-primary-tint)] text-[var(--color-primary)] border border-[var(--color-primary)]/20'
-                  : notification.type === 'error'
-                    ? 'bg-red-50 text-red-700 border border-red-200'
-                    : 'bg-gray-100 text-[var(--color-ink)] border border-gray-200'
+                  : 'bg-gray-100 text-[var(--color-ink)] border border-gray-200'
               }`}
             >
               {notification.message}
@@ -159,6 +173,7 @@ export default function CreatePrivateEventPage() {
                 onSaveDraft={handleSaveDraft}
                 onFindVendors={handleFindVendors}
                 isSavingDraft={isSavingDraft}
+                errorMessage={notification?.type === 'error' ? notification.message : null}
               />
             </div>
 
@@ -170,4 +185,18 @@ export default function CreatePrivateEventPage() {
         </div>
       );
     }
+
+export default function CreatePrivateEventPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 md:p-8 max-w-7xl mx-auto text-sm text-[var(--ink-muted)]">
+          Loading event details…
+        </div>
+      }
+    >
+      <CreatePrivateEventContent />
+    </Suspense>
+  );
+}
 

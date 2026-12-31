@@ -17,6 +17,7 @@ interface EventDetailsFormProps {
   onSaveDraft?: (data: EventDetailsFormData) => void;
   onFindVendors?: (data: EventDetailsFormData) => void;
   isSavingDraft?: boolean;
+  errorMessage?: string | null;
 }
 
 const defaultFormData: EventDetailsFormData = {
@@ -33,6 +34,7 @@ export default function EventDetailsForm({
   onSaveDraft,
   onFindVendors,
   isSavingDraft = false,
+  errorMessage = null,
 }: EventDetailsFormProps) {
   const [formData, setFormData] = useState<EventDetailsFormData>({
     ...defaultFormData,
@@ -167,9 +169,18 @@ export default function EventDetailsForm({
           <line x1="10" y1="6" x2="10.01" y2="6" />
         </svg>
         <p className="text-sm text-[var(--color-ink)]">
-          Matching uses district, budget and the vendor diary. Booked or blocked dates are hidden.
+          Past dates are disabled. Vendor availability is checked when matching vendors.
         </p>
       </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
+          {errorMessage}
+        </div>
+      )}
 
       {/* Form Actions */}
       <div className="flex items-center justify-end gap-6 pt-4">
