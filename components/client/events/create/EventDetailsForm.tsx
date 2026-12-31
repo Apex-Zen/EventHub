@@ -41,6 +41,15 @@ export default function EventDetailsForm({
     ...initialData,
   });
 
+  // Sync form state when async draft data arrives
+  useEffect(() => {
+    if (!initialData) return;
+    setFormData((prev) => ({
+      ...prev,
+      ...initialData,
+    }));
+  }, [initialData]);
+
   // Safely initialize today's date after mounting on the client side
   useEffect(() => {
     if (!initialData?.targetDate && !formData.targetDate) {

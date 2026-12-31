@@ -11,7 +11,6 @@ import {
   WaitingStatusLegend,
   WaitingVendorItem,
 } from '@/components/client/events/waiting';
-import { defaultMockVendors } from '@/components/client/vendors';
 import { isPaymentEventId } from '@/lib/payment-data';
 
 function parsePositiveNumber(value: string | null, fallback: number): number {
@@ -38,50 +37,12 @@ function WaitingForVendorsPageContent() {
   const searchString = searchParams.toString();
   const backHref = `/client/events${searchString ? `?${searchString}` : ''}`;
 
-  // Initial mock vendors mapped from selection or default mock status
-  const initialVendors = useMemo<WaitingVendorItem[]>(() => {
-    const vendorParam = searchParams.get('vendors');
-    const selectedIds = vendorParam !== null
-      ? new Set(vendorParam.split(',').map((id) => id.trim()))
-      : new Set(['1', '3', '4']); // default mock selected vendors
-
-    return defaultMockVendors
-      .filter((v) => selectedIds.has(v.id))
-      .map((v) => {
-        const isPerGuest = v.pricePerGuest;
-        const calculatedPrice = isPerGuest ? v.basePrice * guestCount : v.basePrice;
-        const formattedPrice = `LKR ${calculatedPrice.toLocaleString()}`;
-
-        // Default mock status matching wireframe:
-        // ID 1 (Lens & Light Studio) -> Accepted
-        // ID 3 (Ceylon Spice Caterers) -> Accepted
-        // ID 4 (Bloom Decor) -> Rejected
-        // Others -> Waiting
-        let status: 'Accepted' | 'Rejected' | 'Waiting' | 'Expired' = 'Waiting';
-        if (v.id === '1' || v.id === '3') {
-          status = 'Accepted';
-        } else if (v.id === '4') {
-          status = 'Rejected';
-        }
-
-        return {
-          id: v.id,
-          name: v.name,
-          category: v.category,
-          priceFormatted: formattedPrice,
-          priceValue: calculatedPrice,
-          status,
-          image: v.imageSrc,
-        };
-      });
-  }, [searchParams, guestCount]);
-
-  const [vendors, setVendors] = useState<WaitingVendorItem[]>(initialVendors);
+  const [vendors, setVendors] = useState<WaitingVendorItem[]>([]);
   const [responseDeadline, setResponseDeadline] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [timeRemainingLabel, setTimeRemainingLabel] = useState<string>('48 h 0 m');
+  const [timeRemainingLabel, setTimeRemainingLabel] = useState<string>('—');
 
   useEffect(() => {
     let cancelled = false;

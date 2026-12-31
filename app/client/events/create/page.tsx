@@ -31,6 +31,49 @@ function CreatePrivateEventContent() {
   const [draftEventId, setDraftEventId] = useState<string | null>(
     searchParams.get('eventId') || searchParams.get('draft') || null
   );
+
+  useEffect(() => {
+    const draftId = searchParams.get('draft') || searchParams.get('eventId');
+    if (!draftId || draftId === '1') return;
+    let cancelled = false;
+
+    const inferTimeSlot = (
+      startTime: string | null,
+      endTime: string | null
+    ): EventDetailsFormData['timeSlot'] => {
+      const s = (startTime ?? '').slice(0, 5);
+      const e = (endTime ?? '').slice(0, 5);
+      if (s === '08:00' && e === '22:00') return 'Full Day' as EventDetailsFormData['timeSlot'];
+      if (s === '08:00') return 'Morning' as EventDetailsFormData['timeSlot'];
+      if (s === '13:00') return 'Afternoon' as EventDetailsFormData['timeSlot'];
+      if (s === '18:00') return 'Night' as EventDetailsFormData['timeSlot'];
+      return '' as EventDetailsFormData['timeSlot'];
+    };
+
+    fetch(`/api/client/events/${encodeURIComponent(draftId)}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        const ev = json?.data?.event;
+        if (cancelled || !ev) return;
+        setDraftEventId(ev.event_id);
+        setFormData({
+          eventType: ev.event_type ?? '',
+          targetDate: ev.event_date ?? '',
+          timeSlot: inferTimeSlot(ev.start_time, ev.end_time),
+          district: ev.district ?? '',
+          expectedAttendance: Number(ev.expected_attendees ?? 250),
+          totalBudget: Number(ev.total_budget ?? 1500000),
+        });
+      })
+      .catch(() => {
+        // Keep current form state if draft fetch fails.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'info' | 'error';

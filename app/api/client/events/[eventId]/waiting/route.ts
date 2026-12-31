@@ -82,6 +82,19 @@ export async function GET(
         .eq("package_id", latestPackage.package_id),
     ]);
 
+    if (requestsRes.error || itemsRes.error) {
+      console.error("[GET /api/client/events/[eventId]/waiting] query error:", {
+        requestsError: requestsRes.error,
+        itemsError: itemsRes.error,
+      });
+    }
+
+    console.info("[GET /api/client/events/[eventId]/waiting]", {
+      eventId,
+      packageId: latestPackage.package_id,
+      requestCount: requestsRes.data?.length ?? 0,
+    });
+
     const itemsByVendor = new Map<string, number>();
     for (const item of itemsRes.data ?? []) {
       const prev = itemsByVendor.get(item.vendor_id) ?? 0;
@@ -162,11 +175,16 @@ export async function GET(
     });
 
     const deposit20 = Math.round(acceptedTotal * 0.2);
+    const fallbackDeadline = latestPackage.created_at
+      ? new Date(
+          new Date(latestPackage.created_at).getTime() + 48 * 60 * 60 * 1000,
+        ).toISOString()
+      : null;
 
     return apiOk({
       event,
       sentAt: latestPackage.created_at,
-      responseDeadline: earliestDeadline,
+      responseDeadline: earliestDeadline ?? fallbackDeadline,
       vendors,
       acceptedTotal,
       deposit20,

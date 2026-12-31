@@ -72,7 +72,44 @@ export default function EventListItem({
       {/* Status & Action Right Side */}
       <div className="flex items-center gap-4 sm:gap-5 flex-shrink-0">
         <StatusBadge text={event.statusText} variant={event.statusVariant} />
-        <button type="button" className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)]" onClick={openEvent}>Open</button>
+        {event.isDraft ? (
+          <button
+            type="button"
+            className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)]"
+            onClick={openEvent}
+          >
+            Open
+          </button>
+        ) : event.statusText.toLowerCase() === 'submitted' ? (
+          <>
+            <Link
+              href={`/client/events/${encodeURIComponent(event.id)}/cancel`}
+              className="text-sm font-medium text-red-600 hover:text-red-700 no-underline"
+            >
+              Cancel
+            </Link>
+            <Link
+              href={`/client/events/${encodeURIComponent(event.id)}/waiting`}
+              className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline"
+            >
+              Open
+            </Link>
+          </>
+        ) : event.statusText.toLowerCase() === 'cancelled' ? (
+          <Link
+            href={`/client/events/${encodeURIComponent(event.id)}/cancel`}
+            className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline"
+          >
+            Open
+          </Link>
+        ) : (
+          <Link
+            href={`/client/events/${encodeURIComponent(event.id)}`}
+            className="text-sm font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] no-underline"
+          >
+            Open
+          </Link>
+        )}
         <dialog ref={dialog} aria-label={event.title} className="m-auto max-w-md p-6 rounded-lg shadow-lg backdrop:bg-black/40">
           <h3 className="font-serif text-xl">{event.title}</h3>
           <p className="my-3">{event.subtitle}</p>
