@@ -7768,7 +7768,11 @@ a {
 [data-vendor-layout] h4,
 [data-vendor-layout] h5,
 [data-vendor-layout] h6 {
-  font-family: var(--font-playfair-display), serif;
+  /* Let Tailwind utilities and inherited UI typography win over global headings. */
+  font-family: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
 }
 
 [data-vendor-layout] .font-mono {

@@ -22,7 +22,7 @@ export default async function DashboardPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header Section */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, {dashboard.userName}</h1>
+        <h1 className="text-3xl font-bold font-serif text-gray-900">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, {dashboard.userName}</h1>
         <p className="text-sm text-gray-500 mt-1">{new Date(today).toLocaleDateString("en-GB",{dateStyle:"full",timeZone:"UTC"})}</p>
       </div>
 
