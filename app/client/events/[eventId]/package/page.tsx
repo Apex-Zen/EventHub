@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   PackageVendorsTable,
@@ -8,7 +8,6 @@ import {
   PackageVendor,
 } from '@/components/client/events/package';
 import BookingStepper from '@/components/client/events/BookingStepper';
-import { defaultMockVendors } from '@/components/client/vendors';
 
 // Default service options & initial services by category
 const CATEGORY_SERVICES: Record<string, { defaultService: string; options: string[] }> = {
@@ -69,49 +68,102 @@ function BuildPackagePageContent() {
         year: 'numeric',
       });
 
-  // Resolve which vendors were selected:
-  // 1. From searchParams `vendors` (comma-separated IDs) if present
-  // 2. Otherwise default to vendors where isAdded is true
-  const initialPackageVendors = useMemo<PackageVendor[]>(() => {
-    const hasVendorParam = searchParams.has('vendors');
-    const vendorParam = searchParams.get('vendors') ?? '';
-    const selectedVendors = hasVendorParam
-      ? defaultMockVendors.filter((v) =>
-          vendorParam
-            .split(',')
-            .map((id) => id.trim())
-            .includes(v.id)
-        )
-      : defaultMockVendors.filter((v) => v.isAdded);
-
-    return selectedVendors.map((v) => {
-      const serviceConfig = getServiceConfig(v.category);
-      const isPerGuest = v.pricePerGuest;
-      const calculatedPrice = isPerGuest ? v.basePrice * guestCount : v.basePrice;
-      const quantityDisplay = isPerGuest ? `${guestCount} guests` : '1';
-
-      return {
-        id: v.id,
-        name: v.name,
-        category: v.category,
-        image: v.imageSrc,
-        service: serviceConfig.defaultService,
-        serviceOptions: serviceConfig.options,
-        quantityDisplay,
-        price: calculatedPrice,
-      };
-    });
-  }, [searchParams, guestCount]);
-
-  const [vendors, setVendors] = useState<PackageVendor[]>(initialPackageVendors);
+  const [vendors, setVendors] = useState<PackageVendor[]>([]);
+  const [vendorServicePrices, setVendorServicePrices] = useState<
+    Record<string, Record<string, number>>
+  >({});
   const removedVendorIds = useRef(new Set<string>());
 
-  // Sync state if searchParams change
   useEffect(() => {
-    setVendors(
-      initialPackageVendors.filter((vendor) => !removedVendorIds.current.has(vendor.id))
-    );
-  }, [initialPackageVendors]);
+    const vendorParam = searchParams.get('vendors') ?? '';
+    const selectedIds = vendorParam
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+
+    if (selectedIds.length === 0) {
+      setVendors([]);
+      return;
+    }
+
+    let cancelled = false;
+    const selectedSet = new Set(selectedIds);
+
+    fetch('/api/client/vendors?limit=100')
+      .then(async (res) => {
+        if (!res.ok) return;
+        const result = await res.json();
+        if (cancelled || !result?.success) return;
+        const rows = Array.isArray(result.data?.vendors) ? result.data.vendors : [];
+        const priceMap: Record<string, Record<string, number>> = {};
+
+        const mapped: PackageVendor[] = rows
+          .filter((row: { vendor_id: string }) => selectedSet.has(row.vendor_id))
+          .filter((row: { vendor_id: string }) => !removedVendorIds.current.has(row.vendor_id))
+          .map(
+            (row: {
+              vendor_id: string;
+              business_name: string;
+              service_categories?:
+                | { category_name?: string }
+                | Array<{ category_name?: string }>
+                | null;
+              vendor_services?: Array<{
+                service_name?: string;
+                base_price?: number;
+                is_active?: boolean;
+              }>;
+            }) => {
+              const catRef = row.service_categories;
+              const categoryName = Array.isArray(catRef)
+                ? catRef[0]?.category_name ?? 'Other'
+                : catRef?.category_name ?? 'Other';
+
+              const activeServices = (row.vendor_services ?? []).filter(
+                (s) => s.is_active !== false && s.service_name,
+              );
+              const serviceConfig = getServiceConfig(categoryName);
+              const serviceOptions =
+                activeServices.length > 0
+                  ? activeServices.map((s) => String(s.service_name))
+                  : serviceConfig.options;
+
+              const perServicePrices: Record<string, number> = {};
+              for (const s of activeServices) {
+                perServicePrices[String(s.service_name)] = Number(s.base_price ?? 0);
+              }
+              priceMap[row.vendor_id] = perServicePrices;
+
+              const defaultService = serviceOptions[0] ?? serviceConfig.defaultService;
+              const defaultPrice =
+                activeServices.length > 0
+                  ? Number(activeServices[0].base_price ?? 0)
+                  : 0;
+
+              return {
+                id: row.vendor_id,
+                name: row.business_name,
+                category: categoryName,
+                image: '/vendor-images/placeholder.jpg',
+                service: defaultService,
+                serviceOptions,
+                quantityDisplay: '1',
+                price: defaultPrice,
+              };
+            },
+          );
+
+        setVendorServicePrices(priceMap);
+        setVendors(mapped);
+      })
+      .catch(() => {
+        if (!cancelled) setVendors([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
 
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -150,8 +202,17 @@ function BuildPackagePageContent() {
   };
 
   const handleServiceChange = (id: string, newService: string) => {
+    const nextPrice = vendorServicePrices[id]?.[newService];
     setVendors((prev) =>
-      prev.map((v) => (v.id === id ? { ...v, service: newService } : v))
+      prev.map((v) =>
+        v.id === id
+          ? {
+              ...v,
+              service: newService,
+              price: nextPrice !== undefined ? nextPrice : v.price,
+            }
+          : v,
+      ),
     );
   };
 
@@ -180,15 +241,64 @@ function BuildPackagePageContent() {
     }
   };
 
+  const UUID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  const mapTimeSlot = (slot: string): { startTime: string; endTime: string } => {
+    switch (slot) {
+      case 'Morning':
+        return { startTime: '08:00', endTime: '12:00' };
+      case 'Afternoon':
+        return { startTime: '13:00', endTime: '17:00' };
+      case 'Full Day':
+        return { startTime: '08:00', endTime: '22:00' };
+      case 'Night':
+      default:
+        return { startTime: '18:00', endTime: '23:00' };
+    }
+  };
+
   const handleSendPackageRequest = async () => {
     setIsSending(true);
     setSubmitError(null);
     try {
+      let targetEventId = eventId;
+
+      // If arriving from Create Event without saving a draft first (e.g. eventId === "1"),
+      // persist the event first to obtain a real UUID.
+      if (!UUID_RE.test(targetEventId)) {
+        const { startTime, endTime } = mapTimeSlot(timeSlot);
+        const createRes = await fetch('/api/client/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventName: `${eventType} - ${district}`,
+            eventType,
+            eventVisibility: 'private',
+            eventDate: date,
+            startTime,
+            endTime,
+            district,
+            expectedAttendees: guestCount,
+            totalBudget: budget,
+            eventStatus: 'submitted',
+          }),
+        });
+        const createJson = await createRes.json().catch(() => null);
+        if (!createRes.ok || !createJson?.success || !createJson.data?.event?.event_id) {
+          setSubmitError(
+            createJson?.error?.message ?? 'Could not create event before sending package request.'
+          );
+          return;
+        }
+        targetEventId = createJson.data.event.event_id;
+      }
+
       const response = await fetch('/api/client/package-requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId,
+          eventId: targetEventId,
           message,
           items: vendors.map((v) => ({
             vendorId: v.id,
@@ -208,7 +318,7 @@ function BuildPackagePageContent() {
       const remainingIds = vendors.map((v) => v.id);
       currentParams.set('vendors', remainingIds.join(','));
       const query = currentParams.toString();
-      router.push(`/client/events/${encodeURIComponent(eventId)}/waiting${query ? `?${query}` : ''}`);
+      router.push(`/client/events/${encodeURIComponent(targetEventId)}/waiting${query ? `?${query}` : ''}`);
     } catch {
       setSubmitError('Network error while sending package request.');
     } finally {

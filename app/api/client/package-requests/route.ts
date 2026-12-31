@@ -2,7 +2,7 @@ import { requireAnyRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { parseJsonBody, requireUuid } from "@/lib/server/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     requireAnyRole(user, ["client", "event_manager"]);
 
     const body = await parseJsonBody(request);
-    const supabase = await createServerSupabaseClient();
+    const supabase = createAdminSupabaseClient();
     const isManager = user.roles.includes("event_manager");
     const responseDeadline = new Date(
       Date.now() + FORTY_EIGHT_HOURS_MS,
@@ -44,7 +44,17 @@ export async function POST(request: Request) {
         .maybeSingle();
 
       if (eventError) {
-        throw new AppError("Failed to validate event.", 500, "INTERNAL_ERROR");
+        console.error("[POST /api/client/package-requests] event error:", {
+          code: eventError.code,
+          message: eventError.message,
+          details: eventError.details,
+          hint: eventError.hint,
+        });
+        throw new AppError(
+          `Failed to validate event (${eventError.code}: ${eventError.message}).`,
+          500,
+          "INTERNAL_ERROR",
+        );
       }
       if (!eventRow) {
         throw new AppError("Event not found.", 404, "NOT_FOUND");
