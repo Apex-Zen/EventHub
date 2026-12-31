@@ -36,7 +36,7 @@ export async function pricingResponse(request: Request, operation: () => Promise
     if ((write || expected !== null) && expected !== user.vendor_id) {
       throw new AppError("Vendor session changed. Reload pricing.", 409, "CONFLICT");
     }
-    if (write && request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    if (write && request.method !== "DELETE" && request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
       throw new AppError("Expected JSON.", 415, "BAD_REQUEST");
     }
     response = await operation();
