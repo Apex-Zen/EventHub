@@ -11,6 +11,7 @@ import {
 interface ApiConversationSummary {
   id: string;
   participantUserId: string | null;
+  vendorId?: string | null;
   name: string;
   roleOrCategory: string;
   avatarSrc: string | null;
@@ -35,6 +36,7 @@ function formatTime(iso: string): string {
 function ClientMessagesContent() {
   const searchParams = useSearchParams();
   const requestedConvId = searchParams.get('conversation');
+  const requestedVendorId = searchParams.get('vendorId');
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [activeId, setActiveId] = useState<string>('');
@@ -46,47 +48,66 @@ function ClientMessagesContent() {
     setIsLoadingConvs(true);
     setErrorMessage(null);
 
-    fetch('/api/client/messages/conversations')
-      .then(async (res) => {
-        const result = await res.json();
-        if (!res.ok || !result?.success) {
+    const load = async () => {
+      let targetConvId = requestedConvId;
+
+      if (!targetConvId && requestedVendorId) {
+        const createRes = await fetch('/api/client/messages/conversations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vendorId: requestedVendorId }),
+        });
+        const createResult = await createRes.json().catch(() => null);
+        if (!createRes.ok || !createResult?.success) {
           throw new Error(
-            result?.error?.message ?? 'Could not load conversations. Please sign in and try again.'
+            createResult?.error?.message ?? 'Could not start conversation with this vendor.'
           );
         }
-        if (cancelled) return;
-        const rows: ApiConversationSummary[] = Array.isArray(result.data?.conversations)
-          ? result.data.conversations
-          : [];
-        const mapped: ConversationItem[] = rows.map((row) => ({
-          id: row.id,
-          vendorId: row.participantUserId ?? row.id,
-          vendorName: row.name,
-          category: row.roleOrCategory,
-          statusNote: row.roleOrCategory,
-          avatarSrc: row.avatarSrc ?? '/images/profile-pic.jpg',
-          lastMessage: row.lastMessage,
-          lastMessageTime: formatTime(row.lastMessageAt),
-          packageDetails: {
-            title: 'No linked package',
-            imageSrc: '/images/private-event.jpg',
-            imageAlt: 'EventHub conversation',
-            price: '—',
-            date: '—',
-            status: 'Accepted',
-            noticeText:
-              'Chat does not change a package or create a booking. Changes go through a new package request.',
-          },
-          messages: [],
-        }));
-        setConversations(mapped);
-        if (mapped.length > 0) {
-          const matched = requestedConvId
-            ? mapped.find((c) => c.id === requestedConvId)
-            : null;
-          setActiveId(matched ? matched.id : mapped[0].id);
-        }
-      })
+        targetConvId = createResult.data?.conversationId ?? null;
+      }
+
+      const res = await fetch('/api/client/messages/conversations');
+      const result = await res.json();
+      if (!res.ok || !result?.success) {
+        throw new Error(
+          result?.error?.message ?? 'Could not load conversations. Please sign in and try again.'
+        );
+      }
+      if (cancelled) return;
+      const rows: ApiConversationSummary[] = Array.isArray(result.data?.conversations)
+        ? result.data.conversations
+        : [];
+      const mapped: ConversationItem[] = rows.map((row) => ({
+        id: row.id,
+        vendorId: row.vendorId ?? row.participantUserId ?? row.id,
+        vendorName: row.name,
+        category: row.roleOrCategory,
+        statusNote: row.category === 'vendor' ? 'Vendor' : row.category === 'team' ? 'EventHub' : 'Client',
+        avatarSrc: row.avatarSrc ?? '/images/profile-pic.jpg',
+        lastMessage: row.lastMessage,
+        lastMessageTime: formatTime(row.lastMessageAt),
+        packageDetails: {
+          title: 'No linked package',
+          imageSrc: '/images/private-event.jpg',
+          imageAlt: 'EventHub conversation',
+          price: '—',
+          date: '—',
+          status: 'Accepted',
+          noticeText:
+            'Chat does not change a package or create a booking. Changes go through a new package request.',
+        },
+        messages: [],
+      }));
+      setConversations(mapped);
+      if (mapped.length > 0) {
+        const matched = targetConvId
+          ? mapped.find((c) => c.id === targetConvId)
+          : null;
+        setActiveId(matched ? matched.id : mapped[0].id);
+      }
+    };
+
+    load()
       .catch((err: unknown) => {
         if (cancelled) return;
         setErrorMessage(
@@ -100,7 +121,7 @@ function ClientMessagesContent() {
     return () => {
       cancelled = true;
     };
-  }, [requestedConvId]);
+  }, [requestedConvId, requestedVendorId]);
 
   // Load real messages when active conversation changes
   useEffect(() => {
@@ -139,12 +160,13 @@ function ClientMessagesContent() {
 
   const activeConversation = conversations.find((c) => c.id === activeId) ?? null;
 
-  const handleSendMessage = async (text: string) => {
-    if (!activeId || !text.trim()) return;
+  const handleSendMessage = async (conversationId: string, text: string) => {
+    const targetId = conversationId || activeId;
+    if (!targetId || !text.trim()) return;
     setErrorMessage(null);
     try {
       const res = await fetch(
-        `/api/client/messages/conversations/${encodeURIComponent(activeId)}`,
+        `/api/client/messages/conversations/${encodeURIComponent(targetId)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -160,7 +182,7 @@ function ClientMessagesContent() {
       if (!created) return;
       setConversations((prev) =>
         prev.map((c) =>
-          c.id === activeId
+          c.id === targetId
             ? {
                 ...c,
                 lastMessage: created.text,

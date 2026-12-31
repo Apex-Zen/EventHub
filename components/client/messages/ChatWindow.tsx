@@ -63,10 +63,13 @@ export default function ChatWindow({ conversation, onSendMessage }: ChatWindowPr
 
       {/* ── Chat Messages Container ────────────────────────────── */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
-        {/* Date Divider */}
-        <div className="flex justify-center my-2">
-          <span className="text-xs text-[var(--ink-muted)] font-medium">Mon 19 Oct</span>
-        </div>
+        {conversation.messages.length === 0 && (
+          <div className="flex justify-center my-6">
+            <span className="text-xs text-[var(--ink-muted)] font-medium">
+              No messages yet. Say hello to start the conversation.
+            </span>
+          </div>
+        )}
 
         {conversation.messages.map((msg) => {
           const isUser = msg.sender === 'user';

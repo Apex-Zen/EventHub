@@ -1,8 +1,34 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { PackageVendor } from '@/components/client/events/package/types';
 import ServiceDropdown from '@/components/client/events/package/ServiceDropdown';
+
+function VendorThumb({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const initials =
+    name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'V';
+
+  if (!src || failed || src.includes('placeholder')) {
+    return (
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-tint)] text-xs font-semibold text-[var(--color-primary)]">
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setFailed(true)}
+      className="h-11 w-11 shrink-0 rounded-full object-cover bg-gray-100"
+    />
+  );
+}
 
 interface PackageVendorsTableProps {
   vendors: PackageVendor[];
@@ -31,30 +57,26 @@ export default function PackageVendorsTable({
         </div>
 
         {/* Table wrapper */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto lg:overflow-visible">
+          <table className="w-full text-left border-collapse table-auto">
             <thead>
               <tr className="bg-[var(--color-primary-tint)]/50 text-xs font-medium text-[var(--ink-muted)]">
-                <th scope="col" className="py-3 px-6 font-medium">Vendor</th>
-                <th scope="col" className="py-3 px-4 font-medium">Service</th>
-                <th scope="col" className="py-3 px-4 font-medium">Quantity</th>
-                <th scope="col" className="py-3 px-4 font-medium text-right">Price (LKR)</th>
-                <th scope="col" className="py-3 px-6 font-medium"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="py-3 pl-5 pr-3 font-medium">Vendor</th>
+                <th scope="col" className="py-3 px-3 font-medium">Service</th>
+                <th scope="col" className="py-3 px-3 font-medium">Qty</th>
+                <th scope="col" className="py-3 px-3 font-medium text-right whitespace-nowrap">Price (LKR)</th>
+                <th scope="col" className="py-3 pl-2 pr-5 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm">
               {vendors.map((vendor) => (
                 <tr key={vendor.id} className="hover:bg-gray-50/50 transition-colors">
                   {/* Vendor Info */}
-                  <td className="py-4 px-6">
+                  <td className="py-4 pl-5 pr-3">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={vendor.image}
-                        alt={vendor.name}
-                        className="w-12 h-12 rounded object-cover flex-shrink-0"
-                      />
+                      <VendorThumb src={vendor.image} name={vendor.name} />
                       <div className="min-w-0">
-                        <p className="font-semibold text-[var(--color-ink)] text-sm truncate">
+                        <p className="font-semibold text-[var(--color-ink)] text-sm leading-snug">
                           {vendor.name}
                         </p>
                         <p className="text-xs text-[var(--ink-muted)]">
@@ -65,7 +87,7 @@ export default function PackageVendorsTable({
                   </td>
 
                   {/* Service selector */}
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-3">
                     <ServiceDropdown
                       value={vendor.service}
                       options={vendor.serviceOptions}
@@ -74,17 +96,17 @@ export default function PackageVendorsTable({
                   </td>
 
                   {/* Quantity */}
-                  <td className="py-4 px-4 text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
+                  <td className="py-4 px-3 text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
                     {vendor.quantityDisplay}
                   </td>
 
                   {/* Price */}
-                  <td className="py-4 px-4 text-right font-medium text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
+                  <td className="py-4 px-3 text-right font-medium text-xs sm:text-sm text-[var(--color-ink)] whitespace-nowrap">
                     {vendor.price.toLocaleString()}
                   </td>
 
                   {/* Remove Button */}
-                  <td className="py-4 px-6 text-right whitespace-nowrap">
+                  <td className="py-4 pl-2 pr-5 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => onRemoveVendor?.(vendor.id)}

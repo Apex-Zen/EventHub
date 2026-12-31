@@ -91,6 +91,7 @@ export async function GET(request: Request) {
         full_name: string;
         profile_image: string | null;
         roles: string[];
+        vendor_id: string | null;
         business_name: string | null;
         job_title: string | null;
       }
@@ -108,7 +109,7 @@ export async function GET(request: Request) {
           .in("user_id", otherUserIds),
         admin
           .from("vendors")
-          .select("user_id, business_name")
+          .select("vendor_id, user_id, business_name")
           .in("user_id", otherUserIds),
         admin
           .from("staff_profiles")
@@ -132,9 +133,12 @@ export async function GET(request: Request) {
         rolesByUser.set(r.user_id, list);
       }
 
-      const vendorByUser = new Map<string, string>();
+      const vendorByUser = new Map<string, { vendor_id: string; business_name: string }>();
       for (const v of vendorsRes.data ?? []) {
-        vendorByUser.set(v.user_id, v.business_name);
+        vendorByUser.set(v.user_id, {
+          vendor_id: v.vendor_id,
+          business_name: v.business_name,
+        });
       }
 
       const staffByUser = new Map<string, string>();
@@ -143,11 +147,13 @@ export async function GET(request: Request) {
       }
 
       for (const u of usersRes.data ?? []) {
+        const vInfo = vendorByUser.get(u.user_id);
         userMap.set(u.user_id, {
           full_name: u.full_name,
           profile_image: u.profile_image,
           roles: rolesByUser.get(u.user_id) ?? [],
-          business_name: vendorByUser.get(u.user_id) ?? null,
+          vendor_id: vInfo?.vendor_id ?? null,
+          business_name: vInfo?.business_name ?? null,
           job_title: staffByUser.get(u.user_id) ?? null,
         });
       }
@@ -178,21 +184,31 @@ export async function GET(request: Request) {
         id: conv.conversation_id,
         conversationType: conv.conversation_type,
         participantUserId: otherIds[0] ?? null,
+        vendorId: primaryOther?.vendor_id ?? null,
         name: displayName,
-        roleOrCategory: formatRoleLabel(roles, primaryOther?.job_title ?? null),
+        roleOrCategory: primaryOther?.vendor_id
+          ? "Vendor"
+          : formatRoleLabel(roles, primaryOther?.job_title ?? null),
         avatarSrc: primaryOther?.profile_image ?? null,
-        category,
+        category: primaryOther?.vendor_id ? "vendor" : category,
         lastMessage: lastMsg?.message_text ?? "No messages yet.",
         lastMessageAt: lastMsg?.sent_at ?? conv.created_at,
         unreadCount: 0,
       };
     });
 
-    // Sort newest first
+    // Sort newest first and deduplicate by participantUserId
     items.sort(
       (a, b) =>
         new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
     );
+    const seenParticipants = new Set<string>();
+    items = items.filter((item) => {
+      if (!item.participantUserId) return true;
+      if (seenParticipants.has(item.participantUserId)) return false;
+      seenParticipants.add(item.participantUserId);
+      return true;
+    });
 
     if (filter === "vendors") {
       items = items.filter((item) => item.category === "vendor");

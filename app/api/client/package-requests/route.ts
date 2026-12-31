@@ -195,6 +195,62 @@ export async function POST(request: Request) {
         );
       }
 
+      // If client included an optional message, deliver it to each vendor's conversation.
+      const optionalMessage =
+        typeof body.message === "string" ? body.message.trim() : "";
+      if (optionalMessage) {
+        const { data: vendorRows } = await supabase
+          .from("vendors")
+          .select("vendor_id, user_id")
+          .in("vendor_id", uniqueVendorIds);
+
+        const { data: myConvs } = await supabase
+          .from("conversation_participants")
+          .select("conversation_id")
+          .eq("user_id", user.user_id);
+        const myConvIds = (myConvs ?? []).map((c) => c.conversation_id);
+
+        for (const v of vendorRows ?? []) {
+          if (!v.user_id) continue;
+          try {
+            let convId: string | null = null;
+            if (myConvIds.length > 0) {
+              const { data: shared } = await supabase
+                .from("conversation_participants")
+                .select("conversation_id")
+                .eq("user_id", v.user_id)
+                .in("conversation_id", myConvIds)
+                .limit(1)
+                .maybeSingle();
+              convId = shared?.conversation_id ?? null;
+            }
+            if (!convId) {
+              const { data: newConv } = await supabase
+                .from("conversations")
+                .insert({ conversation_type: "direct" })
+                .select("conversation_id")
+                .single();
+              if (newConv?.conversation_id) {
+                convId = newConv.conversation_id;
+                await supabase.from("conversation_participants").insert([
+                  { conversation_id: convId, user_id: user.user_id },
+                  { conversation_id: convId, user_id: v.user_id },
+                ]);
+              }
+            }
+            if (convId) {
+              await supabase.from("messages").insert({
+                conversation_id: convId,
+                sender_id: user.user_id,
+                message_text: optionalMessage,
+              });
+            }
+          } catch (msgErr) {
+            console.error("[POST /api/client/package-requests] message delivery error:", msgErr);
+          }
+        }
+      }
+
       return apiOk(
         {
           package: pkg,

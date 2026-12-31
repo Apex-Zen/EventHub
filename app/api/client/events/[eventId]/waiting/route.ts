@@ -2,7 +2,7 @@ import { requireAnyRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import { requireUuid } from "@/lib/server/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export async function GET(
   _request: Request,
@@ -15,7 +15,7 @@ export async function GET(
     const { eventId: rawEventId } = await context.params;
     const eventId = requireUuid(rawEventId, "eventId");
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = createAdminSupabaseClient();
     const { data: event, error: eventError } = await supabase
       .from("events")
       .select(
@@ -25,7 +25,17 @@ export async function GET(
       .maybeSingle();
 
     if (eventError) {
-      throw new AppError("Failed to retrieve event.", 500, "INTERNAL_ERROR");
+      console.error("[GET /api/client/events/[eventId]/waiting] event error:", {
+        code: eventError.code,
+        message: eventError.message,
+        details: eventError.details,
+        hint: eventError.hint,
+      });
+      throw new AppError(
+        `Failed to retrieve event (${eventError.code}: ${eventError.message}).`,
+        500,
+        "INTERNAL_ERROR",
+      );
     }
     if (!event) {
       throw new AppError("Event not found.", 404, "NOT_FOUND");

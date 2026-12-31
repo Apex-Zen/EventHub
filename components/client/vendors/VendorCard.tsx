@@ -50,8 +50,18 @@ export default function VendorCard({
 
           {/* Rating */}
           <div className="mb-2 flex items-center gap-1.5 text-xs">
-            <span className="text-[var(--color-primary)] font-semibold">★ {vendor.rating.toFixed(1)}</span>
-            <span className="text-gray-500">({vendor.reviewCount} reviews)</span>
+            {vendor.reviewCount > 0 ? (
+              <>
+                <span className="text-[var(--color-primary)] font-semibold">
+                  ★ {vendor.rating.toFixed(1)}
+                </span>
+                <span className="text-gray-500">
+                  ({vendor.reviewCount} {vendor.reviewCount === 1 ? 'review' : 'reviews'})
+                </span>
+              </>
+            ) : (
+              <span className="text-gray-500">No reviews yet</span>
+            )}
           </div>
 
           {/* Availability */}
