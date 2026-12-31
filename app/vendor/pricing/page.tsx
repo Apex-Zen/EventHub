@@ -17,6 +17,7 @@ const directionOptions: readonly DropdownOption<Direction>[] = [
   { value: 'decrease', label: 'Decrease by %' },
 ];
 
+const ruleActionClass = 'block mt-2 px-2.5 py-1 rounded-md border border-line text-xs font-medium text-ink-600 hover:bg-green-50 hover:text-green-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50';
 const emptyDraft: Draft = { name: '', from: '', to: '', serviceId: null, direction: 'increase', amount: '' };
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const calendarMonthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -349,6 +350,14 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
   const { services: vendorServices, rules, loading, ready, saving, error } =
     useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const [draft, setDraft] = useState(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PricingRule | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (pendingDelete) deleteDialogRef.current?.showModal();
+  }, [pendingDelete]);
+
   const serviceOptions = [
     { value: '', label: 'All services' },
     ...vendorServices.map((service) => ({ value: service.service_id, label: service.service_name })),
@@ -360,6 +369,11 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
   const from = parseDate(draft.from);
   const to = parseDate(draft.to);
   const selectedService = vendorServices.find(service => service.service_id === draft.serviceId);
+  const unavailable = draft.serviceId !== null && !selectedService;
+  if (draft.serviceId !== null && unavailable) {
+    const original = rules.find(rule => rule.pricing_rule_id === editingId);
+    serviceOptions.push({ value: draft.serviceId, label: original?.service_name ?? 'Unavailable service' });
+  }
   const previewService = draft.serviceId === null ? vendorServices[0] : selectedService;
   const { amount, amountError } = validateAdjustment(draft);
 
@@ -378,6 +392,39 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
     return ready && !saving && owner.session === session && owner.profile?.vendorId === vendorId;
   }
 
+  function resetForm() {
+    setEditingId(null);
+    setDraft(emptyDraft);
+    setErrors({});
+    setSavedMessage('');
+  }
+
+  function editRule(rule: PricingRule) {
+    if (!canSubmit()) return;
+    setEditingId(rule.pricing_rule_id);
+    setDraft({
+      name: rule.rule_name, serviceId: rule.service_id, from: rule.start_date, to: rule.end_date,
+      direction: rule.direction, amount: String(rule.adjustment_percent),
+    });
+    setErrors({});
+    setSavedMessage('');
+    nameRef.current?.focus();
+  }
+
+  function closeDelete() {
+    deleteDialogRef.current?.close();
+    setPendingDelete(null);
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete || !canSubmit()) return;
+    const id = pendingDelete.pricing_rule_id;
+    setSavedMessage('');
+    const deleted = await store.save({ pricing_rule_id: id, remove: true });
+    closeDelete();
+    if (deleted && editingId === id) resetForm();
+  }
+
   async function saveRule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit()) return;
@@ -387,12 +434,13 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
     setSavedMessage('');
     if (!from || !to || Object.values(nextErrors).some(Boolean)) return;
 
-    const saved = await store.save({
+    const fields = {
       rule_name: name, service_id: draft.serviceId, start_date: from, end_date: to,
       direction: draft.direction, adjustment_percent: amount,
-    });
+    };
+    const saved = await store.save(editingId ? { pricing_rule_id: editingId, update: fields } : fields);
     if (saved) {
-      setDraft(emptyDraft);
+      resetForm();
       setSavedMessage('“' + name + '” was saved.');
     }
   }
@@ -422,17 +470,42 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
         {error} <button className="underline" onClick={profileStore.load}>Retry</button>
       </p>}
       {saving && <p role="status" className="text-sm text-ink-600">Saving pricing…</p>}
+      {pendingDelete && <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="delete-rule-title"
+        aria-describedby="delete-rule-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!saving) closeDelete();
+        }}
+        className="m-auto w-11/12 max-w-sm bg-white p-4 sm:p-6 rounded-sm shadow-sm border border-line space-y-4 backdrop:bg-gray-900/50"
+      >
+        <h3 id="delete-rule-title" className="font-serif font-bold text-xl text-ink-900">Delete pricing rule</h3>
+        <p id="delete-rule-description" className="text-sm text-ink-600 break-words">
+          Permanently delete <strong>{pendingDelete.rule_name}</strong>? This cannot be undone.
+        </p>
+        <div className="flex flex-wrap justify-end gap-3">
+          <button type="button" disabled={saving} onClick={closeDelete} className="px-5 py-2.5 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+            Cancel
+          </button>
+          <button type="button" disabled={saving} onClick={confirmDelete} className="px-5 py-2.5 bg-red-600 text-white font-medium hover:bg-red-700 transition-colors text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2">
+            Delete
+          </button>
+        </div>
+      </dialog>}
+
       {/* Main Content Layout (Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Column: Add a price rule form (5 columns) */}
         <form inert={!ready || saving} aria-labelledby="pricing-rule-heading" noValidate onSubmit={saveRule} className="lg:col-span-5 bg-white p-6 rounded-sm shadow-sm border border-line space-y-5">
-          <h2 id="pricing-rule-heading" className="font-serif font-bold text-xl text-ink-900">Add a price rule</h2>
+          <h2 id="pricing-rule-heading" className="font-serif font-bold text-xl text-ink-900">{editingId ? 'Edit price rule' : 'Add a price rule'}</h2>
 
           {/* Rule Name */}
           <div>
             <label htmlFor="pricing-name" className="block text-xs font-bold uppercase tracking-wider text-ink-600 mb-2">Rule name</label>
             <input
+              ref={nameRef}
               id="pricing-name"
               type="text"
               required
@@ -482,9 +555,11 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
               value={draft.serviceId ?? ''}
               options={serviceOptions}
               onChange={(value) => updateDraft('serviceId', value || null)}
-              errorId={errors.serviceId ? 'pricing-serviceId-error' : undefined}
+              errorId={unavailable || errors.serviceId ? 'pricing-serviceId-error' : undefined}
             />
-            {fieldError('serviceId')}
+            {unavailable
+              ? <p id="pricing-serviceId-error" role="alert" className="mt-1 text-xs text-red-600">Service unavailable. Choose an active service or All services.</p>
+              : fieldError('serviceId')}
           </div>
 
           {/* Change and Value */}
@@ -526,9 +601,12 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
           </div>
 
           {/* Save Rule Button */}
-          <button disabled={!ready || saving} type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm">
-            Save rule
+          <button disabled={!ready || saving || unavailable} type="submit" className="w-full py-3 bg-green-600 text-white font-medium hover:bg-[var(--color-primary-pressed)] transition-colors text-sm rounded-sm">
+            {editingId ? 'Save changes' : 'Save rule'}
           </button>
+          {editingId && <button type="button" onClick={resetForm} className="w-full py-3 border border-line text-ink-600 font-medium hover:bg-gray-50 transition-colors text-sm rounded-sm">
+            Cancel editing
+          </button>}
           {savedMessage && <p role="status" className="text-xs text-green-700">{savedMessage}</p>}
         </form>
 
@@ -581,10 +659,14 @@ function PricingForm({ vendorId, session }: { vendorId: string; session: number 
                           onClick={() => toggleRule(rule)}
                           disabled={saving || (!rule.enabled && unavailableService)}
                           title={!rule.enabled && unavailableService ? 'This rule cannot be resumed because the service is unavailable.' : undefined}
-                          className="block mt-2 px-2.5 py-1 rounded-md border border-line text-xs font-medium text-ink-600 hover:bg-green-50 hover:text-green-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          className={ruleActionClass}
                         >
                           {action}
                         </button>
+                        <button type="button" disabled={saving} onClick={() => editRule(rule)}
+                          aria-label={'Edit rule: ' + rule.rule_name} className={ruleActionClass}>Edit</button>
+                        <button type="button" disabled={saving} onClick={() => setPendingDelete(rule)}
+                          aria-label={'Delete rule: ' + rule.rule_name} className={ruleActionClass}>Delete</button>
                       </td>
                     </tr>
                   );

@@ -17,7 +17,10 @@ export type PricingRule = NewRule & {
 };
 
 type Service = { service_id: string; service_name: string; base_price: number; is_active: boolean };
-type Change = NewRule | { pricing_rule_id: string; enabled: boolean };
+type Change = NewRule
+  | { pricing_rule_id: string; enabled: boolean }
+  | { pricing_rule_id: string; update: NewRule }
+  | { pricing_rule_id: string; remove: true };
 type Snapshot = {
   services: Service[];
   rules: PricingRule[];
@@ -63,12 +66,16 @@ export function createPricingStore(vendorId: string) {
   }
 
   async function request(path: string, signal: AbortSignal, change?: Change) {
-    const toggle = change && 'pricing_rule_id' in change;
-    const response = await fetch('/api/vendor/' + path + (toggle ? '/' + change.pricing_rule_id : ''), {
-      method: toggle ? 'PATCH' : change ? 'POST' : 'GET',
+    const target = change && 'pricing_rule_id' in change ? change : undefined;
+    const method = !target ? (change ? 'POST' : 'GET')
+      : 'enabled' in target ? 'PATCH' : 'update' in target ? 'PUT' : 'DELETE';
+    const body = !target ? change : 'enabled' in target ? { enabled: target.enabled }
+      : 'update' in target ? target.update : undefined;
+    const response = await fetch('/api/vendor/' + path + (target ? '/' + target.pricing_rule_id : ''), {
+      method,
       signal, cache: 'no-store', credentials: 'same-origin',
-      headers: { 'X-Expected-Vendor-Id': vendorId, ...(change && { 'Content-Type': 'application/json' }) },
-      body: change ? JSON.stringify(toggle ? { enabled: change.enabled } : change) : undefined,
+      headers: { 'X-Expected-Vendor-Id': vendorId, ...(body && { 'Content-Type': 'application/json' }) },
+      body: JSON.stringify(body),
     });
     if (!response.ok) throw new PricingError(response.status);
     const result = await response.json();
@@ -88,15 +95,20 @@ export function createPricingStore(vendorId: string) {
         try {
           const result = await request('pricing', signal, change);
           if (!result.pricing_rule_id || ('pricing_rule_id' in change &&
-              (change.pricing_rule_id !== result.pricing_rule_id || change.enabled !== result.enabled))) {
+              (change.pricing_rule_id !== result.pricing_rule_id || ('enabled' in change && change.enabled !== result.enabled)))) {
             throw new PricingError(500);
           }
+          if (signal.aborted) return false;
           confirmed = true;
         } catch (failure) {
           if (signal.aborted) return false;
           error = failure instanceof PricingError && failure.status === 409
             ? 'A matching rule already exists or the service is unavailable.'
             : 'Could not confirm the change. Check your rules before trying again.';
+          if ('update' in change || 'remove' in change) {
+            publish({ ...current, saving: false, error });
+            return false;
+          }
         }
       }
       const [pricing, catalog] = await Promise.all([request('pricing', signal), request('services', signal)]);
