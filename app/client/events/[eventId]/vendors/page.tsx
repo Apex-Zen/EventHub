@@ -192,11 +192,17 @@ function ChooseVendorsPageContent() {
       const activeCategoryNames = filterState.categories.map(
         (id) => CATEGORY_MAP[id] ?? id
       );
+      const vCategory = v.category.trim().toLowerCase();
       const categoryMatch =
         filterState.categories.length === 0 ||
-        activeCategoryNames.some(
-          (name) => name.toLowerCase() === v.category.toLowerCase()
-        );
+        activeCategoryNames.some((name) => {
+          const target = name.trim().toLowerCase();
+          return (
+            vCategory === target ||
+            vCategory.includes(target) ||
+            target.includes(vCategory)
+          );
+        });
       if (!categoryMatch) return false;
 
       // Rating filter
