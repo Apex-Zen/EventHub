@@ -101,6 +101,37 @@ test("scanner HTTP handlers and database", async (t) => {
       /Main gate/,
     );
   });
+  await t.test(
+    "private guest pass shares the single-use admission record",
+    async () => {
+      await db.exec(`reset role;
+    insert into events(client_id,event_name,event_type,event_status,event_date,start_time,scanner_code)
+    select client_id,'Private wedding','Wedding','confirmed',current_date+2,'16:00','PRIV' from events where scanner_code='GFJN';
+    insert into event_gates(event_id,gate_name) select event_id,'Reception' from events where scanner_code='PRIV';
+    insert into gate_assignments(gate_id,staff_id) select gate_id,staff_id from event_gates cross join staff_profiles where gate_name='Reception';
+    set role service_role;`);
+      await db.query(
+        `select guest_manage($1,event_id,'issue',jsonb_build_object('gateId',gate_id,'guest','Test guest','digest','test-private','closesAt',now()+interval '1 hour','expiresAt',now()+interval '4 days')) from event_gates where gate_name='Reception'`,
+        [manager],
+      );
+      await db.query(
+        "select guest_reply('test-private','yes','private-pass-001')",
+      );
+      await db.exec(
+        "reset role; update events set event_date=(now() at time zone 'Asia/Colombo')::date where scanner_code='PRIV'; set role service_role",
+      );
+      globalThis.scannerUser = staff;
+      const check = async () =>
+        (
+          await call("scan", { eventId: "PRIV", code: "private-pass-001" })
+        ).json();
+      const ok = await check();
+      assert.equal(ok.reason, "valid");
+      assert.equal(ok.event.stats.letIn, 1);
+      assert.equal((await check()).reason, "already_used");
+      globalThis.scannerUser = manager;
+    },
+  );
   await t.test("closed gate, revoked link", async () => {
     const links = await (await call("assignments")).json();
     assert.equal(links[0].assignmentId, assignment);
@@ -112,14 +143,20 @@ test("scanner HTTP handlers and database", async (t) => {
     await db.exec(
       "update scanner_links set expires_at=now()+interval '1 hour'",
     );
-    await db.exec("update events set event_date=current_date+2");
+    await db.exec(
+      "reset role; update events set event_date=current_date+2; set role service_role",
+    );
     assert.equal(
       (await call("scan", { eventId: "GFJN", code: "VALID" }, token)).status,
       409,
     );
-    await db.exec("update event_gates set is_active=false");
+    await db.exec(
+      "reset role; update event_gates set is_active=false; set role service_role",
+    );
     assert.equal((await call("snapshot", null, token)).status, 403);
-    await db.exec("update event_gates set is_active=true");
+    await db.exec(
+      "reset role; update event_gates set is_active=true; set role service_role",
+    );
     await call("revoke", { assignmentId: assignment });
     assert.equal((await call("snapshot", null, token)).status, 403);
   });

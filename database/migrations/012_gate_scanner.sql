@@ -1,4 +1,4 @@
--- Public ticket scanner. Requires migrations 001-009 only.
+-- Public ticket and private guest scanner. Requires 001-009 and 011_guest_access.
 begin;
 alter table public.events add column scanner_code varchar(24) unique
  check(scanner_code ~ '^[A-Z0-9_-]{2,24}$');
@@ -16,7 +16,7 @@ create table public.scanner_refusals(
  refusal_id uuid primary key default gen_random_uuid(),
  gate_id uuid not null references public.event_gates on delete restrict,
  scanned_by uuid not null references public.users on delete restrict,
- reason text not null check(reason in ('not_recognized','wrong_event')),
+ reason text not null check(reason in ('not_recognized','wrong_event','already_used')),
  scanned_at timestamptz not null default now()
 );
 create index scanner_refused_gate on public.scanner_refusals(gate_id,scanned_at);
@@ -33,7 +33,8 @@ create view public.scanner_activity with(security_invoker=true) as
 select gate_id,scanned_at,scan_status='accepted' accepted,
  case when scan_status='accepted' then null when scan_status='duplicate' then 'already_used'
  else coalesce(rejection_reason,'not_recognized') end reason from ticket_checkins
-union all select gate_id,scanned_at,false,reason from scanner_refusals;
+union all select gate_id,scanned_at,false,reason from scanner_refusals
+union all select gate_id,admitted_at,true,null from guest_access where admitted_at is not null;
 create view public.scanner_assignments with(security_invoker=true) as
 select ga.gate_assignment_id,ga.gate_id,g.gate_name,g.event_id,u.user_id
  from gate_assignments ga join event_gates g using(gate_id) join staff_profiles s using(staff_id)
@@ -51,7 +52,7 @@ declare
  first_time timestamptz; reason_code text; ticket_data jsonb; snapshot jsonb; counts jsonb;
  link_end timestamptz; incident uuid; report jsonb; code_input text:=args->>'code';
 begin
- select * into e from events where event_visibility='public' and
+ select * into e from events where
  (event_id=case when length(event_key)=36 then event_key::uuid end or scanner_code=upper(event_key)) for share;
  if not found then raise exception 'missing'; end if;
  if op in ('report','issue','revoke','assignments') then
@@ -100,6 +101,24 @@ begin
    return jsonb_build_object('incidentId',incident);
   elsif op='scan' then
    if e.event_date<>(now() at time zone 'Asia/Colombo')::date then raise exception 'closed'; end if;
+   if e.event_visibility='private' then
+    if guest_admit(a.user_id,e.event_id,a.gate_id,code_input) then
+     reason_code:='valid';
+    else
+     reason_code:=case when exists(select from guest_access where gate_id=a.gate_id and pass=code_input and admitted_at is not null)
+      then 'already_used' else 'not_recognized' end;
+     insert into scanner_refusals(gate_id,scanned_by,reason) values(a.gate_id,a.user_id,reason_code);
+    end if;
+    if reason_code in ('valid','already_used') then
+     select jsonb_build_object('code','Guest pass','eventId',event_key,'type','Guest','quantity',1,
+      'buyer',case when reason_code='valid' then g.guest_name else '' end,
+      'status',case when reason_code='valid' then 'paid' else 'used' end,
+      'checkedInAt',ga.admitted_at,'checkedInBy',a.gate_name,'eventName',e.event_name,'eventDate',to_char(e.event_date,'DD Mon YYYY'))
+      into ticket_data from guest_access ga join invitations i using(invitation_id)
+      join event_guests g using(guest_id,event_id)
+      where i.event_id=e.event_id and ga.gate_id=a.gate_id and ga.pass=code_input;
+    end if;
+   else
    select * into t from tickets where ticket_code=code_input for update;
    if not found then reason_code:='not_recognized';
    elsif t.event_id<>e.event_id then reason_code:='wrong_event';
@@ -132,13 +151,16 @@ begin
    if t.ticket_id is null or reason_code='wrong_event' then
     insert into scanner_refusals(gate_id,scanned_by,reason) values(a.gate_id,a.user_id,reason_code);
    end if;
+   end if;
   elsif op<>'snapshot' then raise exception 'forbidden'; end if;
  end if;
 
  select jsonb_build_object('letIn',count(*) filter(where accepted),'rejected',count(*) filter(where not accepted),
-  'ticketsSold',(select count(*) from tickets tt join ticket_order_items oi using(order_item_id)
+  'ticketsSold',case when e.event_visibility='private' then
+    (select count(*) from guest_access ga join invitations i using(invitation_id) where i.event_id=e.event_id and ga.pass is not null and ga.revoked_at is null and i.invitation_status='responded')
+    else (select count(*) from tickets tt join ticket_order_items oi using(order_item_id)
    join ticket_orders o using(ticket_order_id) where tt.event_id=e.event_id and o.event_id=e.event_id
-   and o.order_status='paid' and tt.ticket_status in ('valid','used'))) into counts
+   and o.order_status='paid' and tt.ticket_status in ('valid','used')) end) into counts
  from scanner_activity join event_gates using(gate_id) where event_id=e.event_id;
  snapshot:=jsonb_build_object('event',jsonb_build_object('id',event_key,'name',e.event_name,'date',to_char(e.event_date,'DD Mon YYYY'),
  'gate',a.gate_name,'stats',counts),'demoMode',false);

@@ -3,6 +3,9 @@ export type PaymentType = "deposit" | "balance";
 export type PaymentStatus = "success" | "failed" | "pending";
 
 export type PaymentEntry = {
+  id?: string;
+  href?: string;
+  label?: string;
   payment: string;
   amount: number;
   status: PaymentStatus;

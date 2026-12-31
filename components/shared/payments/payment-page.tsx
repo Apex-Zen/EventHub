@@ -1,124 +1,106 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DashboardLayout } from "@/components/shared/layout/dashboard-layout";
+import { PaymentCheckout } from "./payment-checkout";
+import type { PaymentSubmission } from "./payment-form";
 import {
-  formatPaymentTime,
-  getCheckoutAmount,
-  isPaymentEventId,
-  isPaymentType,
-} from "@/lib/payment-data";
-import { PaymentCheckout } from "@/components/shared/payments/payment-checkout";
-import { PaymentDeclined } from "@/components/shared/payments/payment-declined";
-import type { PaymentSubmission } from "@/components/shared/payments/payment-form";
-
-type PaymentScreen = "checkout" | "declined";
-
+  checkoutKey,
+  paymentRequest,
+  useRecords,
+  uuid,
+  type Booking,
+} from "@/services/paymentApi";
 export function PaymentPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const eventParam = searchParams.get("event");
-  const typeParam = searchParams.get("type");
-  const eventId = isPaymentEventId(eventParam) ? eventParam : "wedding";
-  const paymentType = isPaymentType(typeParam) ? typeParam : "deposit";
-  const amount = getCheckoutAmount(eventId, paymentType);
-
-  const [screen, setScreen] = useState<PaymentScreen>("checkout");
-  const [cardBrand, setCardBrand] = useState("");
-  const [cardEnding, setCardEnding] = useState("");
-  const [paidAt, setPaidAt] = useState("");
-  const [isCancelled, setIsCancelled] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [formKey, setFormKey] = useState(0);
-  const paymentTimer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (paymentTimer.current !== null) {
-        window.clearTimeout(paymentTimer.current);
-      }
-    },
-    [],
+  const router = useRouter(),
+    q = useSearchParams();
+  const { items, error, loading } = useRecords<Booking>("payments/events");
+  const bookingId = q.get("bookingId"),
+    eventId = q.get("eventId");
+  const matches = items.filter((b) =>
+    bookingId ? b.booking_id === bookingId : b.event_id === eventId,
   );
-
-  function submitPayment(payment: PaymentSubmission) {
-    if (paymentTimer.current !== null) {
-      window.clearTimeout(paymentTimer.current);
-    }
-    setIsCancelled(false);
-    setIsProcessing(true);
-    setCardBrand(payment.cardBrand);
-    setCardEnding(payment.cardEnding);
-
-    paymentTimer.current = window.setTimeout(() => {
-      paymentTimer.current = null;
-      setIsProcessing(false);
-      const completedAt = formatPaymentTime(new Date());
-      if (payment.simulateDecline) {
-        setPaidAt(completedAt);
-        setScreen("declined");
-        return;
-      }
-
-      const params = new URLSearchParams({
-        event: eventId,
-        paidType: paymentType,
-        paidAt: completedAt,
-      });
-      router.push(`/payment-progress?${params.toString()}`);
-    }, 1100);
-  }
-
-  function cancelPayment() {
-    if (paymentTimer.current !== null) {
-      window.clearTimeout(paymentTimer.current);
-      paymentTimer.current = null;
-    }
-    setIsCancelled(true);
-    setIsProcessing(false);
-    setCardBrand("");
-    setCardEnding("");
-    setPaidAt(formatPaymentTime(new Date()));
-    setScreen("declined");
-  }
-
-  function returnToCheckout() {
-    if (paymentTimer.current !== null) {
-      window.clearTimeout(paymentTimer.current);
-      paymentTimer.current = null;
-    }
-    setIsCancelled(false);
-    setCardBrand("");
-    setCardEnding("");
-    setPaidAt("");
-    setIsProcessing(false);
-    setFormKey((key) => key + 1);
-    setScreen("checkout");
-  }
-
-  if (screen === "declined") {
+  const booking = matches.length === 1 ? matches[0] : undefined;
+  const type = q.get("type") === "balance" ? "balance" : "deposit";
+  const retry = q.get("retry");
+  const [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  if (!booking)
     return (
-      <DashboardLayout>
-        <PaymentDeclined
-          amount={amount}
-          cardBrand={cardBrand}
-          cardEnding={cardEnding}
-          paidAt={paidAt}
-          isCancelled={isCancelled}
-          onRetry={returnToCheckout}
-        />
-      </DashboardLayout>
+      <main className="payment-page">
+        <section className="payment-card">
+          <p role="status">
+            {loading
+              ? "Loading booking…"
+              : error || "Select a booking on the Payments page."}
+          </p>
+          <button
+            className="cancel-link"
+            onClick={() => router.push("/payment-progress")}
+          >
+            Payments
+          </button>
+        </section>
+      </main>
     );
+  const id = booking.booking_id,
+    amount = booking[type];
+  async function submit(customer: PaymentSubmission) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const path = retry && uuid(retry) ? retry + "/retry" : type;
+      const data = await paymentRequest<{
+        url: string;
+        fields: Record<string, string>;
+      }>("payments/" + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": checkoutKey(id, path),
+        },
+        body: JSON.stringify(
+          path === type ? { bookingId: id, ...customer } : customer,
+        ),
+      });
+      if (
+        data.url !== "https://sandbox.payhere.lk/pay/checkout" ||
+        Number(data.fields.amount) !== amount ||
+        data.fields.currency !== "LKR"
+      )
+        throw Error(
+          "Checkout amount changed. Review your booking before continuing.",
+        );
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = data.url;
+      for (const [name, value] of Object.entries(data.fields)) {
+        const field = document.createElement("input");
+        field.type = "hidden";
+        field.name = name;
+        field.value = value;
+        form.appendChild(field);
+      }
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err) {
+      setBusy(false);
+      setMessage(err instanceof Error ? err.message : "Checkout unavailable");
+    }
   }
-
   return (
-    <PaymentCheckout
-      key={formKey}
-      amount={amount}
-      isProcessing={isProcessing}
-      onCancel={cancelPayment}
-      onSubmit={submitPayment}
-    />
+    <>
+      {message && (
+        <p role="alert" className="bg-red-50 p-3 text-center text-red-800">
+          {message}
+        </p>
+      )}
+      <PaymentCheckout
+        amount={amount}
+        isProcessing={busy}
+        onCancel={() => router.push("/payment-progress?bookingId=" + id)}
+        onSubmit={submit}
+      />
+    </>
   );
 }

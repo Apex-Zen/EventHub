@@ -16,11 +16,11 @@ export function PaymentStatusPanel({
       <span className="pending-badge">
         {isProcessing ? "Checking" : "Ready"}
       </span>
-      <h2>{isProcessing ? "Authorizing payment" : "Ready to pay"}</h2>
+      <h2>{isProcessing ? "Opening checkout" : "Ready to pay"}</h2>
       <p className="processing-copy">
         {isProcessing
-          ? "Please wait while your payment is being authorized."
-          : "Enter your card details and select Pay to continue."}
+          ? "Please wait while we open PayHere Sandbox."
+          : "Enter your billing details here. Enter test card details only on PayHere Sandbox."}
       </p>
     </aside>
   );

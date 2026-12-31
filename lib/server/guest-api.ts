@@ -41,6 +41,18 @@ async function rpc(name: string, args: Record<string, unknown>) {
     );
   throw new AppError("Guest service unavailable.", 503);
 }
+export async function invitationState(code: string, answer?: "yes" | "no") {
+  if (
+    !/^[A-Za-z0-9_-]{32}$/.test(code) ||
+    (answer !== undefined && answer !== "yes" && answer !== "no")
+  )
+    bad();
+  return rpc("guest_reply", {
+    digest: digest(code),
+    reply: answer ?? null,
+    new_pass: answer === "yes" ? randomBytes(12).toString("base64url") : null,
+  });
+}
 async function run(
   op: Operation,
   req: Request,
@@ -56,14 +68,10 @@ async function run(
     if (typeof code !== "string" || !/^[A-Za-z0-9_-]{32}$/.test(code)) bad();
     if (op === "respond" && answer !== "yes" && answer !== "no") bad();
     return apiOk(
-      await rpc("guest_reply", {
-        digest: digest(code),
-        reply: op === "read" ? null : answer,
-        new_pass:
-          op === "respond" && answer === "yes"
-            ? randomBytes(12).toString("base64url")
-            : null,
-      }),
+      await invitationState(
+        code,
+        op === "respond" ? (answer as "yes" | "no") : undefined,
+      ),
     );
   }
   const user = await requireAuth();
@@ -117,7 +125,7 @@ async function run(
     expiresAt: timestamp(b.expiresAt),
     digest: digest(code),
   });
-  return apiOk({ ...result, code }, 201);
+  return apiOk({ ...result, code, path: "/r/" + code }, 201);
 }
 export function guestEndpoint(op: Operation) {
   return async function handler(

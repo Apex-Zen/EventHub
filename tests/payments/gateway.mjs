@@ -38,6 +38,10 @@ test("hosted checkout only exposes signed fields", () => {
     result.fields.hash,
     hash("123456" + order_id + "20.00LKR" + hash(secret)),
   );
+  for (const link of [result.fields.return_url, result.fields.cancel_url]) {
+    assert.equal(new URL(link).searchParams.get("paymentId"), order_id);
+    assert(!link.includes("paidAt"));
+  }
   assert(!JSON.stringify(result).includes(secret));
 });
 test("sandbox callbacks and invalid signatures", () => {

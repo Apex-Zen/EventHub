@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { moduleMigration } from "../module-migrations.mjs";
 import { createRequire } from "node:module";
 const { PGlite } = createRequire(import.meta.url)("@electric-sql/pglite");
 test("private invitations", async (t) => {
@@ -11,7 +12,7 @@ test("private invitations", async (t) => {
     "create schema auth; create table auth.users(id uuid primary key);create role anon;create role authenticated;create role service_role bypassrls;create function auth.uid() returns uuid language sql as $$ select null::uuid $$;",
   );
   for (const file of readdirSync("database/migrations")
-    .filter((f) => /^(00[1-9]|011)_/.test(f))
+    .filter(moduleMigration)
     .sort())
     await db.exec(
       readFileSync("database/migrations/" + file, "utf8").replace(
@@ -30,7 +31,7 @@ test("private invitations", async (t) => {
  insert into event_gates(gate_id,event_id,gate_name)values('${gate}','${ev}','Main');
  insert into staff_profiles(staff_id,user_id,job_title) values('${staff}','${actor}','Gate');
  insert into gate_assignments(gate_id,staff_id)values('${gate}','${staff}');
- grant select,insert,update on all tables in schema public to service_role; set role service_role;`);
+ set role service_role;`);
   const manage = (op, args, user = actor) =>
     q("select guest_manage($1,$2,$3,$4) x", user, ev, op, JSON.stringify(args));
   const issue = (digest) =>
@@ -85,7 +86,7 @@ test("private invitations", async (t) => {
   await t.test("single admission at assigned gate on event day", async () => {
     assert.equal(await admit("new"), false);
     await db.exec(
-      "update events set event_date=(now() at time zone 'Asia/Colombo')::date",
+      "reset role; update events set event_date=(now() at time zone 'Asia/Colombo')::date; set role service_role",
     );
     await assert.rejects(admit("new", crypto.randomUUID()), /forbidden/);
     assert.equal(await admit("first"), false);

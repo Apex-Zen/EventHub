@@ -46,10 +46,12 @@ from payments p join payment_dues d using(due_id) join pay_bookings h using(pack
 left join receipts r using(payment_id) where p.payer_user_id=h.user_id;
 
 create view pay_stages with (security_invoker=true) as
-select a.event_id,e.event_name,v.user_id,v.business_name,a.vendor_id,a.agreed_price,m.*,p.payout_id,p.payout_status,
+select a.event_id,e.event_name,sc.category_name,v.user_id,v.business_name,a.vendor_id,a.agreed_price,m.*,p.payout_id,p.payout_status,
+ (select max(decided_at) from payment_release_decisions where milestone_id=m.milestone_id and decision='approved') queued_at,
  p.transferred_at,p.commission_amount,p.amount net,p.approved_by,
  case when p.payout_status='failed' then 'failed' else m.milestone_status end display_status
 from event_vendor_assignments a join events e using(event_id) join vendors v using(vendor_id)
+join service_categories sc on sc.category_id=v.category_id
 join payment_milestones m using(event_vendor_assignment_id) left join payouts p using(milestone_id);
 
 create view pay_totals with (security_invoker=true) as
@@ -123,6 +125,7 @@ begin
  if not found then return 'duplicate'; end if;
  if p.payment_status in ('succeeded','refunded','held') and code<>'-3' then return 'ignored'; end if;
  if code='-3' then
+  if p.provider_payment_id is not null and p.provider_payment_id<>txn then raise exception 'mismatch'; end if;
   if p.payment_status not in ('succeeded','held','refunded') then
    insert into audit_logs(action,entity_name,entity_id) values('review_chargeback','payments',ord);
    return 'review';
@@ -130,7 +133,8 @@ begin
   if p.payment_status='refunded' then return 'ignored'; end if;
   update payment_dues set due_status='cancelled' where due_id=p.due_id;
  elsif code='2' then
-  if h.booking_id is null or h.event_status='cancelled' or h.booking_status in ('cancelled','disputed') or gross>h.outstanding or d.amount<>gross
+  if exists(select from payment_webhook_events where provider_event_id='ph:'||ord||':-3')
+   or h.booking_id is null or h.event_status='cancelled' or h.booking_status in ('cancelled','disputed') or gross>h.outstanding or d.amount<>gross
    or gross<>(case when d.due_type='deposit_20' then h.deposit else h.balance end)
    or d.due_status not in ('pending','overdue') or p.payment_status not in ('pending','processing')
    or (d.due_type='balance_80' and h.paid<>h.deposit) then
@@ -209,6 +213,8 @@ begin
  select * into p from payments where payment_id=ord and payment_status='succeeded' and provider='payhere_sandbox' for update;
  if not found or ev is null then raise exception 'missing'; end if;
  if result='approved' then
+  if exists(select from refunds where payment_id=ord and refund_status='requested' and amount<>p.amount)
+   then raise exception 'partial refund requires review'; end if;
   if exists(select from pay_stages where event_id=ev and (milestone_status='released' or payout_id is not null))
    or exists(select from refunds where payment_id=ord and refund_status not in ('requested','failed','rejected'))
    then raise exception 'reserved'; end if;

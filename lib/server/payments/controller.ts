@@ -13,6 +13,7 @@ import * as gateway from "./gateway";
 import { receipt } from "./receipt";
 
 type Operation =
+  | "clientStages"
   | "events"
   | "summary"
   | "deposit"
@@ -26,6 +27,7 @@ type Operation =
   | "vendorHistory"
   | "totals"
   | "milestones"
+  | "vendorReceipt"
   | "payouts"
   | "payoutHistory"
   | "accounts"
@@ -95,7 +97,14 @@ async function body(req: Request, keys: string[]) {
     invalid();
   return (key: string, max = 150) => requireNonEmptyString(data[key], key, max);
 }
-function check(error: { code: string; message: string; details?: string; hint?: string } | null) {
+function check(
+  error: {
+    code: string;
+    message: string;
+    details?: string;
+    hint?: string;
+  } | null,
+) {
   if (!error) return;
   if (error.message === "missing") missing();
   if (error.message === "mismatch") invalid();
@@ -159,7 +168,7 @@ export function endpoint(
         vendor = scope === "vendor";
       if (admin) {
         requireAnyRole(user, ["event_manager", "office_staff"]);
-        const permission = ["schedule", "approve", "release"].includes(op)
+        const permission = ["schedule", "approve", "release", "allStages"].includes(op)
           ? "payments.authorize_release"
           : op === "refund"
             ? "refunds.approve"
@@ -211,7 +220,14 @@ export function endpoint(
           country: "Sri Lanka",
         };
         if (!/^[+0-9 ()-]{7,25}$/.test(customer.phone)) invalid();
-        gateway.config();
+        try {
+          gateway.config();
+        } catch {
+          throw new AppError(
+            "PayHere Sandbox is not configured. No payment was started.",
+            503,
+          );
+        }
         const order = await rpc("pay_start", {
           actor,
           booking:
@@ -223,6 +239,37 @@ export function endpoint(
           fee: rate(process.env.PAYMENT_FEE_BPS, 0),
         });
         return apiOk(gateway.checkout(order, customer));
+      }
+      if (op === "vendorReceipt") {
+        const payoutId = id("payoutId");
+        const { data: p, error } = await db
+          .from("pay_stages")
+          .select("*")
+          .eq("payout_id", payoutId)
+          .eq("user_id", actor)
+          .eq("payout_status", "transferred")
+          .maybeSingle();
+        check(error);
+        if (!p || !p.transferred_at) missing();
+        return new Response(
+          receipt(payoutId, {
+            Vendor: p.business_name,
+            Event: p.event_name,
+            Stage: p.milestone_name,
+            "Gross LKR": p.amount,
+            "Commission LKR": p.commission_amount,
+            "Net LKR": p.net,
+            Transferred: p.transferred_at,
+          }),
+          {
+            headers: {
+              "Cache-Control": "private, no-store",
+              "Content-Type": "application/pdf",
+              "Content-Disposition":
+                'attachment; filename="Payout-' + payoutId + '.pdf"',
+            },
+          },
+        );
       }
       if (op === "account" || op === "accounts") {
         const table = db.from("payout_accounts"),
@@ -241,7 +288,7 @@ export function endpoint(
         const cipher = createCipheriv("aes-256-gcm", key, iv);
         cipher.setAAD(Buffer.from(user.vendor_id!));
         const ciphertext = Buffer.concat([
-          cipher.update(get("reference", 100), "utf8"),
+          cipher.update(get("reference", 255), "utf8"),
           cipher.final(),
         ]);
         const encrypted_account_reference =
@@ -337,6 +384,26 @@ export function endpoint(
         }
         return apiOk(p);
       }
+      if (op === "clientStages") {
+        const eventId = id("eventId");
+        const { data: owned, error: ownershipError } = await db
+          .from("pay_bookings")
+          .select("booking_id")
+          .eq("user_id", actor)
+          .eq("event_id", eventId)
+          .limit(1);
+        check(ownershipError);
+        if (!owned?.length) missing();
+        const { data, error } = await db
+          .from("pay_stages")
+          .select(
+            "event_vendor_assignment_id,business_name,agreed_price,milestone_name,percentage,amount,milestone_status",
+          )
+          .eq("event_id", eventId)
+          .neq("milestone_status", "cancelled");
+        check(error);
+        return apiOk({ items: data, total: data?.length ?? 0 });
+      }
       const stages = vendor || op === "allPayouts" || op === "allStages",
         events = op === "events" || op === "summary";
       const table =
@@ -349,7 +416,9 @@ export function endpoint(
               : events
                 ? "pay_bookings"
                 : "pay_history";
-      let query = db.from(table).select("*", { count: "exact" });
+      let query = db
+        .from(op === "allPayouts" ? "pay_finance" : table)
+        .select("*", { count: "exact" });
       if (!admin) query = query.eq("user_id", actor);
       if (op === "summary") query = query.eq("event_id", id("eventId"));
       if (op === "statistics" || op === "totals") {
@@ -371,6 +440,11 @@ export function endpoint(
         size > 100
       )
         invalid();
+      if (op === "history" && search.has("bookingId"))
+        query = query.eq(
+          "booking_id",
+          requireUuid(search.get("bookingId"), "bookingId"),
+        );
       const term = search.get("q"),
         status = search.get("status");
       if (term) {

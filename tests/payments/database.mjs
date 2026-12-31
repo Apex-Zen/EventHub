@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { moduleMigration } from "../module-migrations.mjs";
 import { createRequire } from "node:module";
 const { PGlite } = createRequire(import.meta.url)("@electric-sql/pglite");
 const db = new PGlite();
@@ -21,7 +22,7 @@ test("payment transactions on team schema", async (t) => {
       "create schema auth; create table auth.users(id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;",
     );
     for (const file of readdirSync("database/migrations")
-      .filter((s) => /^00[1-9]|^010/.test(s))
+      .filter(moduleMigration)
       .sort())
       await db.exec(
         readFileSync("database/migrations/" + file, "utf8").replace(
@@ -40,9 +41,7 @@ insert into vendors(vendor_id,user_id,category_id,business_name) values('${vendo
 insert into vendor_services(service_id,vendor_id,service_name,base_price) values('${service}','${vendor}','Band',800000);
 insert into event_vendor_assignments(event_vendor_assignment_id,event_id,vendor_id,service_id,agreed_price,assignment_status) values('${assignment}','${event}','${vendor}','${service}',800000,'confirmed');
 insert into payout_accounts(vendor_id,bank_name,account_holder,encrypted_account_reference) values('${vendor}','test','test','fixture');`);
-    await db.exec(
-      "grant usage on schema public to service_role; grant select,insert,update on all tables in schema public to service_role; set role service_role;",
-    );
+    await db.exec("set role service_role;");
     await t.test("reporting views", async () => {
       for (const v of [
         "pay_stages",
@@ -100,6 +99,14 @@ insert into payout_accounts(vendor_id,bank_name,account_holder,encrypted_account
       const attempt = await start();
       assert.equal(await notify(attempt, "-1"), "cancelled");
       assert.equal(await notify(attempt, "2"), "review");
+      await db.exec("rollback");
+    });
+    await t.test("chargeback before capture cannot be credited", async () => {
+      await db.exec("begin");
+      const attempt = await start();
+      assert.equal(await notify(attempt, "-3"), "review");
+      assert.equal(await notify(attempt, "2"), "review");
+      assert.equal((await query("select count(*)::int n from receipts")).n, 0);
       await db.exec("rollback");
     });
     const key = id(),

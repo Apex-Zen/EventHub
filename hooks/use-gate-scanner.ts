@@ -12,7 +12,6 @@ import type {
   ScanResult,
 } from "@/components/gate-staff/scanner-types";
 import {
-  createDemoScanReply,
   createFallbackEvent,
   DEFAULT_EVENT_ID,
   extractTicketCode,
@@ -82,16 +81,19 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   const scanInFlight = useRef(false);
 
   useEffect(() => {
-    const requestedEventId = resolveEventIdFromLocation(initialEventId);
-    setScannerToken(resolveScannerTokenFromLocation());
-    if (requestedEventId !== eventId) {
-      const fallbackEvent = createFallbackEvent(requestedEventId);
-      setEventId(requestedEventId);
-      setEvent(fallbackEvent);
-      setStats(fallbackEvent.stats);
-      setEventError(null);
-    }
-    setEventIdResolved(true);
+    const frame = window.requestAnimationFrame(() => {
+      const requestedEventId = resolveEventIdFromLocation(initialEventId);
+      setScannerToken(resolveScannerTokenFromLocation());
+      if (requestedEventId !== eventId) {
+        const fallbackEvent = createFallbackEvent(requestedEventId);
+        setEventId(requestedEventId);
+        setEvent(fallbackEvent);
+        setStats(fallbackEvent.stats);
+        setEventError(null);
+      }
+      setEventIdResolved(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [eventId, initialEventId]);
 
   const loadEvent = useCallback(async (): Promise<boolean> => {
@@ -158,7 +160,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   }, [eventId, eventIdResolved, loadEvent, scannerToken]);
 
   const submitCode = useCallback(
-    async (rawValue: string, allowDemoCode = false) => {
+    async (rawValue: string) => {
       const code = extractTicketCode(rawValue);
       if (!code || scanInFlight.current) return;
 
@@ -169,9 +171,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
       setCameraMessage("");
 
       try {
-        const demoReply = allowDemoCode ? createDemoScanReply(event, code) : null;
-        const payload =
-          demoReply ?? (await submitTicketScan(eventId, code, scannerToken));
+        const payload = await submitTicketScan(eventId, code, scannerToken);
         setResult(payload);
         setEvent(payload.event);
         setStats(payload.event.stats);
@@ -196,7 +196,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
         setBusy(false);
       }
     },
-    [event, eventId, scannerToken],
+    [eventId, scannerToken],
   );
 
   const startCamera = useCallback(async () => {
@@ -270,7 +270,7 @@ export function useGateScanner(initialEventId = DEFAULT_EVENT_ID) {
   const handleManualSubmit = useCallback(
     (formEvent: FormEvent<HTMLFormElement>) => {
       formEvent.preventDefault();
-      void submitCode(ticketCode, true);
+      void submitCode(ticketCode);
     },
     [submitCode, ticketCode],
   );
