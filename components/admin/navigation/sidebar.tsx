@@ -37,6 +37,7 @@ interface SidebarNavItem {
 }
 
 interface SidebarProps {
+  eventOptions?: string[];
   onOpenGeofenceModal?: () => void;
   onOpenGuestRsvpModal?: () => void;
   onOpenQrScannerModal?: () => void;
@@ -45,6 +46,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  eventOptions,
   onOpenGeofenceModal,
   onOpenGuestRsvpModal,
   onOpenQrScannerModal,
@@ -57,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const selectedEvent = selectedEventProp ?? localSelectedEvent;
 
-  const availableEvents = [
+  const availableEvents = eventOptions ?? [
     'All events',
     'Perera–Silva wedding',
     'Galle Fort Jazz Night',

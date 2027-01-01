@@ -175,7 +175,7 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
   const plotTop = 18;
   const plotBottom = 190;
   const plotHeight = plotBottom - plotTop;
-  const maximum = Math.max(1, ...summaries.map((month) => month.gross));
+  const maximum = Math.max(1, ...summaries.map(month => Math.max(month.gross, month.commission * 10)));
   const gridValues = [0, 0.5, 1];
 
   return (
@@ -207,7 +207,7 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
           {summaries.map((month, index) => {
             const center = 52 + index * 66;
             const grossHeight = (month.gross / maximum) * plotHeight;
-            const commissionHeight = (month.commission / maximum) * plotHeight;
+            const commissionHeight = (month.commission * 10 / maximum) * plotHeight;
             return (
               <g key={`${month.date.getFullYear()}-${month.date.getMonth()}`}>
                 <rect
@@ -216,7 +216,7 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
                   width="22"
                   height={grossHeight}
                   rx="5"
-                  fill="var(--color-primary)"
+                  fill={index === summaries.length-1 ? '#236865' : '#dbecec'}
                 />
                 <rect
                   x={center + 8}
@@ -224,7 +224,7 @@ function FinanceChart({ summaries }: { summaries: MonthSummary[] }) {
                   width="14"
                   height={commissionHeight}
                   rx="4"
-                  fill="var(--line)"
+                  fill={index === summaries.length-1 ? '#123b3b' : '#e2e8f0'}
                 />
                 <text x={center - 2} y="216" textAnchor="middle" fill="var(--ink-muted)" fontSize="10">
                   {MONTH_NAMES[month.date.getMonth()]}
@@ -247,7 +247,6 @@ export default function FinancePage() {
   const [period, setPeriod] = useState<Period>('This month');
   const [customRange, setCustomRange] = useState<DateRange>({ from: '', to: '' });
   const [eventFilter, setEventFilter] = useState('All events');
-  const FINANCE_EVENTS = ['All events', ...new Set(payouts.map(p => p.eventName))];
   const [customerFilter, setCustomerFilter] = useState('All customers');
   const [vendorFilter, setVendorFilter] = useState('All vendors');
   const [statusFilter, setStatusFilter] = useState('All statuses');
@@ -262,6 +261,14 @@ export default function FinancePage() {
   const [page, setPage] = useState(0);
   const [loadMessage, setLoadMessage] = useState('Loading payouts…');
   const [stages, setStages] = useState<Stage[]>([]);
+  const FINANCE_EVENTS = ['All events', ...new Set([...payouts.map(p=>p.eventName),...stages.map(s=>s.event_name)])];
+  const eventStages = stages.filter(s=>eventFilter==='All events'||s.event_name===eventFilter);
+  const [stageError,setStageError]=useState(false);
+  useEffect(()=>{
+    function escape(e:KeyboardEvent){if(e.key==='Escape')setIsExportOpen(false)}
+    window.addEventListener('keydown',escape);
+    return ()=>window.removeEventListener('keydown',escape);
+  },[]);
   const [busyStage, setBusyStage] = useState('');
   const [revision, setRevision] = useState(0);
   async function decide(stage: Stage) {
@@ -330,10 +337,10 @@ export default function FinancePage() {
     [filteredPayouts]
   );
 
-  const monthlySummaries = useMemo(
-    () => getMonthSummaries(filteredPayouts, { from: range.from, to: range.to }),
-    [filteredPayouts, range.from, range.to]
-  );
+  const monthlySummaries = period==='This month' && referenceDate
+    ? getMonthSummaries(matchingPayouts.filter(p=>p.date<=range.to),{
+        from:localDateString(new Date(referenceDate.getFullYear(),referenceDate.getMonth()-11,1)),to:range.to})
+    : getMonthSummaries(filteredPayouts,range);
 
   const customers = [...new Set(payouts.map((record) => record.customer))];
   const vendors = [...new Set(payouts.map((record) => record.vendor))];
@@ -361,6 +368,7 @@ export default function FinancePage() {
   };
 
   const exportReport = () => {
+    if (loadMessage) { showToast(loadMessage,true); return; }
     if (invalidExportRange) {
       showToast('Choose a valid date range before exporting.', true);
       return;
@@ -496,6 +504,11 @@ export default function FinancePage() {
       if (includeCategoryBreakdown) {
         reportLines.push('', 'VENDOR CATEGORY BREAKDOWN', ...categories);
       }
+      if (includeFailedPayouts) {
+        const failed = reportPayouts.filter(p=>p.status==='Failed');
+        reportLines.push('', 'FAILED PAYOUTS ('+failed.length+')', ...failed.map(p=>
+          [p.date,p.eventName,p.vendor,formatLkr(p.net)].join(' | ')));
+      }
       if (includeStagePayouts) {
         reportLines.push('', 'STAGE PAYOUT DETAILS', 'Date | Event / Vendor | Stage | Gross | Commission | Net | Status');
         reportPayouts.forEach((record) => {
@@ -530,10 +543,13 @@ export default function FinancePage() {
         to: localDateString(now),
       };
       setReferenceDate(now);
-      void rows<Stage>('admin/milestones').then(items => setStages(items.filter(item =>
-        ['pending','eligible','held','approved'].includes(item.milestone_status)))).catch(() => setStages([]));
+      if (!revision && location.pathname === '/admin/reports') setIsExportOpen(true);
+      void rows<Stage>('admin/milestones').then(items => {
+        setStageError(false);
+        setStages(items.filter(item => ['pending','eligible','held','approved'].includes(item.milestone_status)));
+      }).catch(() => {setStages([]);setStageError(true)});
       void rows<Stage>('admin/payouts').then(items => {
-        setPayouts(items.map(r => ({
+        setPayouts(items.filter(r=>r.payout_status!=='cancelled').map(r => ({
           id: r.payout_id!, eventName: r.event_name, date: (r.transferred_at || r.queued_at || '').slice(0, 10),
           customer: r.customer ?? '—', vendor: r.business_name, category: r.category_name, stage: r.milestone_name,
           gross: r.amount, commission: r.commission_amount ?? 0, net: r.net ?? 0,
@@ -555,7 +571,7 @@ export default function FinancePage() {
 
   return (
     <div className="flex min-h-screen bg-[var(--background)] font-sans text-slate-800">
-      <Sidebar selectedEvent={eventFilter} onSelectedEventChange={setEventFilter} />
+      <Sidebar eventOptions={FINANCE_EVENTS} selectedEvent={eventFilter} onSelectedEventChange={setEventFilter} />
 
       <main className="min-w-0 flex-1 p-5 md:p-8 lg:p-10">
         <div className="mx-auto max-w-[1440px] space-y-6">
@@ -597,7 +613,7 @@ export default function FinancePage() {
                       aria-pressed={period === option}
                       className={`border-r border-slate-200 px-3.5 py-2.5 text-sm font-medium transition last:border-r-0 ${
                         period === option
-                          ? 'bg-green-500 text-white'
+                          ? 'bg-[#236865] text-white'
                           : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
                       }`}
                       key={option}
@@ -617,7 +633,7 @@ export default function FinancePage() {
                   Export CSV
                 </button>
                 <button
-                  className="inline-flex items-center gap-2 bg-green-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 bg-[#236865] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
                   onClick={() => openExport('pdf')}
                   type="button"
                 >
@@ -651,9 +667,9 @@ export default function FinancePage() {
               )}
             </div>
           </header>
-          {stages.length > 0 && <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-            <summary className="cursor-pointer font-semibold">Milestones awaiting review ({stages.length})</summary>
-            {stages.map(s => <div className="flex flex-wrap items-center justify-between gap-3 border-t py-3" key={s.milestone_id}>
+          {eventStages.length > 0 && <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+            <summary className="cursor-pointer font-semibold">Milestones awaiting review ({eventStages.length})</summary>
+            {eventStages.map(s => <div className="flex flex-wrap items-center justify-between gap-3 border-t py-3" key={s.milestone_id}>
               <span>{s.event_name} · {s.business_name} · {s.milestone_name} · LKR {s.amount.toLocaleString('en-LK')}</span>
               <button disabled={!!busyStage} className="rounded border px-3 py-2 text-emerald-800" onClick={() => decide(s)}>
                 {s.milestone_status === 'approved' ? 'Queue payout' : 'Approve'}
@@ -685,15 +701,15 @@ export default function FinancePage() {
                 detail: `Paid ${formatLkr(totals.paid)} · Pending ${formatLkr(totals.pending)} · Failed ${formatLkr(totals.failed)}`,
               },
               {
-                label: 'Payouts on hold',
-                value: totals.escrow,
-                detail: 'Waiting for arrival or completion',
+                label: 'Still held in escrow',
+                value: stageError ? null : eventStages.filter(s=>s.milestone_status==='held' && (vendorFilter==='All vendors'||s.business_name===vendorFilter)).reduce((sum,s)=>sum+Number(s.amount),0),
+                detail: stageError ? 'Milestone data unavailable' : 'Current held stages across all dates',
               },
             ].map((item) => {
               return (
                 <article className="rounded-md border border-slate-100 bg-white p-5 shadow-sm" key={item.label}>
                   <p className="text-xs font-medium text-slate-500">{item.label}</p>
-                  <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{formatLkr(item.value)}</p>
+                  <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{item.value===null?'—':formatLkr(item.value)}</p>
                   <p className="mt-1 text-xs leading-5 text-slate-500">{item.detail}</p>
                 </article>
               );
@@ -703,12 +719,12 @@ export default function FinancePage() {
           <section className="min-w-0 rounded-md border border-slate-100 bg-white p-5 shadow-sm md:p-6">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-slate-900">Gross and commission by month</h2>
-                <p className="mt-1 text-xs text-slate-500">Monthly totals for the selected filters and period</p>
+                <h2 className="font-serif text-2xl font-semibold text-slate-900">Gross and commission by month</h2>
+                <p className="mt-1 text-xs text-slate-500">{period==='This month'?'Last 12 months including this month':'Monthly totals for the selected filters and period'}</p>
               </div>
               <div className="flex items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-green-500" />Gross</span>
-                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-100" />Commission</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#236865]" />Gross</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-slate-200" />Commission (scaled ×10)</span>
               </div>
             </div>
             <FinanceChart summaries={monthlySummaries} />
@@ -717,7 +733,7 @@ export default function FinancePage() {
           <section className="overflow-hidden rounded-md border border-slate-100 bg-white shadow-sm">
             <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-5 md:flex-row md:items-center md:px-6">
               <div>
-                <h2 className="text-xl font-semibold text-slate-900">Stage payouts</h2>
+                <h2 className="font-serif text-2xl font-semibold text-slate-900">Stage payouts</h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="relative">
@@ -883,7 +899,7 @@ export default function FinancePage() {
           <section
             aria-labelledby="export-modal-title"
             aria-modal="true"
-            className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded bg-white shadow-2xl"
             role="dialog"
           >
             <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
@@ -934,7 +950,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
                     <input
                       checked={exportFormat === 'pdf'}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       name="finance-export-format"
                       onChange={() => {
                         setExportFormat('pdf');
@@ -947,7 +963,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
                     <input
                       checked={exportFormat === 'csv'}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       name="finance-export-format"
                       onChange={() => {
                         setExportFormat('csv');
@@ -965,7 +981,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeTotals}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       onChange={(event) => setIncludeTotals(event.target.checked)}
                       type="checkbox"
                     />
@@ -974,7 +990,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeCategoryBreakdown}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       onChange={(event) => setIncludeCategoryBreakdown(event.target.checked)}
                       type="checkbox"
                     />
@@ -983,7 +999,7 @@ export default function FinancePage() {
                   <label className={`flex items-center gap-3 rounded-md px-1 py-2 text-sm ${exportFormat === 'pdf' ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer text-slate-600'}`}>
                     <input
                       checked={includeStagePayouts}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       disabled={exportFormat === 'pdf'}
                       onChange={(event) => setIncludeStagePayouts(event.target.checked)}
                       type="checkbox"
@@ -993,7 +1009,7 @@ export default function FinancePage() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-2 text-sm text-slate-600">
                     <input
                       checked={includeFailedPayouts}
-                      className="h-4 w-4 accent-green-500"
+                      className="h-4 w-4 accent-teal-800"
                       onChange={(event) => setIncludeFailedPayouts(event.target.checked)}
                       type="checkbox"
                     />
@@ -1014,8 +1030,8 @@ export default function FinancePage() {
                 Cancel
               </button>
               <button
-                className="inline-flex items-center gap-2 rounded-md bg-green-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={invalidExportRange}
+                className="inline-flex items-center gap-2 rounded-md bg-[#236865] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={invalidExportRange || !!loadMessage}
                 onClick={exportReport}
                 type="button"
               >
