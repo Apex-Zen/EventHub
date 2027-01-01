@@ -1,6 +1,7 @@
 import VendorActions from "@/components/staff/VendorActions";
 
 type VendorStatus = {
+  id:string; key:string; phone:string;
   category: string;
   name: string;
   status: "Late" | "Arrived" | "Pending";
@@ -25,15 +26,15 @@ export default function VendorStatusGrid({ vendors, variant, onMessage }: Vendor
     return (
       <section className="war-room-vendor-grid" aria-label="Vendor arrival status">
         {vendors.map((vendor) => (
-          <article className="war-room-vendor-card" key={vendor.name}>
+          <article className="war-room-vendor-card" key={vendor.key}>
             <p className="war-room-vendor-category">{vendor.category}</p>
             <h2>{vendor.name}</h2>
             <span className={`war-room-status ${vendor.statusType}`}>{vendor.status}</span>
             <p className="war-room-vendor-detail">{vendor.detail}</p>
             <VendorActions
               variant="war-room"
-              vendorName={vendor.name}
-              onMessage={() => onMessage(vendor.name)}
+              vendorName={vendor.name} phoneNumber={vendor.phone}
+              onMessage={() => onMessage(vendor.id)}
             />
           </article>
         ))}
@@ -44,7 +45,7 @@ export default function VendorStatusGrid({ vendors, variant, onMessage }: Vendor
   return (
     <section className="completion-vendor-grid" aria-label="Vendor completion details">
       {vendors.map((vendor) => (
-        <article className={`completion-vendor-card ${vendor.statusType}`} key={vendor.name}>
+        <article className={`completion-vendor-card ${vendor.statusType}`} key={vendor.key}>
           <p>{vendor.category}</p>
           <div className="completion-vendor-title">
             <span aria-hidden="true">{vendor.name.split(" ").map((word) => word[0]).slice(0, 2).join("")}</span>
@@ -55,8 +56,8 @@ export default function VendorStatusGrid({ vendors, variant, onMessage }: Vendor
           <p className="completion-vendor-stage">{getArrivalStage(vendor.statusType)}</p>
           <VendorActions
             variant="completion"
-            vendorName={vendor.name}
-            onMessage={() => onMessage(vendor.name)}
+            vendorName={vendor.name} phoneNumber={vendor.phone}
+            onMessage={() => onMessage(vendor.id)}
           />
         </article>
       ))}

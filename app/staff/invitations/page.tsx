@@ -8,28 +8,63 @@ import { useStaffWorkspace } from "@/components/staff/staff-workspace";
 type InvitationChannel = "whatsapp" | "sms";
 
 export default function StaffInvitationsPage() {
-  const { selectedEventName } = useStaffWorkspace();
-  const [recipientGroup, setRecipientGroup] = useState("Not yet invited (38 guests)");
-  const [template, setTemplate] = useState("Wedding invitation (English + Sinhala)");
-  const [personalNote, setPersonalNote] = useState("We would be honoured to have you with us.");
+  const { selectedEventName, event, guests, invite } = useStaffWorkspace();
+  const eligible = guests.filter(
+    (g) => g.inviteSent === "Not sent" && g.whatsapp,
+  );
+  const batch = eligible.slice(0, 100);
+  const [template, setTemplate] = useState("Wedding invitation");
+  const [personalNote, setPersonalNote] = useState(
+    "We would be honoured to have you with us.",
+  );
   const [channel, setChannel] = useState<InvitationChannel>("whatsapp");
   const [notice, setNotice] = useState("");
 
-  function sendInvitations(testOnly: boolean) {
-    setNotice(
-      testOnly
-        ? "Test preview prepared for Dilini. No message was sent."
-        : `Demo only: invitation is ready for ${recipientGroup.match(/\((.*?)\)/)?.[1] ?? "selected guests"} via ${channel === "whatsapp" ? "WhatsApp" : "SMS"}. No messages were sent.`,
-    );
+  const body =
+    (template === "Wedding invitation"
+      ? "You are invited to the wedding · "
+      : template === "Event reminder"
+        ? "Event reminder · "
+        : "You are invited to ") +
+    [
+      selectedEventName,
+      event.event_date,
+      event.start_time?.slice(0, 5),
+      event.venue,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  async function sendInvitations(testOnly: boolean) {
+    if (testOnly) {
+      setNotice("Preview only. No message sent.");
+      return;
+    }
+    if (!batch.length) {
+      setNotice("No uninvited guests with phone numbers.");
+      return;
+    }
+    setNotice("");
+    if (
+      await invite(
+        batch.map((g) => g.id),
+        channel,
+        body + "\n" + personalNote.trim(),
+      )
+    )
+      setNotice(
+        batch.length +
+          " invitations queued. Delivery requires the invitation worker.",
+      );
   }
-
   return (
     <div className="staff-invitations-page">
       <header className="invitation-header">
-        <Link className="invitation-back" href="/staff/guests"><span aria-hidden="true">←</span> Guest list</Link>
+        <Link className="invitation-back" href="/staff/guests">
+          <span aria-hidden="true">←</span> Guest list
+        </Link>
         <div>
           <h1>Send invitation</h1>
-          <p>{selectedEventName} · sent from the EventHub WhatsApp number</p>
+          <p>{selectedEventName} · invitations are queued for delivery</p>
         </div>
       </header>
 
@@ -37,43 +72,68 @@ export default function StaffInvitationsPage() {
         <section className="invitation-compose-card">
           <h2>Message</h2>
           <label htmlFor="invitation-recipients">Send to</label>
-          <select id="invitation-recipients" value={recipientGroup} onChange={(event) => setRecipientGroup(event.target.value)}>
-            <option>Not yet invited (38 guests)</option>
-            <option>Everyone (250 guests)</option>
-            <option>Guests who have not replied (47 guests)</option>
+          <select id="invitation-recipients">
+            <option>Not yet invited ({eligible.length} guests)</option>
           </select>
 
           <label htmlFor="invitation-template">Template</label>
-          <select id="invitation-template" value={template} onChange={(event) => setTemplate(event.target.value)}>
-            <option>Wedding invitation (English + Sinhala)</option>
+          <select
+            id="invitation-template"
+            value={template}
+            onChange={(event) => setTemplate(event.target.value)}
+          >
+            <option>Wedding invitation</option>
             <option>Event invitation (English)</option>
             <option>Event reminder</option>
           </select>
 
           <label htmlFor="invitation-note">Personal note</label>
-          <input id="invitation-note" value={personalNote} onChange={(event) => setPersonalNote(event.target.value)} />
+          <input
+            id="invitation-note"
+            value={personalNote}
+            onChange={(event) => setPersonalNote(event.target.value)}
+          />
 
           <InvitationChannelSelector value={channel} onChange={setChannel} />
           <div className="invitation-actions">
-            <button className="invitation-send-button" type="button" onClick={() => sendInvitations(false)}>
-              Send to {recipientGroup.match(/\((.*?)\)/)?.[1] ?? "selected guests"}
+            <button
+              className="invitation-send-button"
+              type="button"
+              onClick={() => sendInvitations(false)}
+            >
+              Queue {batch.length} invitations
             </button>
-            <button className="invitation-test-button" type="button" onClick={() => sendInvitations(true)}>Send a test to me</button>
+            <button
+              className="invitation-test-button"
+              type="button"
+              onClick={() => sendInvitations(true)}
+            >
+              Preview invitation
+            </button>
           </div>
-          {notice && <p className="invitation-notice" role="status">{notice}</p>}
+          {notice && (
+            <p className="invitation-notice" role="status">
+              {notice}
+            </p>
+          )}
         </section>
 
         <aside className="invitation-preview-card">
           <h2>Preview</h2>
           <div className="invitation-preview">
             <div className="invitation-preview-message">
-              <p>Dear Kamal, Nadeesha and Tharaka invite you to their wedding on Sat 12 Dec at Waters Edge, Battaramulla. Please RSVP and show your QR pass at the gate.</p>
+              <p>{body}</p>
               <p>{personalNote}</p>
-              <span>eventhub.lk/i/PS-0412</span>
+              <span>Personal link added on delivery</span>
             </div>
-            <p>{template} · {channel === "whatsapp" ? "WhatsApp" : "SMS fallback"}</p>
+            <p>
+              {template} ·{" "}
+              {channel === "whatsapp" ? "WhatsApp" : "SMS fallback"}
+            </p>
           </div>
-          <p className="invitation-preview-footnote">Each guest gets their own link and QR pass.</p>
+          <p className="invitation-preview-footnote">
+            Queue up to 100 guests at a time.
+          </p>
         </aside>
       </div>
     </div>

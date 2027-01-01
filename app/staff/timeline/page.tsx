@@ -5,23 +5,23 @@ import { useStaffWorkspace } from "@/components/staff/staff-workspace";
 import { StaffPageHeader } from "@/components/staff/staff-ui";
 
 export default function StaffTimelinePage() {
-  const { selectedEventName, tasks, toggleTask, addTask } = useStaffWorkspace();
+  const { selectedEventName, profile,event:assigned,tasks, toggleTask, addTask } = useStaffWorkspace();
   const [formOpen, setFormOpen] = useState(false);
   const [time, setTime] = useState("");
   const [taskName, setTaskName] = useState("");
-  const [who, setWho] = useState("Dilini R.");
-  const completedTasks = 6 + tasks.filter((task) => task.status === "Done").length;
-  const totalTasks = 16 + tasks.length - 9;
-  const progress = Math.min(100, (completedTasks / totalTasks) * 100);
+  const [who, setWho] = useState(profile.full_name);
+  const completedTasks = tasks.filter((task) => task.status === "Done").length;
+  const totalTasks = tasks.length;
+  const progress = Math.min(100, (completedTasks / Math.max(1,totalTasks)) * 100);
 
-  function submitTask(event: FormEvent<HTMLFormElement>) {
+  async function submitTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanName = taskName.trim();
     if (!cleanName || !time.trim() || !who.trim()) return;
-    addTask({ time: time.trim(), task: cleanName, who: who.trim() });
+    if(!await addTask({ time: time.trim(), task: cleanName, who: who.trim() }))return;
     setTime("");
     setTaskName("");
-    setWho("Dilini R.");
+    setWho(profile.full_name);
     setFormOpen(false);
   }
 
@@ -30,7 +30,7 @@ export default function StaffTimelinePage() {
       <StaffPageHeader
         className="timeline-page-header"
         title="Timeline"
-        description={`${selectedEventName} · Sat 12 Dec`}
+        description={`${selectedEventName} · ${assigned.event_date}`}
         action={
           <button type="button" className="add-task-button" onClick={() => setFormOpen((open) => !open)}>
             {formOpen ? "Close" : "+ Add task"}

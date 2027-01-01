@@ -2,6 +2,7 @@ import Image from "next/image";
 
 type DashboardSidebarProps = {
   activeSection: string;
+  availableEvents:{id:string;label:string}[];
   selectedEventName: string;
   profileName: string;
   profilePhotoUrl: string;
@@ -23,15 +24,9 @@ const dashboardSections = [
   "Profile",
 ] as const;
 
-const availableEvents = [
-  "Perera–Silva wedding",
-  "Amaya & Kasun wedding",
-  "Colombo Tech Summit 2026",
-  "Coastal Food Festival",
-] as const;
-
 export default function DashboardSidebar({
   activeSection,
+  availableEvents,
   selectedEventName,
   profileName,
   profilePhotoUrl,
@@ -59,7 +54,7 @@ export default function DashboardSidebar({
               value={selectedEventName}
               onChange={(event) => onEventChange(event.target.value)}
             >
-              {availableEvents.map((eventName) => <option key={eventName}>{eventName}</option>)}
+              {availableEvents.map(e => <option value={e.id} key={e.id}>{e.label}</option>)}
             </select>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
           </div>

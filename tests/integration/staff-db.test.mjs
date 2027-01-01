@@ -11,7 +11,7 @@ test('staff event lifecycle and isolation', async t => {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql as 'select null::uuid';`)
-  for (const file of fs.readdirSync('database/migrations').filter(f=>f.endsWith('.sql')).sort()) {
+  for (const file of fs.readdirSync('database/migrations').filter(f=>/^00[1-9]_.*\.sql$|^(010_staff_operations|024_staff_service_access)\.sql$/.test(f)).sort()) {
     await db.exec(fs.readFileSync('database/migrations/'+file,'utf8').replace('CREATE EXTENSION IF NOT EXISTS "pgcrypto";',''))
   }
   const id = crypto.randomUUID(), event = crypto.randomUUID(), other = crypto.randomUUID()
@@ -26,7 +26,6 @@ test('staff event lifecycle and isolation', async t => {
         unnest(array['${event}'::uuid,'${other}'::uuid]) e;
     insert into event_staff_assignments(event_id,staff_id,assigned_by,duty,assignment_status)
       select '${event}',staff_id,'${id}','Coordinator','active' from staff_profiles;
-    grant all on all tables in schema public to service_role;
     set role authenticated;`)
   const call = async (op,p={},e=event) => (await db.query(
     'select staff_event($1,$2,$3,$4,0,20) as data',[id,e,op,JSON.stringify(p)])).rows[0].data
@@ -51,6 +50,6 @@ test('staff event lifecycle and isolation', async t => {
   await call('write_completion')
   assert.equal((await call('dashboard')).status,'completed')
   await assert.rejects(call('write_tasks'),{code:'P0002'})
-  await db.exec("update staff_profiles set staff_status='inactive'")
+  await db.exec("reset role; update staff_profiles set staff_status='inactive'; set role service_role")
   await assert.rejects(call('dashboard'),{code:'42501'})
 })

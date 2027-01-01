@@ -6,16 +6,16 @@ import { useStaffWorkspace } from "@/components/staff/staff-workspace";
 import { StaffPageHeader } from "@/components/staff/staff-ui";
 
 export default function StaffIncidentsPage() {
-  const { selectedEventName, incidents, addIncident } = useStaffWorkspace();
+  const { selectedEventName,vendors, incidents, addIncident } = useStaffWorkspace();
   const inputRef = useRef<HTMLInputElement>(null);
   const [incidentType, setIncidentType] = useState("Vendor late or missing");
-  const [vendor, setVendor] = useState("Petal & Frame Decor");
+  const [vendor, setVendor] = useState(vendors[0]?.name??"Not vendor related");
   const [urgency, setUrgency] = useState("High");
-  const [description, setDescription] = useState("Decor not here. Hall setup must finish by 5.30 pm. Phone not answered 3 times.");
+  const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
 
-  function submitIncident(event: FormEvent<HTMLFormElement>) {
+  async function submitIncident(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanDescription = description.trim();
     if (!cleanDescription) {
@@ -25,12 +25,8 @@ export default function StaffIncidentsPage() {
     const title = incidentType === "Vendor late or missing"
       ? `${vendor} is late or missing`
       : `${incidentType}: ${vendor}`;
-    addIncident({
-      title,
-      detail: `Today · ${urgency.toLowerCase()} urgency · reported by Dilini R.`,
-      attachment: file?.name,
-    });
-    setNotice("Incident sent to the Event Manager (demo).");
+    setNotice("");if(!await addIncident(title.slice(0,100),urgency+" urgency · "+cleanDescription,file))return;
+    setNotice("Incident sent to the Event Manager.");
     setDescription("");
     setFile(null);
     if (inputRef.current) inputRef.current.value = "";
@@ -65,7 +61,7 @@ export default function StaffIncidentsPage() {
             <label className="incident-field">
               Vendor
               <select value={vendor} onChange={(event) => setVendor(event.target.value)}>
-                <option>Petal &amp; Frame Decor</option><option>Lens &amp; Light Studio</option><option>Ceylon Spice Caterers</option><option>SoundWave LK</option><option>Not vendor related</option>
+                {vendors.map(v=><option key={v.key}>{v.name}</option>)}<option>Not vendor related</option>
               </select>
             </label>
             <label className="incident-field">

@@ -21,6 +21,7 @@ export interface SessionUser {
   client_id: string | null;
   vendor_id: string | null;
   staff_id: string | null;
+  staff_status?: string | null;
   job_title: string | null;
 }
 
@@ -70,7 +71,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       .maybeSingle(),
     supabase
       .from("staff_profiles")
-      .select("staff_id, job_title")
+      .select("staff_id, job_title, staff_status")
       .eq("user_id", appUser.user_id)
       .maybeSingle(),
   ]);
@@ -108,6 +109,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     roles,
     client_id: clientRes.data?.client_id ?? null,
     vendor_id: vendorRes.data?.vendor_id ?? null,
+    staff_status: staffRes.data?.staff_status ?? null,
     staff_id: staffRes.data?.staff_id ?? null,
     job_title: staffRes.data?.job_title ?? null,
   };

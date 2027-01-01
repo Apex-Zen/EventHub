@@ -7,8 +7,8 @@ export default function StaffNotificationsPage() {
   const router = useRouter();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useStaffWorkspace();
 
-  function openNotification(id: string, target: string) {
-    markNotificationRead(id);
+  async function openNotification(id: string, target: string) {
+    if(!await markNotificationRead(id))return;
     router.push(target);
   }
 

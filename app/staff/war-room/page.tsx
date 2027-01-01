@@ -3,19 +3,18 @@
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/staff/ActivityFeed";
 import VendorStatusGrid from "@/components/staff/VendorStatusGrid";
-import { INITIAL_VENDORS } from "@/components/staff/staff-demo-data";
 import { useStaffWorkspace } from "@/components/staff/staff-workspace";
 
 export default function StaffWarRoomPage() {
   const router = useRouter();
-  const { selectedEventName, activities } = useStaffWorkspace();
+  const { selectedEventName, vendors,event,activities } = useStaffWorkspace();
 
   return (
     <div className="staff-war-room-page">
       <header className="war-room-header">
         <div>
           <h1>War Room</h1>
-          <p>{selectedEventName} · live</p>
+          <p>{selectedEventName} · {event.event_status}</p>
         </div>
         <button type="button" className="war-room-raise-button" onClick={() => router.push("/staff/incidents")}>
           Raise incident
@@ -27,7 +26,7 @@ export default function StaffWarRoomPage() {
       </p>
 
       <VendorStatusGrid
-        vendors={INITIAL_VENDORS}
+        vendors={vendors}
         variant="war-room"
         onMessage={(vendorName) => router.push(`/staff/chat?vendor=${encodeURIComponent(vendorName)}`)}
       />
