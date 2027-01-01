@@ -1,6 +1,10 @@
 import { AppError } from "@/lib/server/errors";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
+type ServerSupabaseClient = Awaited<
+  ReturnType<typeof createServerSupabaseClient>
+>;
+
 export type AppRoleName =
   | "client"
   | "vendor"
@@ -29,8 +33,10 @@ export interface SessionUser {
  * Returns null for unauthenticated requests (e.g., private event guests or
  * unauthenticated public ticket buyers).
  */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const supabase = await createServerSupabaseClient();
+export async function getSessionUser(
+  requestClient?: ServerSupabaseClient,
+): Promise<SessionUser | null> {
+  const supabase = requestClient ?? (await createServerSupabaseClient());
   const {
     data: { user: authUser },
     error: authError,
@@ -135,6 +141,13 @@ export function requireRole(user: SessionUser, role: AppRoleName): void {
       "FORBIDDEN",
     );
   }
+}
+
+export function requireActiveRole(user: SessionUser, role: AppRoleName): void {
+  if (user.account_status !== "active") {
+    throw new AppError("Account is not active.", 403, "ACCOUNT_INACTIVE");
+  }
+  requireRole(user, role);
 }
 
 export function requireAnyRole(user: SessionUser, roles: AppRoleName[]): void {

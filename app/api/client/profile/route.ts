@@ -115,13 +115,15 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const admin = createAdminSupabaseClient();
+    const supabase = await createServerSupabaseClient();
 
     if (Object.keys(userUpdates).length > 0) {
-      const { error: userUpdateError } = await admin
+      const { data: updatedUser, error: userUpdateError } = await supabase
         .from("users")
         .update(userUpdates)
-        .eq("user_id", user.user_id);
+        .eq("user_id", user.user_id)
+        .select("user_id")
+        .maybeSingle();
 
       if (userUpdateError) {
         console.error("[PATCH /api/client/profile] users update error:", {
@@ -136,10 +138,17 @@ export async function PATCH(request: Request) {
           "INTERNAL_ERROR",
         );
       }
+      if (!updatedUser) {
+        throw new AppError(
+          "Unable to update the authenticated user's profile.",
+          403,
+          "FORBIDDEN",
+        );
+      }
     }
 
     if (Object.keys(clientUpdates).length > 0 && user.client_id) {
-      const { error: clientUpdateError } = await admin
+      const { error: clientUpdateError } = await supabase
         .from("clients")
         .update(clientUpdates)
         .eq("client_id", user.client_id)

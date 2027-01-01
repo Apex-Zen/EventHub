@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from "@/lib/server/auth";
+import { requireActiveRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import {
   LIVE_EVENT_STATUS,
@@ -12,7 +12,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export async function GET() {
   try {
     const user = await requireAuth();
-    requireRole(user, "event_manager");
+    requireActiveRole(user, "event_manager");
 
     const supabase = await createServerSupabaseClient();
     const [events, packages, vendors, disputes] = await Promise.all([

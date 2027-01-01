@@ -1,45 +1,46 @@
 'use client';
 
 import React from 'react';
-import { INITIAL_KPIS, KpiMetrics } from '@/services/managerApi';
+import type { KpiMetrics } from '@/services/managerApi';
 
 interface KpiSummaryGridProps {
-  metrics: KpiMetrics;
+  metrics: KpiMetrics | null;
+  loading: boolean;
   onFilterClick?: (type: string) => void;
 }
 
 export const KpiSummaryGrid: React.FC<KpiSummaryGridProps> = ({
   metrics,
+  loading,
   onFilterClick,
 }) => {
-  const safeMetrics = metrics ?? INITIAL_KPIS;
   const cards = [
     {
       id: 'live_events',
       title: 'Live events',
-      count: safeMetrics.liveEvents?.count ?? 0,
-      subtext: safeMetrics.liveEvents?.subtext ?? '',
+      count: metrics?.liveEvents?.count,
+      subtext: metrics?.liveEvents?.subtext ?? '',
       badgeColor: 'bg-emerald-500',
     },
     {
       id: 'packages_to_approve',
       title: 'Packages to approve',
-      count: safeMetrics.packagesToApprove?.count ?? 0,
-      subtext: safeMetrics.packagesToApprove?.subtext ?? '',
+      count: metrics?.packagesToApprove?.count,
+      subtext: metrics?.packagesToApprove?.subtext ?? '',
       badgeColor: 'bg-green-500',
     },
     {
       id: 'vendors_to_verify',
       title: 'Vendors to verify',
-      count: safeMetrics.vendorsToVerify?.count ?? 0,
-      subtext: safeMetrics.vendorsToVerify?.subtext ?? '',
+      count: metrics?.vendorsToVerify?.count,
+      subtext: metrics?.vendorsToVerify?.subtext ?? '',
       badgeColor: 'bg-amber-500',
     },
     {
       id: 'open_disputes',
       title: 'Open disputes',
-      count: safeMetrics.openDisputes?.count ?? 0,
-      subtext: safeMetrics.openDisputes?.subtext ?? '',
+      count: metrics?.openDisputes?.count,
+      subtext: metrics?.openDisputes?.subtext ?? '',
       badgeColor: 'bg-rose-500',
     },
   ];
@@ -57,10 +58,10 @@ export const KpiSummaryGrid: React.FC<KpiSummaryGridProps> = ({
             {card.title}
           </div>
           <div className="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight my-2">
-            {card.count}
+            {loading ? '…' : card.count ?? '—'}
           </div>
           <div className="text-slate-400 text-xs">
-            {card.subtext}
+            {loading ? 'Loading' : card.subtext || (metrics ? '' : 'Data unavailable')}
           </div>
         </div>
       ))}

@@ -1,9 +1,14 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { Check, Upload, UserRound } from 'lucide-react';
 import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 import ThemedSelect from '@/components/shared/ui/ThemedSelect';
+import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+import type { EventManagerProfile } from '@/services/eventManagerDashboardApi';
+import {
+  getEventManagerProfile,
+} from '@/services/eventManagerDashboardApi';
 
 const initialAlerts = [
   { label: 'New package to approve', value: 'Email and push' },
@@ -13,33 +18,166 @@ const initialAlerts = [
 ];
 
 export default function ProfilePage() {
-  const [name, setName] = useState('Shehan Gunawardena');
-  const [email, setEmail] = useState('shehan@eventhub.lk');
-  const [phone, setPhone] = useState('077 123 9876');
+  const [profile, setProfile] = useState<EventManagerProfile>();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [photo, setPhoto] = useState('');
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [twoFactorStatus, setTwoFactorStatus] = useState('Checking…');
   const [alerts, setAlerts] = useState(initialAlerts);
   const [alertsSaved, setAlertsSaved] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const photoInput = useRef<HTMLInputElement>(null);
 
-  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    let active = true;
+    getEventManagerProfile()
+      .then((user) => {
+        if (!active) return;
+        setProfile(user);
+        setName(user.full_name);
+        setEmail(user.email);
+        setPhone(user.phone ?? '');
+        setPhoto(user.profile_image ?? '');
+      })
+      .catch((error) => {
+        if (active) {
+          setProfileError(
+            error instanceof Error ? error.message : 'Unable to load your profile.',
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createBrowserSupabaseClient();
+    supabase.auth.mfa.listFactors()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setTwoFactorStatus('Unable to verify status');
+          return;
+        }
+        const verifiedFactors = data.all.filter((factor) => factor.status === 'verified');
+        if (verifiedFactors.some((factor) => factor.factor_type === 'phone')) {
+          setTwoFactorStatus('Configured (SMS)');
+        } else if (verifiedFactors.length > 0) {
+          setTwoFactorStatus('Configured');
+        } else {
+          setTwoFactorStatus('Not configured');
+        }
+      })
+      .catch(() => {
+        if (active) setTwoFactorStatus('Unable to verify status');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setProfileSaved(true);
+    if (!profile) return;
+    setProfileSaving(true);
+    setProfileError('');
+    setProfileSaved(false);
+    try {
+      const response = await fetch('/api/client/profile', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: name.trim(),
+          phone: phone.trim() || null,
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.success !== true) {
+        throw new Error(result?.error?.message || 'Unable to save profile changes.');
+      }
+      setName(name.trim());
+      setPhone(phone.trim());
+      setProfile((current) =>
+        current
+          ? { ...current, full_name: name.trim(), phone: phone.trim() || null }
+          : current,
+      );
+      window.dispatchEvent(new Event('eventhub:profile-updated'));
+      setProfileSaved(true);
+    } catch (error) {
+      setProfileError(
+        error instanceof Error ? error.message : 'Unable to save profile changes.',
+      );
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
-  const updatePassword = (event: FormEvent<HTMLFormElement>) => {
+  const updatePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!currentPassword || newPassword.length < 8) {
       setPasswordMessage('Enter your current password and a new password with at least 8 characters.');
       return;
     }
-    setCurrentPassword('');
-    setNewPassword('');
-    setPasswordMessage('Password updated for this frontend session.');
+    setPasswordSaving(true);
+    setPasswordMessage('');
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError || !user?.email) {
+        throw new Error('Your authenticated session could not be verified. Sign in again.');
+      }
+
+      const { data: verified, error: verificationError } =
+        await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+      if (verificationError) {
+        throw new Error(
+          verificationError.status === 400
+            ? 'The current password is incorrect.'
+            : 'Could not verify the current password. Try again.',
+        );
+      }
+      if (verified.user?.id !== user.id) {
+        await supabase.auth.signOut();
+        throw new Error('The authenticated account changed. Sign in again.');
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (updateError) throw new Error(updateError.message);
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordMessage('Password updated successfully.');
+    } catch (error) {
+      setPasswordMessage(
+        error instanceof Error ? error.message : 'Unable to update your password.',
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const changePhoto = (event: ChangeEvent<HTMLInputElement>) => {
@@ -62,7 +200,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <WorkspacePageLayout title="Profile" description="Your account. You are the system admin.">
+    <WorkspacePageLayout title="Profile" description="Your account details and preferences.">
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]">
         <form className="rounded-md border border-slate-100 bg-white p-5 shadow-sm md:p-6" onSubmit={saveProfile}>
           <h2 className="text-xl font-semibold text-slate-900">Details</h2>
@@ -85,10 +223,15 @@ export default function ProfilePage() {
               Change photo
             </button>
           </div>
+          <p className="mt-2 text-xs text-slate-500">
+            Selected photos are preview-only; profile photo upload is not configured.
+          </p>
           {photoError && <p className="mt-2 text-sm text-rose-700" role="alert">{photoError}</p>}
+          {profileError && <p className="mt-2 text-sm text-rose-700" role="alert">{profileError}</p>}
+          {profileLoading && <p className="mt-3 text-sm text-slate-500" role="status">Loading your profile…</p>}
           {profileSaved && (
             <p aria-live="polite" className="mt-4 flex items-center gap-2 text-sm text-emerald-700" role="status">
-              <Check size={16} /> Profile changes saved for this session.
+              <Check size={16} /> Profile details saved to your account. Photo changes are preview-only.
             </p>
           )}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -109,7 +252,7 @@ export default function ProfilePage() {
                 className="mt-1.5 w-full border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-600"
                 id="profile-role"
                 readOnly
-                value="Event Manager (admin)"
+                value={profile?.roles.includes('event_manager') ? 'Event Manager' : ''}
               />
             </label>
             <label className="text-sm font-medium text-slate-800" htmlFor="profile-email">
@@ -118,8 +261,7 @@ export default function ProfilePage() {
                 autoComplete="email"
                 className="mt-1.5 w-full border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-emerald-100"
                 id="profile-email"
-                onChange={(event) => { setEmail(event.target.value); setProfileSaved(false); }}
-                required
+                readOnly
                 type="email"
                 value={email}
               />
@@ -136,8 +278,8 @@ export default function ProfilePage() {
               />
             </label>
           </div>
-          <button className="mt-4 bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600" type="submit">
-            Save changes
+          <button className="mt-4 bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50" disabled={profileLoading || profileSaving || !profile} type="submit">
+            {profileSaving ? 'Saving…' : 'Save changes'}
           </button>
         </form>
 
@@ -172,13 +314,13 @@ export default function ProfilePage() {
                 />
               </label>
             </div>
-            <button className="mt-3 border border-emerald-700 px-4 py-2.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50" type="submit">
-              Update password
+            <button className="mt-3 border border-emerald-700 px-4 py-2.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50" disabled={passwordSaving} type="submit">
+              {passwordSaving ? 'Updating…' : 'Update password'}
             </button>
             {passwordMessage && <p aria-live="polite" className="mt-3 text-xs text-slate-600" role="status">{passwordMessage}</p>}
             <p className="mt-4 flex justify-between border-t border-slate-100 pt-3 text-sm text-slate-500">
               <span>Two-step verification</span>
-              <span>On (SMS)</span>
+              <span>{twoFactorStatus}</span>
             </p>
           </form>
 

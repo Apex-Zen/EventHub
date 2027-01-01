@@ -63,16 +63,28 @@ export default function NotificationsPage() {
         if (!ev || cancelled) return;
 
         const waitRes = await fetch(
-          `/api/client/events/${encodeURIComponent(ev.event_id)}/waiting`
+          `/api/client/events/${encodeURIComponent(ev.event_id)}/waiting`,
+          { cache: 'no-store' }
         );
         const waitJson = waitRes.ok ? await waitRes.json() : null;
         if (cancelled) return;
 
-        const vendors: Array<{ status?: string }> = Array.isArray(waitJson?.data?.vendors)
-          ? waitJson.data.vendors
+        const requests: Array<{ request_status?: string }> = Array.isArray(waitJson?.data?.requests)
+          ? waitJson.data.requests
           : [];
-        const acceptedCount = vendors.filter((v) => v.status === 'Accepted').length;
-        const deposit20 = Number(waitJson?.data?.deposit20 ?? 0);
+        const packageStatus = waitJson?.data?.package?.package_status;
+        const acceptedCount = requests.filter((request) => request.request_status === 'accepted').length;
+        const workflowStatus = !waitJson?.success
+          ? 'Status unavailable'
+          : packageStatus === 'pending_review'
+            ? 'Awaiting Manager review'
+            : packageStatus === 'approved'
+              ? `${acceptedCount} of ${requests.length} vendors accepted`
+              : packageStatus === 'booked'
+                ? 'Booking confirmed'
+                : packageStatus === 'rejected'
+                  ? 'Package closed'
+                  : 'No package request yet';
         const dateLabel = ev.event_date
           ? new Date(`${ev.event_date}T00:00:00`).toLocaleDateString('en-US', {
               weekday: 'short',
@@ -87,12 +99,8 @@ export default function NotificationsPage() {
           imageSrc: '/images/private-event.jpg',
           imageAlt: ev.event_name || 'Upcoming event',
           date: dateLabel,
-          acceptedVendorsText:
-            vendors.length > 0
-              ? `${acceptedCount} of ${vendors.length} vendors`
-              : 'No vendor requests yet',
-          depositDue: `LKR ${deposit20.toLocaleString()}`,
-          payDepositHref: `/client/events/${encodeURIComponent(ev.event_id)}/waiting`,
+          workflowStatus,
+          packageStatusHref: `/client/events/${encodeURIComponent(ev.event_id)}/waiting`,
         });
       })
       .catch(() => {
@@ -105,8 +113,6 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setErrorMessage(null);
 
     fetch('/api/client/notifications')
       .then(async (res) => {

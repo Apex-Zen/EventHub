@@ -4,8 +4,6 @@ import { apiOk, handleApiError } from "@/lib/server/response";
 import { parseJsonBody, requireUuid } from "@/lib/server/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
-
 interface PackageItemInput {
   vendorId: string;
   serviceId?: string;
@@ -17,24 +15,34 @@ export async function POST(request: Request) {
   try {
     const user = await requireAuth();
     requireAnyRole(user, ["client", "event_manager"]);
+    if (user.account_status !== "active") {
+      throw new AppError("Account is not active.", 403, "ACCOUNT_INACTIVE");
+    }
 
     const body = await parseJsonBody(request);
     const supabase = await createServerSupabaseClient();
     const isManager = user.roles.includes("event_manager");
-    const responseDeadline = new Date(
-      Date.now() + FORTY_EIGHT_HOURS_MS,
-    ).toISOString();
 
     // New flow from /client/events/[eventId]/package: { eventId, items[], message? }
     if (body.eventId !== undefined && Array.isArray(body.items)) {
       const eventId = requireUuid(body.eventId, "eventId");
       const rawItems = body.items as PackageItemInput[];
-      if (rawItems.length === 0) {
+      if (rawItems.length === 0 || rawItems.length > 100) {
         throw new AppError(
-          "At least one vendor item is required.",
+          "Include between 1 and 100 vendor items.",
           400,
           "VALIDATION_ERROR",
         );
+      }
+      if (
+        rawItems.some(
+          (item) =>
+            typeof item !== "object" ||
+            item === null ||
+            Array.isArray(item),
+        )
+      ) {
+        throw new AppError("Invalid vendor item.", 400, "VALIDATION_ERROR");
       }
 
       const { data: eventRow, error: eventError } = await supabase
@@ -88,30 +96,7 @@ export async function POST(request: Request) {
         };
       });
 
-      const totalAmount = parsedItems.reduce(
-        (sum, item) => sum + item.agreedPrice * item.quantity,
-        0,
-      );
-
-      const { data: pkg, error: pkgInsertError } = await supabase
-        .from("packages")
-        .insert({
-          event_id: eventId,
-          created_by: user.user_id,
-          package_name: `${eventRow.event_name} Package`,
-          total_amount: totalAmount,
-          package_status: "pending_review",
-        })
-        .select("package_id, event_id, package_name, total_amount, package_status, created_at")
-        .single();
-
-      if (pkgInsertError || !pkg) {
-        throw new AppError("Failed to create package.", 500, "INTERNAL_ERROR");
-      }
-
-      // Resolve service_id when omitted (use first active service for vendor).
       const resolvedItems: Array<{
-        package_id: string;
         vendor_id: string;
         service_id: string;
         quantity: number;
@@ -123,13 +108,20 @@ export async function POST(request: Request) {
         if (item.serviceId) {
           resolvedServiceId = item.serviceId;
         } else {
-          const { data: svc } = await supabase
+          const { data: svc, error: serviceError } = await supabase
             .from("vendor_services")
             .select("service_id")
             .eq("vendor_id", item.vendorId)
             .eq("is_active", true)
             .limit(1)
             .maybeSingle();
+          if (serviceError) {
+            throw new AppError(
+              "Failed to validate vendor service.",
+              500,
+              "INTERNAL_ERROR",
+            );
+          }
           if (!svc?.service_id) {
             throw new AppError(
               "Selected vendor does not have an active service.",
@@ -140,7 +132,6 @@ export async function POST(request: Request) {
           resolvedServiceId = svc.service_id;
         }
         resolvedItems.push({
-          package_id: pkg.package_id,
           vendor_id: item.vendorId,
           service_id: resolvedServiceId,
           quantity: item.quantity,
@@ -148,51 +139,43 @@ export async function POST(request: Request) {
         });
       }
 
-      const { error: itemsError } = await supabase
-        .from("package_items")
-        .insert(resolvedItems);
-
-      if (itemsError) {
-        throw new AppError(
-          "Failed to create package items.",
-          500,
-          "INTERNAL_ERROR",
-        );
-      }
-
-      const uniqueVendorIds = Array.from(
-        new Set(resolvedItems.map((i) => i.vendor_id)),
-      );
-      const { data: createdRequests, error: reqError } = await supabase
-        .from("package_requests")
-        .insert(
-          uniqueVendorIds.map((vendorId) => ({
-            package_id: pkg.package_id,
-            vendor_id: vendorId,
-            request_status: "pending",
-            response_deadline: responseDeadline,
-          })),
-        )
-        .select(
-          "request_id, package_id, vendor_id, request_status, response_deadline, responded_at",
-        );
-
-      if (reqError) {
-        throw new AppError(
-          "Failed to create package requests.",
-          500,
-          "INTERNAL_ERROR",
-        );
-      }
-
-      return apiOk(
+      const { data: submission, error: submissionError } = await supabase.rpc(
+        "client_submit_package_request",
         {
-          package: pkg,
-          packageRequests: createdRequests ?? [],
-          responseDeadline,
+          p_event_id: eventId,
+          p_vendor_ids: resolvedItems.map((item) => item.vendor_id),
+          p_service_ids: resolvedItems.map((item) => item.service_id),
+          p_quantities: resolvedItems.map((item) => item.quantity),
+          p_prices: resolvedItems.map((item) => item.agreed_price),
         },
-        201,
       );
+
+      if (submissionError) {
+        if (submissionError.code === "42501") {
+          throw new AppError("You do not have permission to submit this package.", 403, "FORBIDDEN");
+        }
+        if (submissionError.code === "22023") {
+          throw new AppError("One or more selected vendor items are invalid.", 400, "VALIDATION_ERROR");
+        }
+        if (submissionError.code === "PT404") {
+          throw new AppError("Event not found.", 404, "NOT_FOUND");
+        }
+        if (submissionError.code === "PT409") {
+          throw new AppError("This event is no longer accepting package requests.", 409, "CONFLICT");
+        }
+        throw new AppError("Failed to submit package request.", 500, "INTERNAL_ERROR");
+      }
+
+      if (
+        typeof submission !== "object" ||
+        submission === null ||
+        !("package" in submission) ||
+        !("packageRequests" in submission) ||
+        !("responseDeadline" in submission)
+      ) {
+        throw new AppError("Could not confirm package submission.", 500, "INTERNAL_ERROR");
+      }
+      return apiOk(submission, 201);
     }
 
     // Backward-compatible flow: { packageId, vendorId }
@@ -201,7 +184,7 @@ export async function POST(request: Request) {
 
     const { data: pkg, error: pkgError } = await supabase
       .from("packages")
-      .select("package_id, event_id, events(client_id)")
+      .select("package_id, event_id, package_status, events(client_id)")
       .eq("package_id", packageId)
       .maybeSingle();
 
@@ -210,6 +193,13 @@ export async function POST(request: Request) {
     }
     if (!pkg) {
       throw new AppError("Package not found.", 404, "NOT_FOUND");
+    }
+    if (pkg.package_status !== "pending_review") {
+      throw new AppError(
+        "Additional vendors can only be added before Manager approval.",
+        409,
+        "CONFLICT",
+      );
     }
 
     const eventRef = pkg.events as
@@ -228,25 +218,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: createdRequest, error: insertError } = await supabase
-      .from("package_requests")
-      .insert({
-        package_id: packageId,
-        vendor_id: vendorId,
-        request_status: "pending",
-        response_deadline: responseDeadline,
-      })
-      .select(
-        "request_id, package_id, vendor_id, request_status, response_deadline, responded_at",
-      )
-      .single();
-
-    if (insertError || !createdRequest) {
-      throw new AppError(
-        "Failed to create package request.",
-        500,
-        "INTERNAL_ERROR",
-      );
+    const { data: createdRequest, error: insertError } = await supabase.rpc(
+      "client_add_package_request",
+      { p_package_id: packageId, p_vendor_id: vendorId },
+    );
+    if (insertError) {
+      if (insertError.code === "42501") {
+        throw new AppError("You do not have permission to add this vendor.", 403, "FORBIDDEN");
+      }
+      if (insertError.code === "22023") {
+        throw new AppError("The vendor must be included in the package.", 400, "VALIDATION_ERROR");
+      }
+      if (insertError.code === "PT404") {
+        throw new AppError("Package or vendor not found.", 404, "NOT_FOUND");
+      }
+      if (insertError.code === "PT409") {
+        throw new AppError("The package request is no longer editable.", 409, "CONFLICT");
+      }
+      throw new AppError("Failed to create package request.", 500, "INTERNAL_ERROR");
     }
 
     return apiOk({ packageRequest: createdRequest }, 201);

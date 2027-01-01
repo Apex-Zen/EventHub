@@ -21,8 +21,7 @@ export interface EventSummary {
   imageSrc: string;
   imageAlt: string;
   date: string;
-  acceptedVendorsText: string;
-  depositDue: string;
-  payDepositHref?: string;
+  workflowStatus: string;
+  packageStatusHref: string;
 }
 

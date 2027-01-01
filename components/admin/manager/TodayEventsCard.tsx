@@ -2,10 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { TodayEventItem } from '@/services/managerApi';
+import type { EventManagerTodayEvent } from '@/services/eventManagerDashboardApi';
 
 interface TodayEventsCardProps {
-  events: TodayEventItem[];
+  events: EventManagerTodayEvent[];
 }
 
 export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
@@ -15,7 +15,7 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
           evt &&
           typeof evt.id === 'string' &&
           typeof evt.name === 'string' &&
-          typeof evt.statusNote === 'string'
+          typeof evt.status === 'string'
       )
     : [];
 
@@ -33,13 +33,11 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
 
       <div className="divide-y divide-gray-100">
         {safeEvents.map((evt) => {
-          const isLive = evt.badge === 'Live';
-          const isStage3 = evt.badge === 'Stage 3';
-
+          const isLive = evt.status === 'in_progress';
           return (
             <Link
               key={evt.id}
-              href={isLive ? '/admin/warroom' : '/admin/packages'}
+              href={isLive ? '/admin/warroom' : '/admin/analytics'}
               className="py-4 flex items-center justify-between gap-3 group hover:bg-slate-50/60 -mx-2 px-2 rounded-md transition-colors"
             >
               <div>
@@ -47,25 +45,29 @@ export const TodayEventsCard: React.FC<TodayEventsCardProps> = ({ events }) => {
                   {evt.name}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  {evt.statusNote}
+                  {evt.location} · {evt.status.replaceAll('_', ' ')}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                {isLive && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-200">
-                    Live
-                  </span>
-                )}
-                {isStage3 && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200">
-                    Stage 3
-                  </span>
-                )}
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                  isLive
+                    ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                    : evt.status === 'completed'
+                      ? 'bg-slate-50 text-slate-600 border-slate-200'
+                      : 'bg-amber-50 text-amber-600 border-amber-200'
+                }`}>
+                  {isLive ? 'Live' : evt.status.replaceAll('_', ' ')}
+                </span>
               </div>
             </Link>
           );
         })}
+        {safeEvents.length === 0 && (
+          <p className="py-6 text-center text-sm text-slate-500">
+            No events scheduled for today.
+          </p>
+        )}
       </div>
     </div>
   );

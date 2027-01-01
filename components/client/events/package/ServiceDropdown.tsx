@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect, useId } from 'react';
 interface ServiceDropdownProps {
   id?: string;
   value: string;
-  options: readonly string[] | string[];
+  options: ReadonlyArray<{ id: string; name: string }>;
   onChange: (value: string) => void;
 }
 
@@ -25,15 +25,7 @@ export default function ServiceDropdown({
   const internalId = useId();
   const dropdownId = externalId || internalId;
   const listboxId = `${dropdownId}-listbox`;
-
-  useEffect(() => {
-    if (isOpen) {
-      const selectedIndex = options.indexOf(value);
-      setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
-    } else {
-      setHighlightedIndex(-1);
-    }
-  }, [isOpen, options, value]);
+  const selectedOption = options.find((option) => option.id === value);
 
   useEffect(() => {
     if (isOpen && highlightedIndex >= 0 && listboxRef.current) {
@@ -56,10 +48,16 @@ export default function ServiceDropdown({
     };
   }, []);
 
-  const handleSelect = (option: string) => {
-    onChange(option);
+  const handleSelect = (optionId: string) => {
+    onChange(optionId);
     setIsOpen(false);
     buttonRef.current?.focus();
+  };
+
+  const openDropdown = () => {
+    const selectedIndex = options.findIndex((option) => option.id === value);
+    setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setIsOpen(true);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -69,17 +67,17 @@ export default function ServiceDropdown({
         event.preventDefault();
         if (isOpen) {
           if (highlightedIndex >= 0 && highlightedIndex < options.length) {
-            handleSelect(options[highlightedIndex]);
+            handleSelect(options[highlightedIndex].id);
           }
         } else {
-          setIsOpen(true);
+          openDropdown();
         }
         break;
       }
       case 'ArrowDown': {
         event.preventDefault();
         if (!isOpen) {
-          setIsOpen(true);
+          openDropdown();
         } else {
           setHighlightedIndex((prev) => (prev < options.length - 1 ? prev + 1 : 0));
         }
@@ -88,7 +86,7 @@ export default function ServiceDropdown({
       case 'ArrowUp': {
         event.preventDefault();
         if (!isOpen) {
-          setIsOpen(true);
+          openDropdown();
         } else {
           setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : options.length - 1));
         }
@@ -141,12 +139,14 @@ export default function ServiceDropdown({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-activedescendant={activeOptionId}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
         className={`flex w-full items-center justify-between rounded-lg border bg-white px-3 py-1.5 text-xs text-[var(--color-ink)] transition-colors focus-visible:border-green-600 focus-visible:outline-none ${
           isOpen ? 'border-green-500' : 'border-line hover:border-green-500'
         }`}
       >
-        <span className="truncate pr-1.5 text-left">{value}</span>
+        <span className="truncate pr-1.5 text-left">
+          {selectedOption?.name ?? 'Select a service'}
+        </span>
         <svg
           className={`h-3.5 w-3.5 shrink-0 text-ink-600 transition-transform duration-200 ${
             isOpen ? 'rotate-180 text-green-500' : ''
@@ -169,16 +169,16 @@ export default function ServiceDropdown({
           className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 text-left shadow-lg focus:outline-none"
         >
           {options.map((option, index) => {
-            const isSelected = option === value;
+            const isSelected = option.id === value;
             const isHighlighted = index === highlightedIndex;
 
             return (
               <li
-                key={option}
+                key={option.id}
                 id={`${dropdownId}-option-${index}`}
                 role="option"
                 aria-selected={isSelected}
-                onClick={() => handleSelect(option)}
+                onClick={() => handleSelect(option.id)}
                 onMouseEnter={() => setHighlightedIndex(index)}
                 className={`flex cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-xs transition-colors ${
                   isHighlighted || isSelected
@@ -186,7 +186,7 @@ export default function ServiceDropdown({
                     : 'text-ink-900 hover:bg-green-100'
                 }`}
               >
-                <span className="truncate mr-2">{option}</span>
+                <span className="truncate mr-2">{option.name}</span>
                 {isSelected && (
                   <svg
                     className="h-3.5 w-3.5 shrink-0 text-green-500"

@@ -7,6 +7,7 @@ import ts from "typescript";
 const require = createRequire(import.meta.url);
 function harness(sms = false) {
   const calls = [];
+  let authStateListener;
   const user = {
     email: "test@example.org",
     id: "verified-id",
@@ -43,13 +44,30 @@ function harness(sms = false) {
     },
     exchangeCodeForSession: async (code) => {
       calls.push(code);
+      if (auth.passwordRecovery)
+        authStateListener?.("PASSWORD_RECOVERY", { user });
       return { error: null };
     },
+    onAuthStateChange: (listener) => {
+      authStateListener = listener;
+      return {
+        data: {
+          subscription: {
+            unsubscribe: () => {
+              authStateListener = null;
+            },
+          },
+        },
+      };
+    },
+    passwordRecovery: false,
   };
   const rpc = async (fn, args) => {
     calls.push({ fn, args });
     return { data: { events: [] }, error: null };
   };
+  const serverClient = { auth, rpc };
+  let lastSessionClient;
   const jar = new Map();
   const mocks = {
     "next/headers": {
@@ -59,12 +77,15 @@ function harness(sms = false) {
       }),
     },
     "@/lib/supabase/server": {
-      createServerSupabaseClient: async () => ({ auth, rpc }),
+      createServerSupabaseClient: async () => serverClient,
       createRecoveryClient: async () => ({ auth }),
     },
     "@/lib/supabase/admin": { createAdminSupabaseClient: () => ({ rpc }) },
     "./auth": {
-      getSessionUser: async () => (session.unenrolled ? null : session),
+      getSessionUser: async (client) => {
+        lastSessionClient = client;
+        return session.unenrolled ? null : session;
+      },
       requireAuth: async () => session,
       requireRole: (s, r) => {
         if (!s.roles.includes(r))
@@ -104,6 +125,8 @@ function harness(sms = false) {
     session,
     calls,
     auth,
+    serverClient,
+    getLastSessionClient: () => lastSessionClient,
   };
 }
 const post = (body, origin = "http://localhost:3000") =>
@@ -201,6 +224,45 @@ test("Google uses a fixed callback and role redirect even with an external next 
   assert.deepEqual(calls.at(-1), { scope: "local" });
 });
 
+test("active Event Manager login reuses its authenticated client for profile resolution", async () => {
+  const { api, session, calls, serverClient, getLastSessionClient } = harness();
+  session.roles = ["event_manager"];
+  session.client_id = null;
+
+  const login = await api.login(post(credentials));
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).data.redirectTo, "/admin/dashboard");
+  assert.equal(calls.some((call) => call?.scope === "local"), false);
+  assert.equal(getLastSessionClient(), serverClient);
+
+  assert.equal(
+    (await api.callback(new Request("http://localhost:3000/api/auth/callback?code=ok")))
+      .headers.get("location"),
+    "http://localhost:3000/admin/dashboard",
+  );
+  assert.equal(calls.some((call) => call?.scope === "local"), false);
+
+  const me = await api.me(get);
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).data.redirectTo, "/admin/dashboard");
+});
+
+test("inactive Event Manager login is rejected and the local session is cleared", async () => {
+  const { api, session, calls } = harness();
+  session.roles = ["event_manager"];
+  session.client_id = null;
+  session.account_status = "pending";
+
+  const login = await api.login(post(credentials));
+  assert.equal(login.status, 403);
+  assert.deepEqual(calls.at(-1), { scope: "local" });
+  assert.equal(
+    (await api.callback(new Request("http://localhost:3000/api/auth/callback?code=ok")))
+      .headers.get("location"),
+    "http://localhost:3000/login?error=account",
+  );
+});
+
 test("dashboard access comes from session and role, never caller-supplied ids", async () => {
   const { dashboard, calls } = harness();
   assert.equal((await dashboard("vendor")(get)).status, 403);
@@ -255,6 +317,18 @@ test("Google first login, rejected session changes, cancelled consent and logout
   );
   assert.equal((await api.logout(post({}))).status, 200);
   assert.deepEqual(calls.at(-1), { scope: "local" });
+});
+
+test("password recovery callback opens the reset form instead of signing in", async () => {
+  const { api, auth } = harness();
+  auth.passwordRecovery = true;
+  const response = await api.callback(
+    new Request("http://localhost:3000/api/auth/callback?code=recovery"),
+  );
+  assert.equal(
+    response.headers.get("location"),
+    "http://localhost:3000/reset-password?link=1",
+  );
 });
 
 test("recovery hides account existence and reports rate limits", async () => {
@@ -362,12 +436,46 @@ test("default recovery link clears the URL and can only be submitted once", asyn
   const submit = () =>
     api.reset(post({ fromLink: true, password: credentials.password }));
   assert.equal((await submit()).status, 200);
-  assert.equal((await submit()).status, 400);
+  assert.equal((await submit()).status, 401);
   assert.deepEqual(calls, [
     { password: credentials.password },
     { scope: "global" },
   ]);
 });
+
+test("recovery callback marks its verified session before allowing password change", async () => {
+  const { api, calls, auth, jar } = harness();
+  auth.passwordRecovery = true;
+  const callback = await api.callback(
+    new Request(
+      "http://localhost:3000/api/auth/callback?code=recovery&type=recovery",
+    ),
+  );
+  const resetCookie = callback.cookies.get("eventhub_reset");
+  assert.equal(resetCookie.value, "session");
+  assert.equal(resetCookie.path, "/api/auth/reset");
+  jar.set("eventhub_reset", resetCookie);
+  assert.equal(
+    (await api.reset(post({ fromLink: true, password: credentials.password })))
+      .status,
+    200,
+  );
+  assert.deepEqual(calls, [
+    "recovery",
+    { password: credentials.password },
+    { scope: "global" },
+  ]);
+});
+
+test("an ordinary signed-in session cannot authorize a recovery password reset", async () => {
+  const { api, calls } = harness();
+  const response = await api.reset(
+    post({ fromLink: true, password: credentials.password }),
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(calls, []);
+});
+
 test("expired links cannot update passwords", async () => {
   const { api, auth, jar, calls } = harness();
   const response = api.recovery(

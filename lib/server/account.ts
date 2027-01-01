@@ -97,11 +97,12 @@ function destination(user: SessionUser) {
     return "/client/dashboard";
   if (user.roles.includes("vendor") && user.vendor_id)
     return "/vendor/dashboard";
-  throw new AppError("Client or vendor account required.", 403, "FORBIDDEN");
+  if (user.roles.includes("event_manager")) return "/admin/dashboard";
+  throw new AppError("A supported account role is required.", 403, "FORBIDDEN");
 }
 
 async function signedIn(client: Client) {
-  const user = await getSessionUser();
+  const user = await getSessionUser(client);
   if (!user) return { needsProfile: true, redirectTo: "/signup?onboarding=1" };
   try {
     return { needsProfile: false, user, redirectTo: destination(user) };
@@ -265,6 +266,42 @@ export const reset = endpoint(async ({ auth }, body) => {
   const next = password(body);
   const target =
     body.fromLink === true ? { method: "link" as const } : recoveryTarget(body);
+  if (target.method === "link") {
+    const jar = await cookies();
+    const resetToken = jar.get("eventhub_reset")?.value;
+    if (resetToken === "session") {
+      jar.set("eventhub_reset", "", { ...resetCookieOptions, maxAge: 0 });
+      const sessionClient = await createServerSupabaseClient();
+      const {
+        data: { user },
+        error,
+      } = await sessionClient.auth.getUser();
+      if (error || !user)
+        throw new AppError(
+          "No verified recovery session.",
+          401,
+          "UNAUTHENTICATED",
+        );
+      try {
+        const updated = await sessionClient.auth.updateUser({ password: next });
+        check(
+          updated.error,
+          "Password could not be changed. Request a fresh code and try a different password.",
+        );
+      } finally {
+        const result = await sessionClient.auth.signOut({ scope: "global" });
+        check(result.error, "Sign out failed.");
+      }
+      return apiOk({ passwordUpdated: true });
+    }
+    if (!resetToken) {
+      throw new AppError(
+        "Open a fresh reset link in the browser that requested it.",
+        401,
+        "UNAUTHENTICATED",
+      );
+    }
+  }
   const verify = async () => {
     if (target.method === "link") {
       const jar = await cookies();
@@ -335,6 +372,7 @@ export const google = endpoint(async ({ auth }) => {
 export async function callback(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const recoveryLink = url.searchParams.get("type") === "recovery";
   const redirect = (path: string) =>
     NextResponse.redirect(site() + path, {
       status: 303,
@@ -344,16 +382,38 @@ export async function callback(request: Request) {
       },
     });
   if (!code || url.searchParams.has("error"))
-    return redirect("/login?error=google");
+    return redirect(
+      recoveryLink ? "/forgot-password?error=expired" : "/login?error=google",
+    );
   try {
     const client = await createServerSupabaseClient();
+    let passwordRecovery = recoveryLink;
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") passwordRecovery = true;
+    });
     const { error } = await client.auth.exchangeCodeForSession(code, {
       flowId: url.searchParams.get("sb_flow_id") || undefined,
     });
-    if (error) return redirect("/login?error=google");
+    subscription.unsubscribe();
+    if (error)
+      return redirect(
+        recoveryLink ? "/forgot-password?error=expired" : "/login?error=google",
+      );
+    if (passwordRecovery) {
+      const response = redirect("/reset-password?link=1");
+      response.cookies.set("eventhub_reset", "session", {
+        ...resetCookieOptions,
+        maxAge: 600,
+      });
+      return response;
+    }
     return redirect((await signedIn(client)).redirectTo);
   } catch {
-    return redirect("/login?error=account");
+    return redirect(
+      recoveryLink ? "/forgot-password?error=expired" : "/login?error=account",
+    );
   }
 }
 

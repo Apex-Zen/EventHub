@@ -43,7 +43,9 @@ database/
 │   ├── 005_create_ticketing_management.sql
 │   ├── 006_create_payment_management.sql
 │   ├── 007_create_guest_management.sql
-│   └── 008_create_communication_and_operations.sql
+│   ├── 008_create_communication_and_operations.sql
+│   ├── 023_manager_vendor_approval.sql
+│   └── 024_package_approval_booking_flow.sql
 └── seeds/
     └── 001_initial_data.sql
 ```
@@ -115,3 +117,128 @@ SELECT category_name FROM public.service_categories ORDER BY category_name;
 
 Run [`verification/verify_event_manager_database.sql`](verification/verify_event_manager_database.sql)
 after migration 010 to verify its columns, constraints, policies, and equivalent indexes.
+
+### Manager approvals
+
+Migrations `023_manager_vendor_approval.sql` and
+`024_package_approval_booking_flow.sql` add Manager-only vendor and package
+review operations. They use the existing review-action, notification, audit,
+booking, and RLS schema. Migration 024 also replaces vendor package-request
+RPCs so vendors can respond only after Manager approval and the booking is
+created only after every selected vendor accepts. Clients see scoped package,
+review-history, vendor-response, and booking status through the
+`client_package_status` RPC; the vendor response window starts when the
+Manager approves the package. Deposit payment is offered only after booking
+confirmation. Expired packages are closed when client status, Manager queue,
+or vendor request operations next access them; no database scheduler is
+configured by this migration.
+
+These files are source changes only; they have not been executed as part of
+this implementation. Review and test them against a backed-up staging database
+before any production deployment.
+
+#### Approved staging procedure
+
+Do not run these migrations against production. Before applying them:
+
+1. Confirm the Supabase project reference and dashboard environment are the
+   intended **staging** project. Do not rely on the local CLI link alone.
+2. Take a database backup and verify that it can be restored. Record the
+   backup identifier and obtain approval for the specific staging target.
+3. Confirm the staging migration history and schema match the prerequisites:
+   migrations `001`–`008`, initial seed data, migration `009`, account
+   onboarding (`010_account_onboarding.sql`), document grants
+   (`010_document_shared_select_grants.sql`), and migrations
+   `010_event_manager_enhancements.sql`, `010_payment_operations.sql`,
+   `010_staff_operations.sql`, `011_account_dashboards.sql`,
+   `011_align_vendor_profile_and_services.sql`, `011_guest_access.sql`,
+   `012_gate_scanner.sql`,
+   `013_align_vendor_portfolio_and_profile_images.sql`,
+   `014_vendor_image_operations.sql`,
+   `015_align_vendor_diary_availability.sql`,
+   `016_vendor_package_request_operations.sql`,
+   `017_align_vendor_seasonal_pricing.sql`,
+   `018_vendor_reviews_retrieval.sql`,
+   `019_vendor_notification_operations.sql`,
+   `020_module_service_access.sql`, `020_vendor_chat_operations.sql`,
+   `021_vendor_checkin_operations.sql`, and
+   `022_vendor_pricing_rule_edit_delete.sql`. Resolve naming/order differences
+   against the actual migration ledger instead of replaying already-applied
+   files. Confirm the seeded `event_manager` role has `vendors.review` and
+   `packages.review`.
+4. Use the approved staging database connection in the project's migration
+   process or SQL Editor. Apply `023_manager_vendor_approval.sql` first, verify
+   it commits, then apply `024_package_approval_booking_flow.sql`. Each file
+   has its own transaction; stop on any error and inspect transaction state
+   before retrying.
+5. Run the read-only schema/privilege checks below and the package/vendor
+   approval tests using staging-only test records. Verify unauthorized roles
+   cannot execute review RPCs, expiry cleanup, or view another user's package
+   data. Confirm notifications, audit rows, booking creation, and date holds
+   behave as expected before considering production rollout.
+
+Risks to check in staging: migration 024 replaces existing package request
+functions; vendor responses now require an approved package, and a declined or
+expired vendor request closes the package and releases eligible date holds.
+Expiry is performed lazily by package/status/queue/vendor-request calls, not
+by a scheduled job. The cleanup RPC is intentionally not directly executable
+by `anon`, `authenticated`, or `service_role`; only the guarded
+security-definer operations invoke it. Existing custom function definitions,
+constraints, grants, or schema drift must be resolved before applying.
+
+#### Read-only post-migration checks
+
+Run in the confirmed staging SQL Editor after both transactions commit:
+
+```sql
+SELECT p.proname,
+       p.prosecdef AS security_definer,
+       p.proconfig AS function_settings,
+       has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can_execute,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can_execute
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+  AND p.proname IN (
+      'manager_review_vendor',
+      'manager_review_package',
+      'manager_package_queue',
+      'client_submit_package_request',
+      'client_add_package_request',
+      'client_package_status',
+      'vendor_package_requests',
+      'vendor_respond_package_request',
+      'expire_approved_package_requests'
+  )
+ORDER BY p.proname;
+```
+
+Expected: review and guarded workflow RPCs are security-definer functions;
+`anon_can_execute` is false for every listed function; intended application
+RPCs are executable by `authenticated`; and `expire_approved_package_requests`
+is executable by neither `anon` nor `authenticated`.
+
+```sql
+SELECT r.role_name, p.permission_name
+FROM public.roles r
+JOIN public.role_permissions rp ON rp.role_id = r.role_id
+JOIN public.permissions p ON p.permission_id = rp.permission_id
+WHERE r.role_name = 'event_manager'
+  AND p.permission_name IN ('vendors.review', 'packages.review')
+ORDER BY p.permission_name;
+
+SELECT c.relname AS table_name, c.relrowsecurity AS rls_enabled
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN (
+      'users', 'user_roles', 'vendors', 'vendor_review_actions',
+      'packages', 'package_items', 'package_requests',
+      'package_review_actions', 'bookings', 'vendor_availability'
+  )
+ORDER BY c.relname;
+```
+
+Expected: both Manager permissions are assigned and RLS is enabled on every
+listed table. Any mismatch is a stop condition; do not test with production
+records or proceed to production deployment.

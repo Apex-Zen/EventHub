@@ -9,55 +9,93 @@ import { TodayEventsCard } from '@/components/admin/manager/TodayEventsCard';
 import { AlertsCard } from '@/components/admin/manager/AlertsCard';
 import { CommissionCard } from '@/components/admin/manager/CommissionCard';
 import {
-  managerApi,
-  INITIAL_COMMISSION,
-  INITIAL_PACKAGES,
-  INITIAL_TODAY_EVENTS,
   KpiMetrics,
   PackageItem,
-  TodayEventItem,
   AlertItem,
   CommissionStats,
 } from '@/services/managerApi';
 import {
+  EventManagerTodayEvent,
+  getEventManagerActivity,
   getEventManagerAlerts,
+  getEventManagerCommission,
   getEventManagerMetrics,
+  getEventManagerName,
+  getEventManagerPackages,
 } from '@/services/eventManagerDashboardApi';
 
-const EMPTY_KPIS: KpiMetrics = {
-  liveEvents: { count: 0, subtext: 'in progress' },
-  packagesToApprove: { count: 0, subtext: 'pending review' },
-  vendorsToVerify: { count: 0, subtext: 'awaiting verification' },
-  openDisputes: { count: 0, subtext: 'awaiting resolution' },
-};
-
 export default function EventManagerDashboardPage() {
-  const [metrics, setMetrics] = useState<KpiMetrics>(EMPTY_KPIS);
-  const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
-  const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(INITIAL_TODAY_EVENTS);
+  const [managerName, setManagerName] = useState<string>();
+  const [metrics, setMetrics] = useState<KpiMetrics | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [todayEvents, setTodayEvents] = useState<EventManagerTodayEvent[]>([]);
+  const [dateLabel, setDateLabel] = useState<string>();
+  const [eventsThisWeek, setEventsThisWeek] = useState<number>();
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [commissionStats] = useState<CommissionStats>(INITIAL_COMMISSION);
+  const [commissionStats, setCommissionStats] = useState<CommissionStats | null>(null);
+  const [commissionLoading, setCommissionLoading] = useState(true);
+  const [commissionError, setCommissionError] = useState<string>();
 
   const refreshDashboardState = async () => {
-    setPackages(managerApi.getPackageQueue());
-    setTodayEvents(managerApi.getTodayEvents());
+    setMetricsLoading(true);
+    setCommissionLoading(true);
+    setCommissionError(undefined);
 
-    const [metricsResult, alertsResult] = await Promise.allSettled([
+    const [metricsResult, alertsResult, nameResult, packagesResult, activityResult, financeResult] = await Promise.allSettled([
       getEventManagerMetrics(),
       getEventManagerAlerts(),
+      getEventManagerName(),
+      getEventManagerPackages(),
+      getEventManagerActivity(),
+      getEventManagerCommission(),
     ] as const);
+
+    if (nameResult.status === 'fulfilled') {
+      setManagerName(nameResult.value);
+    } else {
+      console.error('Failed to load the Event Manager profile.', nameResult.reason);
+    }
 
     if (metricsResult.status === 'fulfilled') {
       setMetrics(metricsResult.value);
     } else {
+      setMetrics(null);
       console.error('Failed to load Event Manager dashboard metrics.', metricsResult.reason);
     }
+    setMetricsLoading(false);
 
     if (alertsResult.status === 'fulfilled') {
       setAlerts(alertsResult.value);
     } else {
       console.error('Failed to load Event Manager alerts.', alertsResult.reason);
     }
+
+    if (packagesResult.status === 'fulfilled') {
+      setPackages(packagesResult.value);
+    } else {
+      console.error('Failed to load Event Manager package queue.', packagesResult.reason);
+    }
+
+    if (activityResult.status === 'fulfilled') {
+      setTodayEvents(activityResult.value.todayEvents);
+      setDateLabel(activityResult.value.dateLabel);
+      setEventsThisWeek(activityResult.value.eventsThisWeek);
+    } else {
+      setTodayEvents([]);
+      setDateLabel(undefined);
+      setEventsThisWeek(undefined);
+      console.error('Failed to load Event Manager event activity.', activityResult.reason);
+    }
+
+    if (financeResult.status === 'fulfilled') {
+      setCommissionStats(financeResult.value);
+    } else {
+      setCommissionStats(null);
+      setCommissionError('Finance summary is unavailable.');
+      console.error('Failed to load Event Manager finance summary.', financeResult.reason);
+    }
+    setCommissionLoading(false);
   };
 
   useEffect(() => {
@@ -73,11 +111,16 @@ export default function EventManagerDashboardPage() {
       {/* 2. Main Dashboard Content Area */}
       <main className="flex-1 p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
         {/* Top Header */}
-        <DashboardHeader />
+        <DashboardHeader
+          managerName={managerName}
+          dateLabel={dateLabel}
+          eventsThisWeek={eventsThisWeek}
+        />
 
         {/* 4 KPI Summary Grid */}
         <KpiSummaryGrid
           metrics={metrics}
+          loading={metricsLoading}
           onFilterClick={() => refreshDashboardState()}
         />
 
@@ -104,7 +147,11 @@ export default function EventManagerDashboardPage() {
             <TodayEventsCard events={todayEvents} />
 
             {/* Commission This Month */}
-            <CommissionCard stats={commissionStats} />
+            <CommissionCard
+              stats={commissionStats}
+              loading={commissionLoading}
+              error={commissionError}
+            />
           </div>
         </div>
       </main>

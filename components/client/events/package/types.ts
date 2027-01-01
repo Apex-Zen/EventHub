@@ -3,8 +3,8 @@ export interface PackageVendor {
   name: string;
   category: string;
   image: string;
-  service: string;
-  serviceOptions: string[];
+  serviceId: string;
+  services: Array<{ id: string; name: string; basePrice: number }>;
   quantityDisplay: string;
   price: number;
 }

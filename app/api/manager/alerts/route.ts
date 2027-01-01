@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from "@/lib/server/auth";
+import { requireActiveRole, requireAuth } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { apiOk, handleApiError } from "@/lib/server/response";
 import {
@@ -14,7 +14,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export async function GET() {
   try {
     const user = await requireAuth();
-    requireRole(user, "event_manager");
+    requireActiveRole(user, "event_manager");
 
     const supabase = await createServerSupabaseClient();
     const [incidents, vendorDocuments, disputes] = await Promise.all([

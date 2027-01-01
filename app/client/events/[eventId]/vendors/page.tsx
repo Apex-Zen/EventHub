@@ -7,7 +7,6 @@ import {
   VendorFilterSidebar,
   VendorList,
   PackageSummaryCard,
-  defaultMockVendors,
   VendorItem,
   PackageItem,
 } from '@/components/client/vendors';
@@ -36,8 +35,7 @@ const initialFilterState: FilterState = {
   sort: 'best-match',
 };
 
-// Seed vendors with basePrice values
-const seedVendors: VendorItem[] = defaultMockVendors;
+const EMPTY_VENDOR_LIST: VendorItem[] = [];
 
 function parsePositiveNumber(value: string | null, fallback: number): number {
   if (value === null || value.trim() === '') return fallback;
@@ -55,20 +53,7 @@ function ChooseVendorsPageContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const eventId = (params?.eventId as string) || '1';
-
-  const initialVendors = useMemo(() => {
-    const vendorParam = searchParams.get('vendors');
-    if (vendorParam === null) return seedVendors;
-    const selectedIds = new Set(vendorParam.split(',').map((id) => id.trim()));
-    return seedVendors.map((v) => ({
-      ...v,
-      isAdded: selectedIds.has(v.id),
-    }));
-  }, [searchParams]);
-
-  const [vendors, setVendors] = useState<VendorItem[]>(initialVendors);
-  const [isLoadingVendors, setIsLoadingVendors] = useState(false);
-  const [vendorsError, setVendorsError] = useState<string | null>(null);
+  const selectedParam = searchParams.get('vendors');
   const [filterState, setFilterState] = useState<FilterState>(initialFilterState);
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
@@ -78,10 +63,18 @@ function ChooseVendorsPageContent() {
   const date = searchParams.get('date') || '2026-12-12';
   const timeSlot = searchParams.get('timeSlot') || 'Night';
   const district = searchParams.get('district') || 'Colombo';
+  const vendorQueryKey = JSON.stringify([district, date, budget, selectedParam]);
+  const [vendorLoadResult, setVendorLoadResult] = useState<{
+    key: string;
+    vendors: VendorItem[];
+    error: string | null;
+  } | null>(null);
+  const isLoadingVendors = vendorLoadResult?.key !== vendorQueryKey;
+  const vendors = isLoadingVendors ? EMPTY_VENDOR_LIST : vendorLoadResult?.vendors ?? EMPTY_VENDOR_LIST;
+  const vendorsError = isLoadingVendors ? null : vendorLoadResult?.error ?? null;
 
   useEffect(() => {
     let cancelled = false;
-    const selectedParam = searchParams.get('vendors');
     const selectedIds = new Set(
       selectedParam ? selectedParam.split(',').map((id) => id.trim()) : []
     );
@@ -90,9 +83,6 @@ function ChooseVendorsPageContent() {
     if (district) apiParams.set('district', district);
     if (date) apiParams.set('date', date);
     if (budget > 0) apiParams.set('budget', String(budget));
-
-    setIsLoadingVendors(true);
-    setVendorsError(null);
 
     fetch(`/api/client/vendors?${apiParams.toString()}`)
       .then(async (res) => {
@@ -138,22 +128,21 @@ function ChooseVendorsPageContent() {
             };
           }
         );
-        setVendors(mapped);
+        setVendorLoadResult({ key: vendorQueryKey, vendors: mapped, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setVendorsError(
-          err instanceof Error ? err.message : 'Network error while loading vendors.'
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingVendors(false);
+        setVendorLoadResult({
+          key: vendorQueryKey,
+          vendors: [],
+          error: err instanceof Error ? err.message : 'Network error while loading vendors.',
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [district, date, budget, searchParams]);
+  }, [district, date, budget, selectedParam, vendorQueryKey]);
   const eventDate = new Date(`${date}T00:00:00`);
   const formattedDate = Number.isNaN(eventDate.getTime())
     ? date
@@ -166,8 +155,15 @@ function ChooseVendorsPageContent() {
 
   // ----- Toggle add/remove -----
   const handleToggleAdd = (id: string) => {
-    setVendors((prev) =>
-      prev.map((v) => (v.id === id ? { ...v, isAdded: !v.isAdded } : v))
+    setVendorLoadResult((current) =>
+      current?.key === vendorQueryKey
+        ? {
+            ...current,
+            vendors: current.vendors.map((vendor) =>
+              vendor.id === id ? { ...vendor, isAdded: !vendor.isAdded } : vendor
+            ),
+          }
+        : current,
     );
   };
 

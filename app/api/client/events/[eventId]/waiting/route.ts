@@ -11,156 +11,44 @@ export async function GET(
   try {
     const user = await requireAuth();
     requireAnyRole(user, ["client", "event_manager"]);
+    if (user.account_status !== "active") {
+      throw new AppError("Account is not active.", 403, "ACCOUNT_INACTIVE");
+    }
 
     const { eventId: rawEventId } = await context.params;
-    const eventId = requireUuid(rawEventId, "eventId");
-
+    const eventId = requireUuid(rawEventId, "eventId").toLowerCase();
     const supabase = await createServerSupabaseClient();
-    const { data: event, error: eventError } = await supabase
-      .from("events")
-      .select(
-        "event_id, client_id, event_name, event_type, event_date, district, expected_attendees, total_budget, event_status",
-      )
-      .eq("event_id", eventId)
-      .maybeSingle();
-
-    if (eventError) {
-      throw new AppError("Failed to retrieve event.", 500, "INTERNAL_ERROR");
-    }
-    if (!event) {
-      throw new AppError("Event not found.", 404, "NOT_FOUND");
-    }
-
-    const isManager = user.roles.includes("event_manager");
-    if (!isManager && event.client_id !== user.client_id) {
-      throw new AppError(
-        "You do not have permission to access this event.",
-        403,
-        "FORBIDDEN",
-      );
-    }
-
-    const { data: latestPackage } = await supabase
-      .from("packages")
-      .select("package_id, package_name, total_amount, package_status, created_at")
-      .eq("event_id", eventId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!latestPackage) {
-      return apiOk({
-        event,
-        sentAt: null,
-        responseDeadline: null,
-        vendors: [],
-        acceptedTotal: 0,
-        deposit20: 0,
-      });
-    }
-
-    const [requestsRes, itemsRes] = await Promise.all([
-      supabase
-        .from("package_requests")
-        .select(
-          "request_id, vendor_id, request_status, response_deadline, responded_at, vendors(business_name, service_categories(category_name))",
-        )
-        .eq("package_id", latestPackage.package_id),
-      supabase
-        .from("package_items")
-        .select("vendor_id, quantity, agreed_price")
-        .eq("package_id", latestPackage.package_id),
-    ]);
-
-    const itemsByVendor = new Map<string, number>();
-    for (const item of itemsRes.data ?? []) {
-      const prev = itemsByVendor.get(item.vendor_id) ?? 0;
-      itemsByVendor.set(
-        item.vendor_id,
-        prev + Number(item.agreed_price) * Number(item.quantity),
-      );
-    }
-
-    const now = Date.now();
-    let earliestDeadline: string | null = null;
-    let acceptedTotal = 0;
-
-    const vendors = (requestsRes.data ?? []).map((req) => {
-      const deadlineMs = req.response_deadline
-        ? new Date(req.response_deadline).getTime()
-        : null;
-      if (req.response_deadline) {
-        if (
-          !earliestDeadline ||
-          new Date(req.response_deadline).getTime() <
-            new Date(earliestDeadline).getTime()
-        ) {
-          earliestDeadline = req.response_deadline;
-        }
-      }
-
-      let mappedStatus: "Waiting" | "Accepted" | "Rejected" | "Expired" =
-        "Waiting";
-      if (req.request_status === "accepted") {
-        mappedStatus = "Accepted";
-      } else if (req.request_status === "rejected") {
-        mappedStatus = "Rejected";
-      } else if (
-        req.request_status === "expired" ||
-        (req.request_status === "pending" && deadlineMs !== null && deadlineMs <= now)
-      ) {
-        mappedStatus = "Expired";
-      }
-
-      const priceValue = itemsByVendor.get(req.vendor_id) ?? 0;
-      if (mappedStatus === "Accepted") {
-        acceptedTotal += priceValue;
-      }
-
-      const vendorRef = req.vendors as
-        | {
-            business_name?: string;
-            service_categories?:
-              | { category_name?: string }
-              | Array<{ category_name?: string }>
-              | null;
-          }
-        | Array<{
-            business_name?: string;
-            service_categories?:
-              | { category_name?: string }
-              | Array<{ category_name?: string }>
-              | null;
-          }>
-        | null;
-      const vendorObj = Array.isArray(vendorRef) ? vendorRef[0] : vendorRef;
-      const catRef = vendorObj?.service_categories;
-      const categoryName = Array.isArray(catRef)
-        ? catRef[0]?.category_name ?? "Other"
-        : catRef?.category_name ?? "Other";
-
-      return {
-        id: req.vendor_id,
-        requestId: req.request_id,
-        name: vendorObj?.business_name ?? "Vendor",
-        category: categoryName,
-        priceValue,
-        priceFormatted: `LKR ${priceValue.toLocaleString()}`,
-        status: mappedStatus,
-        image: "/vendor-images/placeholder.jpg",
-      };
+    const { data, error } = await supabase.rpc("client_package_status", {
+      p_event_id: eventId,
     });
 
-    const deposit20 = Math.round(acceptedTotal * 0.2);
+    if (error) {
+      if (error.code === "42501") {
+        throw new AppError("You do not have permission to view this package.", 403, "FORBIDDEN");
+      }
+      if (error.code === "22023") {
+        throw new AppError("Invalid event.", 400, "VALIDATION_ERROR");
+      }
+      if (error.code === "PT404") {
+        throw new AppError("Event not found.", 404, "NOT_FOUND");
+      }
+      throw new AppError("Failed to retrieve package status.", 500, "INTERNAL_ERROR");
+    }
+    if (
+      typeof data !== "object" ||
+      data === null ||
+      Array.isArray(data) ||
+      !("event" in data) ||
+      !("package" in data) ||
+      !("requests" in data) ||
+      !("review_history" in data)
+    ) {
+      throw new AppError("Could not confirm package status.", 500, "INTERNAL_ERROR");
+    }
 
-    return apiOk({
-      event,
-      sentAt: latestPackage.created_at,
-      responseDeadline: earliestDeadline,
-      vendors,
-      acceptedTotal,
-      deposit20,
-    });
+    const response = apiOk(data);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     return handleApiError(error);
   }

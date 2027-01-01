@@ -95,7 +95,7 @@ function Details({ requests: [request, ...history], decide }: {
           <section className="bg-white rounded-md border border-line shadow-sm p-4 sm:p-6">
             <h2 className="text-base font-bold text-ink-900 font-serif mb-3">What happens next</h2>
             <p className="text-sm leading-relaxed text-ink-600">
-              Accepting books the entire event date in your diary. Rejecting leaves your diary unchanged.
+              Accepting reserves your availability while the other selected vendors respond. The booking is confirmed only after every vendor accepts. Rejecting closes the package request.
             </p>
           </section>
           <section className="bg-white rounded-md border border-line shadow-sm p-4 sm:p-6">
@@ -129,8 +129,8 @@ function Details({ requests: [request, ...history], decide }: {
         </h2>
         <p id="package-request-decision-description" className="mt-2 text-sm leading-relaxed text-ink-600">
           {decisionToConfirm === 'accepted'
-            ? 'Accepting will book the entire event date if it is available.'
-            : 'Rejecting will leave your diary unchanged.'}
+            ? 'Accepting reserves your availability. The booking is confirmed only after every selected vendor accepts.'
+            : 'Rejecting closes the package request and cancels the other pending vendor requests.'}
         </p>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button type="button" onClick={() => decisionDialogRef.current?.close()} className={secondaryAction}>Cancel</button>

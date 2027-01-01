@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -28,6 +28,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { EventHubLogoIcon } from '@/components/shared/icons/LocationIcons';
+import type { EventManagerProfile } from '@/services/eventManagerDashboardApi';
+import {
+  getEventManagerProfile,
+} from '@/services/eventManagerDashboardApi';
 
 interface SidebarNavItem {
   label: string;
@@ -42,6 +46,7 @@ interface SidebarProps {
   onOpenQrScannerModal?: () => void;
   selectedEvent?: string;
   onSelectedEventChange?: (event: string) => void;
+  eventOptions?: string[];
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -50,21 +55,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenQrScannerModal,
   selectedEvent: selectedEventProp,
   onSelectedEventChange,
+  eventOptions,
 }) => {
   const pathname = usePathname();
-  const [localSelectedEvent, setLocalSelectedEvent] = useState('Perera–Silva wedding');
+  const [localSelectedEvent, setLocalSelectedEvent] = useState('All events');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [profile, setProfile] = useState<EventManagerProfile>();
   const selectedEvent = selectedEventProp ?? localSelectedEvent;
 
-  const availableEvents = [
-    'All events',
-    'Perera–Silva wedding',
-    'Galle Fort Jazz Night',
-    'Fonseka anniversary',
-    'Jayasuriya homecoming',
-    'Wickrama birthday',
-  ];
+  useEffect(() => {
+    let active = true;
+    const loadProfile = () => {
+      getEventManagerProfile()
+        .then((user) => {
+          if (active) setProfile(user);
+        })
+        .catch((error) => {
+          console.error('Failed to load the authenticated Event Manager profile.', error);
+        });
+    };
+    loadProfile();
+    window.addEventListener('eventhub:profile-updated', loadProfile);
+    return () => {
+      active = false;
+      window.removeEventListener('eventhub:profile-updated', loadProfile);
+    };
+  }, []);
+
+  const availableEvents = eventOptions?.length ? eventOptions : ['All events'];
 
   const navItems: SidebarNavItem[] = [
     { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
@@ -227,11 +246,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-3 border-t border-gray-100 bg-slate-50 px-5 py-4 transition-colors hover:bg-emerald-50"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
-            SG
+            {profile?.full_name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0]?.toUpperCase())
+              .join('') || '—'}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-slate-800">Shehan Gunawardena</span>
-            <span className="mt-0.5 block text-xs text-slate-500">Event Manager</span>
+            <span className="block truncate text-sm font-semibold text-slate-800">
+              {profile?.full_name || 'Profile unavailable'}
+            </span>
+            <span className="mt-0.5 block truncate text-xs text-slate-500">
+              {profile?.email || 'Signed-in account'}
+            </span>
+            <span className="block truncate text-xs text-slate-500">
+              {profile?.roles.includes('event_manager') ? 'Event Manager' : ''}
+            </span>
           </span>
         </Link>
       </aside>

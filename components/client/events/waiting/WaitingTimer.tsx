@@ -1,14 +1,16 @@
 import React from 'react';
 
 interface WaitingTimerProps {
-  label?: string;
-  timeRemaining?: string;
+  deadline: string;
 }
 
-export default function WaitingTimer({
-  label = 'TIME LEFT',
-  timeRemaining = '31 h 12 m',
-}: WaitingTimerProps) {
+export default function WaitingTimer({ deadline }: WaitingTimerProps) {
+  const deadlineLabel = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Colombo',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(deadline));
+
   return (
     <div className="bg-[var(--color-primary)] text-white rounded-lg px-6 py-4 flex items-center gap-3.5 shadow-sm">
       <svg
@@ -22,10 +24,10 @@ export default function WaitingTimer({
       </svg>
       <div>
         <div className="text-[10px] font-semibold tracking-wider uppercase text-white/80">
-          {label}
+          Vendor response deadline
         </div>
         <div className="font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
-          {timeRemaining}
+          {deadlineLabel}
         </div>
       </div>
     </div>

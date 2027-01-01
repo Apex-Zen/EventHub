@@ -44,10 +44,10 @@ export default function PackageSummaryCard({
         </div>
       </div>
 
-      {/* Payment after vendors accept section */}
+      {/* Payment after booking confirmation section */}
       <div className="pt-2 border-t border-gray-100 space-y-3">
         <h3 className="text-[11px] font-semibold tracking-wider uppercase text-[var(--color-primary)]">
-          PAYMENT AFTER VENDORS ACCEPT
+          PAYMENT AFTER BOOKING CONFIRMATION
         </h3>
 
         <div className="space-y-2.5 text-xs sm:text-sm">
@@ -74,7 +74,7 @@ export default function PackageSummaryCard({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6l4 2" />
         </svg>
         <p className="leading-relaxed">
-          Each vendor has up to 48 hours to accept or reject. Your date is held with them until then.
+          The Event Manager reviews your package first. If approved, vendors have up to 48 hours to respond. Payment is available after every selected vendor accepts and the booking is confirmed.
         </p>
       </div>
 

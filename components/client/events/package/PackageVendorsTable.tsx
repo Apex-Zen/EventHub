@@ -7,7 +7,7 @@ import ServiceDropdown from '@/components/client/events/package/ServiceDropdown'
 interface PackageVendorsTableProps {
   vendors: PackageVendor[];
   onRemoveVendor?: (id: string) => void;
-  onServiceChange?: (id: string, newService: string) => void;
+  onServiceChange?: (id: string, serviceId: string) => void;
   onAddAnotherVendor?: () => void;
   message?: string;
   onMessageChange?: (message: string) => void;
@@ -67,9 +67,9 @@ export default function PackageVendorsTable({
                   {/* Service selector */}
                   <td className="py-4 px-4">
                     <ServiceDropdown
-                      value={vendor.service}
-                      options={vendor.serviceOptions}
-                      onChange={(newService) => onServiceChange?.(vendor.id, newService)}
+                      value={vendor.serviceId}
+                      options={vendor.services}
+                      onChange={(serviceId) => onServiceChange?.(vendor.id, serviceId)}
                     />
                   </td>
 

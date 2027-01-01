@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   Role,
   Mode,
@@ -22,6 +23,7 @@ async function encodeIdentityDocument(file: File) {
 async function accountRequest(action: string, body: object) {
   const response = await fetch("/api/auth/" + action, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -37,6 +39,7 @@ function navigateAccount(target: string) {
     ![
       "/client/dashboard",
       "/vendor/dashboard",
+      "/admin/dashboard",
       "/signup?onboarding=1",
     ].includes(target)
   )
@@ -110,6 +113,18 @@ export function useAuthFlow({
   }, [retryDelay]);
   const [remaining, setRemaining] = useState(0);
   const [linkActive, setLinkActive] = useState(fromLink);
+  useEffect(() => {
+    if (initialStep !== "reset" || fromLink) return;
+    const supabase = createBrowserSupabaseClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "PASSWORD_RECOVERY" || !session) return;
+      setLinkActive(true);
+      setEmail(session.user.email ?? "");
+    });
+    return () => subscription.unsubscribe();
+  }, [fromLink, initialStep]);
   useEffect(() => {
     if (remaining <= 0) return;
     const timer = window.setTimeout(() => setRemaining((n) => n - 1), 1000);

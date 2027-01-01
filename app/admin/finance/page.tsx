@@ -262,6 +262,7 @@ export default function FinancePage() {
   const [page, setPage] = useState(0);
   const [loadMessage, setLoadMessage] = useState('Loading payouts…');
   const [stages, setStages] = useState<Stage[]>([]);
+  const [milestoneLoadError, setMilestoneLoadError] = useState('');
   const [busyStage, setBusyStage] = useState('');
   const [revision, setRevision] = useState(0);
   async function decide(stage: Stage) {
@@ -530,8 +531,14 @@ export default function FinancePage() {
         to: localDateString(now),
       };
       setReferenceDate(now);
-      void rows<Stage>('admin/milestones').then(items => setStages(items.filter(item =>
-        ['pending','eligible','held','approved'].includes(item.milestone_status)))).catch(() => setStages([]));
+      void rows<Stage>('admin/milestones').then(items => {
+        setStages(items.filter(item =>
+          ['pending','eligible','held','approved'].includes(item.milestone_status)));
+        setMilestoneLoadError('');
+      }).catch(e => {
+        setStages([]);
+        setMilestoneLoadError(e instanceof Error ? e.message : 'Unable to retrieve payout milestones.');
+      });
       void rows<Stage>('admin/payouts').then(items => {
         setPayouts(items.map(r => ({
           id: r.payout_id!, eventName: r.event_name, date: (r.transferred_at || r.queued_at || '').slice(0, 10),
@@ -555,7 +562,11 @@ export default function FinancePage() {
 
   return (
     <div className="flex min-h-screen bg-[var(--background)] font-sans text-slate-800">
-      <Sidebar selectedEvent={eventFilter} onSelectedEventChange={setEventFilter} />
+      <Sidebar
+        selectedEvent={eventFilter}
+        onSelectedEventChange={setEventFilter}
+        eventOptions={FINANCE_EVENTS}
+      />
 
       <main className="min-w-0 flex-1 p-5 md:p-8 lg:p-10">
         <div className="mx-auto max-w-[1440px] space-y-6">
@@ -577,6 +588,11 @@ export default function FinancePage() {
           {loadMessage && (
             <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
               {loadMessage}
+            </p>
+          )}
+          {milestoneLoadError && (
+            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              Milestone review data is unavailable: {milestoneLoadError}
             </p>
           )}
 

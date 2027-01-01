@@ -1,19 +1,39 @@
 'use client';
 
 import React from 'react';
-import { CommissionStats, INITIAL_COMMISSION } from '@/services/managerApi';
+import type { CommissionStats } from '@/services/managerApi';
 
 interface CommissionCardProps {
-  stats: CommissionStats;
+  stats: CommissionStats | null;
+  loading: boolean;
+  error?: string;
 }
 
-export const CommissionCard: React.FC<CommissionCardProps> = ({ stats }) => {
-  const safeStats = stats ?? INITIAL_COMMISSION;
+export const CommissionCard: React.FC<CommissionCardProps> = ({
+  stats,
+  loading,
+  error,
+}) => {
+  if (loading || error || !stats) {
+    return (
+      <div className="bg-white rounded-lg p-6 border border-gray-100 shadow-2xs">
+        <h2 className="font-serif text-xl font-bold text-slate-900 tracking-tight">
+          Commission this month
+        </h2>
+        <p className={`mt-4 text-sm ${error ? 'text-rose-700' : 'text-slate-500'}`} role={error ? 'alert' : 'status'}>
+          {loading
+            ? 'Loading finance summary…'
+            : error || 'No financial records are available.'}
+        </p>
+      </div>
+    );
+  }
+
   const rows = [
-    { label: 'Gross bookings', value: safeStats.grossBookings, highlight: false },
-    { label: safeStats.commissionRateText, value: safeStats.commission, highlight: true },
-    { label: 'Paid out to vendors', value: safeStats.paidOutVendors, highlight: false },
-    { label: 'Held in escrow', value: safeStats.heldInEscrow, highlight: false },
+    { label: 'Payout volume this month', value: stats.grossBookings, highlight: false },
+    { label: stats.commissionRateText, value: stats.commission, highlight: true },
+    { label: 'Paid out to vendors', value: stats.paidOutVendors, highlight: false },
+    { label: 'Held in escrow', value: stats.heldInEscrow, highlight: false },
   ];
 
   return (

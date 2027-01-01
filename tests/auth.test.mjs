@@ -34,6 +34,7 @@ function harness(verificationOptions = {}) {
   const slots = [];
   let cursor = 0;
   let cleanup;
+  const effectCleanups = [];
   const React = {
     useState(initial) {
       const index = cursor++;
@@ -52,13 +53,23 @@ function harness(verificationOptions = {}) {
       return slots[index];
     },
     useEffect(effect) {
-      if (!cleanup) cleanup = effect();
+      if (verificationOptions.runEffects) {
+        const dispose = effect();
+        if (typeof dispose === "function") effectCleanups.push(dispose);
+      } else if (!cleanup) cleanup = effect();
     },
   };
   const hook = {};
   vm.runInNewContext(compile("hooks/useAuthFlow.ts"), {
     exports: hook,
-    require: (name) => (name === "react" ? React : service),
+    require: (name) =>
+      name === "react"
+        ? React
+        : name === "@/lib/supabase/client"
+          ? {
+              createBrowserSupabaseClient: () => verificationOptions.supabase,
+            }
+          : service,
     fetch: verificationOptions.fetch,
     window: {
       location: verificationOptions.location,
@@ -83,7 +94,10 @@ function harness(verificationOptions = {}) {
     render,
     service,
     storage,
-    unmount: () => cleanup(),
+    unmount: () => {
+      cleanup?.();
+      for (const dispose of effectCleanups) dispose();
+    },
   };
 }
 function signup(h, email = "new@example.com") {
@@ -480,6 +494,31 @@ for (const role of ["Client", "Vendor"]) {
   );
 }
 
+test("successful Event Manager login follows the server-approved dashboard redirect", async () => {
+  const routes = [];
+  const h = harness({
+    flow: { initialMode: "login" },
+    location: { replace: (url) => routes.push(url) },
+    fetch: async (url, options) => {
+      assert.equal(url, "/api/auth/login");
+      assert.equal(JSON.parse(options.body).identifier, "manager@example.org");
+      return {
+        ok: true,
+        json: async () => ({
+          data: { needsVerification: false, redirectTo: "/admin/dashboard" },
+        }),
+      };
+    },
+  });
+  const actions = h.render().accountForm.actions;
+  actions.setEmail("manager@example.org");
+  actions.setPassword("Strong123");
+  await h.render().accountForm.actions.handleSubmit(event);
+
+  assert.deepEqual(routes, ["/admin/dashboard"]);
+  assert.equal(h.render().accountForm.values.error, "");
+});
+
 test("server recovery sends only email and uses the received code", async () => {
   const calls = [];
   const h = harness({
@@ -554,6 +593,28 @@ test("link reset never submits a client-provided identity or code", async () => 
   });
   assert.match(h.render().accountForm.values.notice, /Password updated/);
 });
+
+test("PASSWORD_RECOVERY event unlocks the link-based password form", () => {
+  let onAuthStateChange;
+  const h = harness({
+    flow: { initialStep: "reset", initialMode: "login" },
+    runEffects: true,
+    supabase: {
+      auth: {
+        onAuthStateChange(callback) {
+          onAuthStateChange = callback;
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+      },
+    },
+  });
+  assert.equal(h.render().resetPasswordForm.values.linkActive, false);
+  onAuthStateChange("PASSWORD_RECOVERY", {
+    user: { email: "recovery@example.org" },
+  });
+  assert.equal(h.render().resetPasswordForm.values.linkActive, true);
+});
+
 test("changing screens ignores a late signup response and clears credentials", async () => {
   let finish;
   const h = harness({

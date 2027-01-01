@@ -1,77 +1,277 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { WorkspacePageLayout } from '@/components/admin/navigation/WorkspacePageLayout';
 
-type VendorStatus = 'waiting' | 'approved' | 'rejected';
+type ReviewStatus = 'waiting' | 'approved' | 'rejected';
+type ReviewAction = 'approve' | 'reject' | 'request_changes';
+
+interface ReviewHistoryItem {
+  action: string;
+  remarks: string | null;
+  created_at: string;
+}
 
 interface Vendor {
-  id: number;
+  id: string;
   name: string;
   category: string;
   location: string;
   owner: string;
-  nic: string;
-  registration: string;
-  bank: string;
   submitted: string;
-  status: VendorStatus;
-  moreDocumentsRequested?: boolean;
-  rejectionReason?: string;
+  status: ReviewStatus;
+  verificationStatus: string;
 }
 
-const vendors: Vendor[] = [
-  { id: 1, name: 'Ceylon Spice Caterers', category: 'Catering', location: 'Negombo · Western Province', owner: 'Priyanka Jayawardena', nic: '198754301234', registration: 'PV 00123456', bank: 'Commercial Bank · 4521', submitted: '2 h ago', status: 'waiting' },
-  { id: 2, name: 'Blue Lotus Sounds', category: 'Sound and lights', location: 'Kandy · Central Province', owner: 'Amal Fernando', nic: '199312345678', registration: 'PV 00984521', bank: 'HNB · 8810', submitted: 'Yesterday', status: 'waiting' },
-  { id: 3, name: 'Araliya Florals', category: 'Decoration', location: 'Galle · Southern Province', owner: 'Nadeesha Silva', nic: '198845679012', registration: 'PV 00451239', bank: 'Sampath · 2234', submitted: '3 days ago', status: 'waiting' },
-  { id: 4, name: 'Lens & Light Studio', category: 'Photography', location: 'Colombo · Western Province', owner: 'Malith Perera', nic: '199078965432', registration: 'PV 00892314', bank: 'People’s Bank · 0192', submitted: 'Yesterday', status: 'approved' },
-];
+interface VendorDetails {
+  vendorId: string;
+  businessRegistrationNumber: string;
+  maskedNicNumber: string | null;
+  identityDocumentAvailable: boolean;
+  history: ReviewHistoryItem[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function joinedRecord(value: unknown): Record<string, unknown> | null {
+  if (Array.isArray(value)) return isRecord(value[0]) ? value[0] : null;
+  return isRecord(value) ? value : null;
+}
+
+function mapVendor(value: unknown): Vendor | null {
+  if (!isRecord(value)) return null;
+  const category = joinedRecord(value.service_categories);
+  const owner = joinedRecord(value.users);
+  const verificationStatus = value.verification_status;
+  const status =
+    verificationStatus === 'verified'
+      ? 'approved'
+      : verificationStatus === 'rejected'
+        ? 'rejected'
+        : verificationStatus === 'pending' || verificationStatus === 'under_review'
+          ? 'waiting'
+          : null;
+
+  if (
+    typeof value.vendor_id !== 'string' ||
+    typeof value.business_name !== 'string' ||
+    typeof verificationStatus !== 'string' ||
+    !status
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.vendor_id,
+    name: value.business_name,
+    category:
+      typeof category?.category_name === 'string'
+        ? category.category_name
+        : 'Uncategorized',
+    location: typeof value.district === 'string' ? value.district : 'Not provided',
+    owner: typeof owner?.full_name === 'string' ? owner.full_name : 'Not provided',
+    submitted:
+      typeof value.created_at === 'string'
+        ? new Date(value.created_at).toLocaleDateString()
+        : 'Date unavailable',
+    status,
+    verificationStatus,
+  };
+}
+
+async function readData(response: Response): Promise<Record<string, unknown>> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error('The Manager API returned an invalid response.');
+  }
+  if (
+    !response.ok ||
+    !isRecord(body) ||
+    body.success !== true ||
+    !isRecord(body.data)
+  ) {
+    throw new Error(
+      isRecord(body) && isRecord(body.error) && typeof body.error.message === 'string'
+        ? body.error.message
+        : 'The Manager request failed.',
+    );
+  }
+  return body.data;
+}
 
 export default function VendorsPage() {
-  const [activeTab, setActiveTab] = useState<VendorStatus>('waiting');
-  const [selectedId, setSelectedId] = useState(1);
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [requestOpen, setRequestOpen] = useState(false);
-  const [requestedDocuments, setRequestedDocuments] = useState<string[]>([
-    'Business Registration Certificate',
-  ]);
-  const [requestNote, setRequestNote] = useState('');
-  const [vendorList, setVendorList] = useState(vendors);
-  const [reason, setReason] = useState('Documents do not match the business name');
-  const [details, setDetails] = useState('The BRN certificate is for "Lens and Light (Pvt) Ltd". Please upload the matching certificate.');
+  const [activeTab, setActiveTab] = useState<ReviewStatus>('waiting');
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [details, setDetails] = useState<VendorDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [dialogAction, setDialogAction] = useState<Exclude<ReviewAction, 'approve'> | null>(null);
+  const [remarks, setRemarks] = useState('');
 
-  const queue = vendorList.filter((vendor) => vendor.status === activeTab);
-  const selected = queue.find((vendor) => vendor.id === selectedId) ?? queue[0];
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await readData(
+        await fetch('/api/manager/vendors', {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        }),
+      );
+      if (!Array.isArray(data.vendors)) {
+        throw new Error('The Manager API returned an invalid vendor list.');
+      }
+      setVendors(data.vendors.map(mapVendor).filter((vendor): vendor is Vendor => vendor !== null));
+    } catch (cause) {
+      console.error('Failed to load vendor registrations.', cause);
+      setError(cause instanceof Error ? cause.message : 'Failed to load vendor registrations.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const tabCount = (status: VendorStatus) => vendorList.filter((vendor) => vendor.status === status).length;
-  const selectTab = (status: VendorStatus) => {
-    setActiveTab(status);
-    const first = vendorList.find((vendor) => vendor.status === status);
-    if (first) setSelectedId(first.id);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => void refresh());
+    return () => window.cancelAnimationFrame(frame);
+  }, [refresh]);
+
+  const queue = useMemo(
+    () => vendors.filter((vendor) => vendor.status === activeTab),
+    [vendors, activeTab],
+  );
+  const selected = queue.find((vendor) => vendor.id === selectedId) ?? queue[0] ?? null;
+  const selectedDetails =
+    selected && details?.vendorId === selected.id ? details : null;
+  const selectedVendorId = selected?.id ?? null;
+
+  useEffect(() => {
+    if (!selectedVendorId) return;
+
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const data = await readData(
+          await fetch(`/api/manager/vendors/${encodeURIComponent(selectedVendorId)}`, {
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          }),
+        );
+        if (!isRecord(data.vendor) || !Array.isArray(data.reviewHistory)) {
+          throw new Error('The Manager API returned invalid vendor details.');
+        }
+        setDetails({
+          vendorId: selectedVendorId,
+          businessRegistrationNumber:
+            typeof data.vendor.business_registration_number === 'string'
+              ? data.vendor.business_registration_number
+              : 'Not provided',
+          maskedNicNumber:
+            typeof data.vendor.masked_nic_number === 'string'
+              ? data.vendor.masked_nic_number
+              : null,
+          identityDocumentAvailable: data.vendor.identity_document_available === true,
+          history: data.reviewHistory.filter(
+            (item): item is ReviewHistoryItem =>
+              isRecord(item) &&
+              typeof item.action === 'string' &&
+              typeof item.created_at === 'string' &&
+              (item.remarks === null || typeof item.remarks === 'string'),
+          ),
+        });
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === 'AbortError') return;
+        console.error('Failed to load vendor review details.', cause);
+        setError(cause instanceof Error ? cause.message : 'Failed to load vendor details.');
+      }
+    })();
+    return () => controller.abort();
+  }, [selectedVendorId]);
+
+  const counts = {
+    waiting: vendors.filter((vendor) => vendor.status === 'waiting').length,
+    approved: vendors.filter((vendor) => vendor.status === 'approved').length,
+    rejected: vendors.filter((vendor) => vendor.status === 'rejected').length,
+  };
+
+  const submitReview = async (action: ReviewAction, reviewRemarks: string | null) => {
+    if (!selected || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await readData(
+        await fetch(`/api/manager/vendors/${encodeURIComponent(selected.id)}/review`, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, remarks: reviewRemarks }),
+        }),
+      );
+      setDialogAction(null);
+      setRemarks('');
+      setActiveTab(action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'waiting');
+      setSelectedId(selected.id);
+      setToast(
+        action === 'approve'
+          ? `${selected.name} approved.`
+          : action === 'reject'
+            ? `${selected.name} rejected.`
+            : `Changes requested from ${selected.name}.`,
+      );
+      await refresh();
+    } catch (cause) {
+      console.error('Failed to save vendor review.', cause);
+      setError(cause instanceof Error ? cause.message : 'Failed to save vendor review.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <WorkspacePageLayout
       title="Vendor approval"
-      description="Check documents before a vendor goes live on the marketplace."
+      description="Review vendor registrations and keep decisions, notifications, and history in the database."
     >
+      {toast && (
+        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {toast}
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="flex items-center justify-between rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <span>{error}</span>
+          <button type="button" onClick={() => void refresh()} className="font-semibold underline">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="-mt-1 flex gap-6 border-b border-slate-200">
         {(['waiting', 'approved', 'rejected'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
-            onClick={() => selectTab(tab)}
+            onClick={() => {
+              setActiveTab(tab);
+              setSelectedId(vendors.find((vendor) => vendor.status === tab)?.id ?? null);
+            }}
             className={`pb-2.5 text-sm transition-colors ${activeTab === tab ? 'border-b-2 border-[var(--color-primary)] font-semibold text-[var(--color-primary-pressed)]' : 'text-slate-500 hover:text-[var(--ink-muted)]'}`}
           >
-            {tab[0].toUpperCase() + tab.slice(1)} ({tabCount(tab)})
+            {tab[0].toUpperCase() + tab.slice(1)} ({counts[tab]})
           </button>
         ))}
       </div>
 
       <section className="grid min-h-[440px] grid-cols-1 gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          {queue.map((vendor) => (
+          {loading && <p className="px-4 py-8 text-center text-sm text-slate-500">Loading registrations…</p>}
+          {!loading && queue.map((vendor) => (
             <button
               key={vendor.id}
               type="button"
@@ -88,7 +288,9 @@ export default function VendorsPage() {
               {selected?.id === vendor.id && <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-primary-pressed)]">Selected</span>}
             </button>
           ))}
-          {queue.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">No vendors in this queue.</p>}
+          {!loading && queue.length === 0 && (
+            <p className="px-4 py-8 text-center text-sm text-slate-500">No vendors in this queue.</p>
+          )}
         </div>
 
         {selected && (
@@ -96,225 +298,131 @@ export default function VendorsPage() {
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900">{selected.name}</h2>
-                {selected.moreDocumentsRequested && (
-                  <span className="mt-2 inline-flex rounded-full bg-[var(--color-primary-tint)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-primary-pressed)]">
-                    More documents requested
-                  </span>
-                )}
+                <p className="mt-1 text-xs text-slate-500">{selected.category} · {selected.location}</p>
               </div>
-              {selected.status === 'rejected' && selected.rejectionReason && (
-                <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                  Rejected: {selected.rejectionReason}
-                </p>
-              )}
-              <button type="button" className="text-xs font-medium text-emerald-700">View public profile</button>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
+                {selected.verificationStatus.replace('_', ' ')}
+              </span>
             </div>
 
-            <dl className="grid grid-cols-[150px_1fr] gap-x-4 gap-y-2 py-4 text-sm tabular-nums">
-              {[
-                ['Category', selected.category],
-                ['Owner', selected.owner],
-                ['NIC', selected.nic],
-                ['Business registration', selected.registration],
-                ['Location', selected.location],
-                ['Bank account', selected.bank],
-              ].map(([label, value]) => (
-                <span key={label} className="contents">
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd className="text-right text-slate-700">{value}</dd>
-                </span>
-              ))}
+            <dl className="grid grid-cols-[150px_1fr] gap-x-4 gap-y-2 py-4 text-sm">
+              <dt className="text-slate-500">Owner</dt>
+              <dd className="text-right text-slate-700">{selected.owner}</dd>
+              <dt className="text-slate-500">Business registration</dt>
+              <dd className="text-right text-slate-700">
+                {selectedDetails?.businessRegistrationNumber ?? 'Loading…'}
+              </dd>
+              <dt className="text-slate-500">NIC</dt>
+              <dd className="text-right text-slate-700">{selectedDetails?.maskedNicNumber ?? 'Not provided'}</dd>
+              <dt className="text-slate-500">Submitted</dt>
+              <dd className="text-right text-slate-700">{selected.submitted}</dd>
             </dl>
 
-            <h3 className="font-serif text-lg font-bold text-slate-900">Documents</h3>
-            <div className="mt-2 overflow-hidden rounded-md border border-slate-100">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                  <tr><th className="px-3 py-2">Document</th><th className="px-3 py-2">Uploaded</th><th className="px-3 py-2">Check</th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {[
-                    ['NIC (front and back)', '23 Oct', 'Matches', 'emerald'],
-                    ['Business registration certificate', '23 Oct', 'Valid', 'emerald'],
-                    ['Food safety licence', '23 Oct', 'Expires Jan 2027', 'amber'],
-                  ].map(([name, date, check, tone]) => (
-                    <tr key={name}>
-                      <td className="px-3 py-2.5 text-slate-700">{name}</td>
-                      <td className="px-3 py-2.5 tabular-nums text-slate-500">{date}</td>
-                      <td className="px-3 py-2.5">
-                        <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${tone === 'emerald' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-700'}`}>{check}</span>
-                      </td>
-                    </tr>
+            <div className="border-t border-slate-100 pt-3">
+              <h3 className="font-serif text-lg font-bold text-slate-900">Identity evidence</h3>
+              {selectedDetails?.identityDocumentAvailable ? (
+                <a
+                  href={`/api/manager/vendors/${encodeURIComponent(selected.id)}/evidence`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex text-sm font-medium text-emerald-700 underline"
+                >
+                  Open submitted document
+                </a>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No document uploaded; the registration used a NIC number.</p>
+              )}
+            </div>
+
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <h3 className="font-serif text-lg font-bold text-slate-900">Review history</h3>
+              {selectedDetails?.history.length ? (
+                <ol className="mt-2 space-y-2">
+                  {selectedDetails.history.map((item, index) => (
+                    <li key={`${item.created_at}-${index}`} className="rounded-md bg-slate-50 px-3 py-2 text-xs">
+                      <p className="font-semibold text-slate-800">
+                        {item.action.replace('_', ' ')} · {new Date(item.created_at).toLocaleString()}
+                      </p>
+                      {item.remarks && <p className="mt-1 whitespace-pre-wrap text-slate-600">{item.remarks}</p>}
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ol>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No previous review actions.</p>
+              )}
             </div>
 
             {activeTab === 'waiting' && (
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setVendorList((current) =>
-                      current.map((vendor) =>
-                        vendor.id === selected.id ? { ...vendor, status: 'approved' } : vendor
-                      )
-                    );
-                    setActiveTab('waiting');
-                  }}
-                  className="rounded-md bg-[var(--color-primary-pressed)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)]"
+                  disabled={busy || !selectedDetails}
+                  onClick={() => void submitReview('approve', null)}
+                  className="rounded-md bg-[var(--color-primary-pressed)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)] disabled:opacity-50"
                 >
                   Approve vendor
                 </button>
-                <button type="button" onClick={() => setRejectOpen(true)} className="rounded-md border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-[var(--color-primary-pressed)] hover:bg-[var(--color-primary-tint)]">Reject with reason</button>
-                <button type="button" onClick={() => setRequestOpen(true)} className="rounded-md border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-200 hover:bg-[var(--color-primary-tint)]">Ask for more documents</button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setRemarks('');
+                    setDialogAction('reject');
+                  }}
+                  className="rounded-md border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                >
+                  Reject with reason
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setRemarks('');
+                    setDialogAction('request_changes');
+                  }}
+                  className="rounded-md border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-200 hover:bg-[var(--color-primary-tint)] disabled:opacity-50"
+                >
+                  Request changes
+                </button>
               </div>
             )}
           </article>
         )}
       </section>
 
-      {requestOpen && selected && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[1px]"
-          role="presentation"
-          onMouseDown={(event) => event.target === event.currentTarget && setRequestOpen(false)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="document-request-title"
-            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 id="document-request-title" className="font-serif text-xl font-bold text-slate-900">
-                  Request additional documents
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">Send a clear checklist to {selected.name}.</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setRequestOpen(false)}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {[
-                'Business Registration Certificate',
-                'NIC Copy',
-                'Bank Statement / Passbook',
-                'Food Safety / Trade Licence',
-              ].map((documentName) => (
-                <label
-                  key={documentName}
-                  className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-200 px-3 py-2.5 text-xs text-slate-700 hover:border-emerald-200"
-                >
-                  <input
-                    type="checkbox"
-                    checked={requestedDocuments.includes(documentName)}
-                    onChange={(event) => {
-                      setRequestedDocuments((current) =>
-                        event.target.checked
-                          ? [...current, documentName]
-                          : current.filter((item) => item !== documentName)
-                      );
-                    }}
-                    className="mt-0.5 h-3.5 w-3.5 accent-[var(--color-primary)]"
-                  />
-                  <span>{documentName}</span>
-                </label>
-              ))}
-            </div>
-
-            <label className="mt-3 block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-700">Note (optional)</span>
+      {dialogAction && selected && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[1px]">
+          <section role="dialog" aria-modal="true" aria-labelledby="vendor-review-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <h2 id="vendor-review-title" className="font-serif text-xl font-bold text-slate-900">
+              {dialogAction === 'reject' ? 'Reject vendor registration' : 'Request registration changes'}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              This message will be sent to {selected.name} and saved in the review history.
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                {dialogAction === 'reject' ? 'Reason' : 'Changes needed'}
+              </span>
               <textarea
-                value={requestNote}
-                onChange={(event) => setRequestNote(event.target.value)}
-                rows={3}
-                placeholder="Add a short message for the vendor..."
-                className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-[var(--color-primary)] focus:outline-none"
+                autoFocus
+                value={remarks}
+                onChange={(event) => setRemarks(event.target.value)}
+                maxLength={2000}
+                rows={4}
+                className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
               />
             </label>
-
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRequestOpen(false)}
-                className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
-              >
+              <button type="button" disabled={busy} onClick={() => setDialogAction(null)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setVendorList((current) =>
-                    current.map((vendor) =>
-                      vendor.id === selected.id
-                        ? { ...vendor, moreDocumentsRequested: true }
-                        : vendor
-                    )
-                  );
-                  setRequestOpen(false);
-                }}
-                className="rounded-md bg-[var(--color-primary-pressed)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)]"
+                disabled={busy || !remarks.trim()}
+                onClick={() => void submitReview(dialogAction, remarks.trim())}
+                className="rounded-md bg-[var(--color-primary-pressed)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary)] disabled:opacity-50"
               >
-                Send request
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {rejectOpen && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[1px]" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setRejectOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="reject-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <h2 id="reject-title" className="font-serif text-2xl font-bold text-slate-900">Reject with a reason</h2>
-              <button type="button" aria-label="Close" onClick={() => setRejectOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"><X size={17} /></button>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">The reason is sent to the vendor and saved in the audit log.</p>
-            <div className="mt-4 space-y-3">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-700">Reason</span>
-                <div className="relative">
-                  <select value={reason} onChange={(event) => setReason(event.target.value)} className="w-full appearance-none rounded-md border border-slate-300 px-3 py-2 pr-8 text-xs text-slate-800 focus:border-green-500 focus:outline-none">
-                    <option>Documents do not match the business name</option>
-                    <option>Vendor insurance or safety compliance missing</option>
-                    <option>Bank account verification issue</option>
-                    <option>Other operational concern</option>
-                  </select>
-                  <ChevronDown size={14} className="pointer-events-none absolute right-3 top-2.5 text-slate-400" />
-                </div>
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-700">Details (shown to them)</span>
-                <textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-green-500 focus:outline-none" />
-              </label>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setRejectOpen(false)} className="rounded-md border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700">Cancel</button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!selected) return;
-                  setVendorList((current) => current.map((vendor) =>
-                    vendor.id === selected.id
-                      ? { ...vendor, status: 'rejected', rejectionReason: `${reason}: ${details.trim()}` }
-                      : vendor
-                  ));
-                  setActiveTab('rejected');
-                  setSelectedId(selected.id);
-                  setRejectOpen(false);
-                }}
-                className="rounded-md bg-green-500 px-5 py-2 text-xs font-semibold text-white hover:bg-green-600"
-              >
-                Reject
+                {busy ? 'Saving…' : dialogAction === 'reject' ? 'Reject' : 'Send request'}
               </button>
             </div>
           </section>
