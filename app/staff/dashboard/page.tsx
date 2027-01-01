@@ -6,10 +6,10 @@ import { StaffPageHeader } from "@/components/staff/staff-ui";
 
 export default function StaffDashboardPage() {
   const router = useRouter();
-  const { selectedEventName, tasks } = useStaffWorkspace();
+  const { selectedEventName, tasks,profile,assignment,event,guests,incidents,vendors,assignments } = useStaffWorkspace();
   const nextTasks = tasks.filter((task) => task.status !== "Done").slice(0, 4);
-  const completedTasks = 6 + tasks.filter((task) => task.status === "Done").length;
-  const progress = Math.min(100, (completedTasks / (16 + tasks.length - 9)) * 100);
+  const completedTasks = tasks.filter((task) => task.status === "Done").length;
+  const progress = Math.min(100, (completedTasks / Math.max(tasks.length,1)) * 100);
 
   const quickActions = [
     { label: "Send invitation", route: "/staff/invitations", primary: false },
@@ -22,8 +22,8 @@ export default function StaffDashboardPage() {
     <div className="staff-dashboard-page">
       <StaffPageHeader
         className="dashboard-header"
-        title="Hello, Dilini"
-        description="Saturday 12 December 2026 · you are on duty for 1 event"
+        title={"Hello, "+profile.full_name.split(" ")[0]}
+        description={assignments.length+" assigned event(s)"}
         action={
           <button type="button" className="timeline-button shrink-0" onClick={() => router.push("/staff/timeline")}>
             Open timeline
@@ -33,13 +33,13 @@ export default function StaffDashboardPage() {
 
       <section className="event-summary" aria-label="Selected event">
         <div className="summary-copy">
-          <p>TODAY · ASSIGNED BY SHEHAN G.</p>
+          <p>{event.event_date} · {assignment.duty}</p>
           <h2>{selectedEventName}</h2>
-          <span>Waters Edge, Grand Ballroom · Guests from 6.30 pm · 250 guests</span>
+          <span>{[event.venue,event.start_time?.slice(0,5)].filter(Boolean).join(" · ")}</span>
         </div>
-        <span className="live-badge">Live</span>
+        <span className="live-badge">{event.event_status.replaceAll("_"," ")}</span>
         <div className="checklist">
-          <span>Checklist {completedTasks} of {16 + tasks.length - 9} done</span>
+          <span>Checklist {completedTasks} of {tasks.length} done</span>
           <div aria-label={`${Math.round(progress)}% complete`} role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${progress}%` }} />
           </div>
@@ -47,10 +47,10 @@ export default function StaffDashboardPage() {
       </section>
 
       <section className="metric-grid" aria-label="Event overview">
-        <article><p>Vendors arrived</p><strong>2 of 4</strong><span>1 late</span></article>
-        <article><p>Guests confirmed</p><strong>212</strong><span>of 250 invited</span></article>
-        <article><p>Open incidents</p><strong>1</strong><span>raised by you</span></article>
-        <article><p>Next task</p><strong>5.00 pm</strong><span>Sound check</span></article>
+        <article><p>Vendors arrived</p><strong>{vendors.filter(v=>v.statusType==="arrived").length} of {vendors.length}</strong><span>{vendors.filter(v=>v.statusType==="late").length} late</span></article>
+        <article><p>Guests confirmed</p><strong>{guests.filter(g=>g.answer==="Yes").length}</strong><span>of {guests.length} listed</span></article>
+        <article><p>Open incidents</p><strong>{incidents.filter(i=>i.status==="Open").length}</strong><span>for this event</span></article>
+        <article><p>Next task</p><strong>{nextTasks[0]?.time??"—"}</strong><span>{nextTasks[0]?.task??"No upcoming tasks"}</span></article>
       </section>
 
       <div className="dashboard-bottom-grid">

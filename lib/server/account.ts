@@ -93,17 +93,18 @@ function check(error: { status?: number } | null, message: string) {
 function destination(user: SessionUser) {
   if (user.account_status !== "active")
     throw new AppError("Account is inactive.", 403, "ACCOUNT_INACTIVE");
+  if (user.roles.includes("office_staff") && user.staff_id && user.staff_status==="active") return "/staff/dashboard";
   if (user.roles.includes("client") && user.client_id)
     return "/client/dashboard";
   if (user.roles.includes("vendor") && user.vendor_id)
     return "/vendor/dashboard";
-  throw new AppError("Client or vendor account required.", 403, "FORBIDDEN");
+  throw new AppError("This account does not have an active dashboard.", 403, "FORBIDDEN");
 }
 
 async function signedIn(client: Client) {
+  try {
   const user = await getSessionUser();
   if (!user) return { needsProfile: true, redirectTo: "/signup?onboarding=1" };
-  try {
     return { needsProfile: false, user, redirectTo: destination(user) };
   } catch (error) {
     await client.auth.signOut({ scope: "local" });

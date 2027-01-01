@@ -482,3 +482,17 @@ test("recovery stores PKCE between requests but never writes a session cookie", 
   const c = await out.createRecoveryClient();
   assert.equal((await c.auth.getSession()).data.session, null);
 });
+
+test("Google and password login require an active staff profile for staff access", async () => {
+  const { api, session } = harness();
+  Object.assign(session, { roles: ["office_staff"], client_id: null, staff_id: "staff", staff_status: "active" });
+  const callback = async () => (await api.callback(new Request("http://localhost:3000/api/auth/callback?code=ok"))).headers.get("location");
+  assert.equal(await callback(), "http://localhost:3000/staff/dashboard");
+  assert.equal((await (await api.login(post(credentials))).json()).data.redirectTo, "/staff/dashboard");
+  session.staff_status = "inactive";
+  assert.equal(await callback(), "http://localhost:3000/login?error=account");
+  assert.equal((await api.login(post(credentials))).status, 403);
+  session.staff_status = "active";
+  session.staff_id = null;
+  assert.equal(await callback(), "http://localhost:3000/login?error=account");
+});

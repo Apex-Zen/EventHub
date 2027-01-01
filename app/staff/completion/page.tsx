@@ -4,24 +4,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ActivityFeed from "@/components/staff/ActivityFeed";
 import VendorStatusGrid from "@/components/staff/VendorStatusGrid";
-import { INITIAL_VENDORS } from "@/components/staff/staff-demo-data";
 import { useStaffWorkspace } from "@/components/staff/staff-workspace";
 
-const payouts = [
-  ["Lens & Light Studio", "LKR 54,000"],
-  ["Ceylon Spice Caterers", "LKR 240,000"],
-  ["Petal & Frame Decor", "LKR 60,000"],
-  ["SoundWave LK", "LKR 28,500"],
-];
+
 
 export default function StaffCompletionPage() {
   const router = useRouter();
-  const { selectedEventName, activities, eventCompleted, completeEvent } = useStaffWorkspace();
+  const { selectedEventName, vendors,event,activities, eventCompleted, completeEvent } = useStaffWorkspace();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showCode, setShowCode] = useState(true);
 
-  function confirmCompletion() {
-    completeEvent();
+  async function confirmCompletion() {
+    if(!await completeEvent())return;
     setConfirmOpen(false);
   }
 
@@ -32,14 +26,14 @@ export default function StaffCompletionPage() {
           <div className="completion-title-row">
             <h1>Live War Room</h1>
             <span className={`staff-live-tag${eventCompleted ? " completed" : ""}`}>
-              <i aria-hidden="true" /> {eventCompleted ? "COMPLETED" : "LIVE · 5.12 pm"}
+              <i aria-hidden="true" /> {eventCompleted ? "COMPLETED" : event.event_status.toUpperCase()}
             </span>
           </div>
-          <p>Sat 12 Dec 2026 · Waters Edge, Battaramulla · Guests from 6.30 pm</p>
+          <p>{event.event_date} · {event.venue}</p>
         </div>
         <div className="completion-header-actions">
           <button type="button" className="completion-code-toggle" onClick={() => setShowCode((visible) => !visible)}>
-            {showCode ? "Hide check-in code" : "Show check-in code"}
+            {showCode ? "Hide check-in details" : "Show check-in details"}
           </button>
           <button type="button" className="completion-open-button" onClick={() => setConfirmOpen(true)} disabled={eventCompleted}>
             {eventCompleted ? "Event completed" : "Mark event completed"}
@@ -48,25 +42,23 @@ export default function StaffCompletionPage() {
       </header>
 
       <section className="completion-summary-grid" aria-label="Vendor arrival summary">
-        <article className="completion-summary-card"><span>2</span><strong>Arrived</strong></article>
-        <article className="completion-summary-card pending"><span>1</span><strong>Pending</strong></article>
-        <article className="completion-summary-card late"><span>1</span><strong>Late / alert</strong></article>
+        <article className="completion-summary-card"><span>{vendors.filter(v=>v.statusType==="arrived").length}</span><strong>Arrived</strong></article>
+        <article className="completion-summary-card pending"><span>{vendors.filter(v=>v.statusType==="pending").length}</span><strong>Pending</strong></article>
+        <article className="completion-summary-card late"><span>{vendors.filter(v=>v.statusType==="late").length}</span><strong>Late / alert</strong></article>
       </section>
 
-      <p className="completion-refresh">Status is shared with the Event Manager · Last updated just now</p>
+      <p className="completion-refresh">Status is shared with the Event Manager · Refreshes every 30 seconds</p>
 
       <div className="completion-content-grid">
         <VendorStatusGrid
-          vendors={INITIAL_VENDORS}
+          vendors={vendors}
           variant="completion"
           onMessage={(vendorName) => router.push(`/staff/chat?vendor=${encodeURIComponent(vendorName)}`)}
         />
         <aside className="completion-side-column">
           {showCode && (
             <section className="completion-code-card">
-              <h2>Check-in code for today</h2>
-              <strong>390 412</strong>
-              <p>For vendors whose GPS fails. Or show the venue QR at the entrance.</p>
+              <h2>Vendor check-in</h2><strong>{event.venue}</strong><p>Use the assigned vendor check-in workflow. Contact the manager if a vendor needs help.</p>
             </section>
           )}
           <section className="completion-activity-card" aria-labelledby="completion-activity-title">
@@ -86,15 +78,7 @@ export default function StaffCompletionPage() {
             <h2 id="completion-dialog-title">Mark {selectedEventName} as completed?</h2>
             <p className="completion-modal-description">Do this when the event has ended. It cannot be undone.</p>
             <div className="completion-payout-list">
-              <strong>STAGE 3 (30%) IS RELEASED TO EVERY VENDOR</strong>
-              {payouts.map(([name, amount]) => <p key={name}><span>{name}</span><b>{amount}</b></p>)}
-            </div>
-            <p className="completion-rating-note"><span aria-hidden="true">☆</span> The client can now rate each vendor 1–5 stars.</p>
-            <div className="completion-warning">
-              <strong aria-hidden="true">!</strong>
-              <span>Petal &amp; Frame Decor never checked in. Their stage 2 stays held. Refunds are not handled in this version.</span>
-            </div>
-            <p className="completion-demo-note">Demo workspace: this confirms the handover locally; it does not release payments.</p>
+              <strong>Event handover</strong><p>Open tasks must be completed first. Payments remain under manager control.</p></div>
             <div className="completion-modal-actions">
               <button type="button" className="completion-cancel-button" onClick={() => setConfirmOpen(false)}>Cancel</button>
               <button type="button" className="completion-confirm-button" onClick={confirmCompletion}>Mark completed</button>

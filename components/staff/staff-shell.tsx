@@ -4,7 +4,8 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import DashboardSidebar from "@/components/staff/DashboardSidebar";
 import { useStaffWorkspace } from "@/components/staff/staff-workspace";
-import { endStaffDemoSession } from "@/lib/staff-session";
+import { logout } from "@/lib/dashboard-session";
+import { StaffPage } from "./staff-workspace";
 
 const sectionRoutes: Record<string, string> = {
   Dashboard: "/staff/dashboard",
@@ -27,36 +28,24 @@ function getActiveSection(pathname: string) {
 export function StaffShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { selectedEventName, setSelectedEventName } = useStaffWorkspace();
+  const { event,assignments,profile,select } = useStaffWorkspace();
   const [signOutError, setSignOutError] = useState("");
 
-  function signOut() {
-    try {
-      endStaffDemoSession();
-      router.replace("/");
-    } catch (error) {
-      setSignOutError(
-        error instanceof Error
-          ? `Could not end the staff demo session: ${error.message}`
-          : "Could not end the staff demo session in this browser.",
-      );
-    }
-  }
-
+  async function signOut(){ if(!await logout())setSignOutError("Could not sign out. Please retry."); }
   return (
     <div className="event-dashboard staff-workspace">
       <DashboardSidebar
         activeSection={getActiveSection(pathname)}
-        selectedEventName={selectedEventName}
-        profileName="Dilini Rajapaksa"
-        profilePhotoUrl=""
+        selectedEventName={event?.event_id??""} availableEvents={assignments.map(a=>({id:a.events.event_id,label:a.events.event_name+" · "+a.events.event_date}))}
+        profileName={profile.full_name}
+        profilePhotoUrl={profile.profile_image}
         onSectionChange={(section) => router.push(sectionRoutes[section] ?? "/staff/dashboard")}
-        onEventChange={setSelectedEventName}
+        onEventChange={select}
         onSignOut={signOut}
       />
       <main className="dashboard-content staff-main-content">
         {signOutError && <p className="staff-notice staff-notice-error" role="alert">{signOutError}</p>}
-        {children}
+        <StaffPage>{children}</StaffPage>
       </main>
     </div>
   );
