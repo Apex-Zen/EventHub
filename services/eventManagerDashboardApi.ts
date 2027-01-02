@@ -12,6 +12,8 @@ async function requestData<T>(url: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
 
+  if (response.status === 401) throw new Error("Your session expired. Sign in again.");
+  if (response.status === 403) throw new Error("An Event Manager account is required.");
   let body: unknown;
   try {
     body = await response.json();
