@@ -36,6 +36,7 @@ export default function EventManagerDashboardPage() {
   const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
   const [todayEvents, setTodayEvents] = useState<TodayEventItem[]>(INITIAL_TODAY_EVENTS);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [loadError, setLoadError] = useState('');
   const [commissionStats] = useState<CommissionStats>(INITIAL_COMMISSION);
 
   const refreshDashboardState = async () => {
@@ -47,17 +48,20 @@ export default function EventManagerDashboardPage() {
       getEventManagerAlerts(),
     ] as const);
 
+    const failures: string[] = [];
     if (metricsResult.status === 'fulfilled') {
       setMetrics(metricsResult.value);
     } else {
-      console.error('Failed to load Event Manager dashboard metrics.', metricsResult.reason);
+      failures.push('dashboard metrics');
     }
 
     if (alertsResult.status === 'fulfilled') {
       setAlerts(alertsResult.value);
     } else {
-      console.error('Failed to load Event Manager alerts.', alertsResult.reason);
+      failures.push('alerts');
     }
+    const failure = [metricsResult, alertsResult].find(result => result.status === 'rejected');
+    setLoadError(failure ? `Could not load ${failures.join(' and ')}. ${failure.reason instanceof Error ? failure.reason.message : 'Please try again.'}` : '');
   };
 
   useEffect(() => {
@@ -74,6 +78,13 @@ export default function EventManagerDashboardPage() {
       <main className="flex-1 p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
         {/* Top Header */}
         <DashboardHeader />
+        {loadError && (
+          <div role="alert" className="rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            {loadError}{' '}
+            <button className="underline" onClick={refreshDashboardState}>Retry</button>{' '}
+            <a className="underline" href="/login">Sign in</a>
+          </div>
+        )}
 
         {/* 4 KPI Summary Grid */}
         <KpiSummaryGrid

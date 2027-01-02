@@ -93,6 +93,7 @@ function check(error: { status?: number } | null, message: string) {
 function destination(user: SessionUser) {
   if (user.account_status !== "active")
     throw new AppError("Account is inactive.", 403, "ACCOUNT_INACTIVE");
+  if (user.roles.includes("event_manager")) return "/admin/dashboard";
   if (user.roles.includes("office_staff") && user.staff_id && user.staff_status==="active") return "/staff/dashboard";
   if (user.roles.includes("client") && user.client_id)
     return "/client/dashboard";

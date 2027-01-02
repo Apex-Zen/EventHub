@@ -35,6 +35,7 @@ async function accountRequest(action: string, body: object) {
 function navigateAccount(target: string) {
   if (
     ![
+      "/admin/dashboard",
       "/staff/dashboard",
       "/client/dashboard",
       "/vendor/dashboard",
