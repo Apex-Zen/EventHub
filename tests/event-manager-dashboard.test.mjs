@@ -7,7 +7,7 @@ import ts from "typescript";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-function loadTypeScriptModule(relativePath) {
+function loadTypeScriptModule(relativePath, dependencies = {}) {
   const source = fs.readFileSync(`${root}${relativePath}`, "utf8");
   const compiled = ts.transpileModule(source, {
     compilerOptions: {
@@ -16,11 +16,68 @@ function loadTypeScriptModule(relativePath) {
     },
   }).outputText;
   const exports = {};
-  vm.runInNewContext(compiled, { exports, Date });
+  vm.runInNewContext(compiled, { exports, Date, require: name => dependencies[name] });
   return exports;
 }
 
 const dashboard = loadTypeScriptModule("lib/server/event-manager-dashboard.ts");
+
+function loadRoutes(db, user, documents) {
+  const dependencies = {
+    "@/lib/server/auth": {
+      requireAuth: async () => user,
+      requireRole: (u, role) => assert.ok(u.roles.includes(role), "role denied"),
+    },
+    "@/lib/server/errors": { AppError: Error },
+    "@/lib/server/response": { apiOk: data => data, handleApiError: error => { throw error; } },
+    "@/lib/server/event-manager-dashboard": dashboard,
+    "@/lib/supabase/admin": { createAdminSupabaseClient: () => db },
+    "@/lib/supabase/server": { createServerSupabaseClient: () => documents },
+  };
+  dependencies["@/lib/server/manager-dashboard-access"] =
+    loadTypeScriptModule("lib/server/manager-dashboard-access.ts", dependencies);
+  return ["dashboard", "alerts"].map(name =>
+    loadTypeScriptModule(`app/api/manager/${name}/route.ts`, dependencies).GET);
+}
+
+const manager = { account_status: "active", roles: ["event_manager"] };
+const permissions = ["events.manage_all", "disputes.manage", "vendors.review"];
+function fixture(grants = permissions) {
+  return {
+    from(table) {
+      return {
+        select() { return this; }, eq() { return this; }, in() { return this; },
+        order() { return this; }, limit() { return this; },
+        count: 2,
+        data: table === "role_permissions"
+          ? grants.map(permission_name => ({ permissions: { permission_name } }))
+          : table === "vendors" ? [{ vendor_id: "v", business_name: "Flowers" }] : [],
+      };
+    },
+  };
+}
+
+test("dashboard denies non-managers, inactive accounts and incomplete permissions", async () => {
+  for (const [user, db, error] of [
+    [{...manager, roles: ["client"]}, null, /role denied/],
+    [{...manager, account_status: "pending"}, null, /inactive/],
+    [manager, fixture(permissions.slice(1)), /restricted/],
+  ]) {
+    for (const get of loadRoutes(db, user)) await assert.rejects(get(), error);
+  }
+});
+
+test("document permission denial uses real vendor reviews and other failures surface", async () => {
+  const documents = fixture();
+  const result = documents.from();
+  documents.from = () => result;
+  result.error = { code: "42501" };
+  const [metrics, alerts] = loadRoutes(fixture(), manager, documents);
+  assert.equal((await metrics()).metrics.liveEvents.count, 2);
+  assert.equal((await alerts()).alerts[0].id, "vendor-review:v");
+  result.error = { code: "network" };
+  await assert.rejects(alerts(), /operational alerts/);
+});
 
 test("dashboard alert status sets match the database workflow values", () => {
   assert.equal(dashboard.LIVE_EVENT_STATUS, "in_progress");

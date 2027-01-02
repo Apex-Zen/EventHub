@@ -41,6 +41,7 @@ export interface DisputeAlertRecord {
 }
 
 export interface OperationalAlertSources {
+  pendingVendors?: { vendor_id: string; business_name: string }[];
   incidents: IncidentAlertRecord[];
   vendorDocuments: VendorDocumentAlertRecord[];
   disputes: DisputeAlertRecord[];
@@ -57,6 +58,7 @@ function safeTime(value: string | null | undefined): string {
 }
 
 export function buildOperationalAlerts({
+  pendingVendors = [],
   incidents,
   vendorDocuments,
   disputes,
@@ -98,7 +100,15 @@ export function buildOperationalAlerts({
     };
   });
 
-  return [...incidentAlerts, ...vendorAlerts, ...disputeAlerts]
+  const reviewAlerts: AlertItem[] = pendingVendors.map(vendor => ({
+    id: `vendor-review:${vendor.vendor_id}`,
+    title: "Vendor awaiting verification",
+    subtitle: vendor.business_name,
+    badgeText: "Check",
+    badgeType: "check",
+    time: "",
+  }));
+  return [...incidentAlerts, ...vendorAlerts, ...disputeAlerts, ...reviewAlerts]
     .sort((left, right) => {
       const leftTime = Date.parse(left.time) || 0;
       const rightTime = Date.parse(right.time) || 0;

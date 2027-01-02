@@ -1,4 +1,4 @@
-import { requireAuth, requireRole } from "@/lib/server/auth";
+import { managerDashboardReader } from "@/lib/server/manager-dashboard-access";
 import { AppError } from "@/lib/server/errors";
 import {
   LIVE_EVENT_STATUS,
@@ -7,14 +7,10 @@ import {
   ACTIVE_DISPUTE_STATUSES,
 } from "@/lib/server/event-manager-dashboard";
 import { apiOk, handleApiError } from "@/lib/server/response";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET() {
   try {
-    const user = await requireAuth();
-    requireRole(user, "event_manager");
-
-    const supabase = await createServerSupabaseClient();
+    const supabase = await managerDashboardReader();
     const [events, packages, vendors, disputes] = await Promise.all([
       supabase
         .from("events")
