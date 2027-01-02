@@ -1,0 +1,344 @@
+{
+  "info": {
+    "name": "EventHub payments (sandbox)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "milestoneId",
+      "value": ""
+    },
+    {
+      "key": "assignmentId",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET payments/events",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/events",
+        "header": []
+      }
+    },
+    {
+      "name": "GET payments/events/[eventId]/summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/events/{{eventId}}/summary",
+        "header": []
+      }
+    },
+    {
+      "name": "POST payments/deposit",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments/deposit",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"phone\": \"0770000000\",\n  \"address\": \"Example Road\",\n  \"city\": \"Colombo\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST payments/balance",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments/balance",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"phone\": \"0770000000\",\n  \"address\": \"Example Road\",\n  \"city\": \"Colombo\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET payments/history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/history",
+        "header": []
+      }
+    },
+    {
+      "name": "GET payments/[paymentId]",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/{{paymentId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "GET payments/[paymentId]/status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/{{paymentId}}/status",
+        "header": []
+      }
+    },
+    {
+      "name": "GET payments/[paymentId]/receipt",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/{{paymentId}}/receipt",
+        "header": []
+      }
+    },
+    {
+      "name": "POST payments/[paymentId]/retry",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments/{{paymentId}}/retry",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"0770000000\",\n  \"address\": \"Example Road\",\n  \"city\": \"Colombo\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST payments/payhere/notify",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments/payhere/notify",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "merchant_id",
+              "value": ""
+            },
+            {
+              "key": "order_id",
+              "value": ""
+            },
+            {
+              "key": "payment_id",
+              "value": ""
+            },
+            {
+              "key": "payhere_amount",
+              "value": ""
+            },
+            {
+              "key": "payhere_currency",
+              "value": ""
+            },
+            {
+              "key": "status_code",
+              "value": ""
+            },
+            {
+              "key": "md5sig",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET vendor/payments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payments",
+        "header": []
+      }
+    },
+    {
+      "name": "GET vendor/payments/summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payments/summary",
+        "header": []
+      }
+    },
+    {
+      "name": "GET vendor/payments/milestones",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payments/milestones",
+        "header": []
+      }
+    },
+    {
+      "name": "GET vendor/payouts",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payouts",
+        "header": []
+      }
+    },
+    {
+      "name": "GET vendor/payouts/history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payouts/history",
+        "header": []
+      }
+    },
+    {
+      "name": "GET vendor/payouts/accounts",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/vendor/payouts/accounts",
+        "header": []
+      }
+    },
+    {
+      "name": "POST vendor/payouts/accounts",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/vendor/payouts/accounts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bank\": \"Test\",\n  \"holder\": \"Test Vendor\",\n  \"reference\": \"test-only\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET admin/payments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/payments",
+        "header": []
+      }
+    },
+    {
+      "name": "GET admin/payments/statistics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/payments/statistics",
+        "header": []
+      }
+    },
+    {
+      "name": "GET admin/payments/[paymentId]",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/payments/{{paymentId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "GET admin/payouts",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/payouts",
+        "header": []
+      }
+    },
+    {
+      "name": "POST admin/vendor-assignments/[assignmentId]/schedule",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/vendor-assignments/{{assignmentId}}/schedule",
+        "header": []
+      }
+    },
+    {
+      "name": "POST admin/milestones/[milestoneId]/approve",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/milestones/{{milestoneId}}/approve",
+        "header": []
+      }
+    },
+    {
+      "name": "POST admin/milestones/[milestoneId]/release",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/milestones/{{milestoneId}}/release",
+        "header": []
+      }
+    },
+    {
+      "name": "POST admin/payments/[paymentId]/refund",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/payments/{{paymentId}}/refund",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Sandbox test\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST admin/payments/[paymentId]/reconcile",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/payments/{{paymentId}}/reconcile",
+        "header": []
+      }
+    },
+    {
+      "name": "GET admin/milestones",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/milestones",
+        "header": []
+      }
+    }
+  ]
+}

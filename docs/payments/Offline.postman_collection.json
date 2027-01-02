@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "EventHub Offline Payments",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "paymentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Booking",
+      "request": {
+        "url": "http://127.0.0.1:47831/local/booking",
+        "method": "GET"
+      }
+    },
+    {
+      "name": "Deposit",
+      "request": {
+        "url": "http://127.0.0.1:47831/api/payments/deposit",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bookingId\": \"11111111-1111-4111-8111-111111111111\",\n  \"phone\": \"0770000000\",\n  \"address\": \"Test Road\",\n  \"city\": \"Colombo\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"paymentId\", pm.response.json().paymentId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm deposit",
+      "request": {
+        "url": "http://127.0.0.1:47831/local/{{paymentId}}/success",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "Deposit status",
+      "request": {
+        "url": "http://127.0.0.1:47831/api/payments/{{paymentId}}/status",
+        "method": "GET"
+      }
+    },
+    {
+      "name": "Deposit PDF",
+      "request": {
+        "url": "http://127.0.0.1:47831/api/payments/{{paymentId}}/receipt",
+        "method": "GET"
+      }
+    },
+    {
+      "name": "Balance",
+      "request": {
+        "url": "http://127.0.0.1:47831/api/payments/balance",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bookingId\": \"11111111-1111-4111-8111-111111111111\",\n  \"phone\": \"0770000000\",\n  \"address\": \"Test Road\",\n  \"city\": \"Colombo\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"paymentId\", pm.response.json().paymentId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm balance",
+      "request": {
+        "url": "http://127.0.0.1:47831/local/{{paymentId}}/success",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "Balance status",
+      "request": {
+        "url": "http://127.0.0.1:47831/api/payments/{{paymentId}}/status",
+        "method": "GET"
+      }
+    },
+    {
+      "name": "Final booking",
+      "request": {
+        "url": "http://127.0.0.1:47831/local/booking",
+        "method": "GET"
+      }
+    }
+  ]
+}
